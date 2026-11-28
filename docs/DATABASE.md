@@ -1,0 +1,34 @@
+# Database - WorkHub
+
+## Motor
+- Drizzle ORM + SQLite local / Turso libSQL. Config: `drizzle.config.ts`; client: `src/lib/db/client.ts`.
+
+## Inicialização e FKs
+- `ensureDbReady()` executa `PRAGMA foreign_keys = ON` e mantém promise singleton com reset em falha; `dbReady` exportado para compatibilidade. **Implementado/Testado localmente**.
+- Testes/helpers aguardam `dbReady`/`ensureDbReady()`. **Implementado/Testado localmente**.
+- **Limitação**: comportamento de `PRAGMA foreign_keys` em Turso/libsql HTTP e persistência por conexão/request não foi validado com credencial real. Não declarar garantia em produção sem teste real. **Dependente de validação externa**.
+
+## Migrations (não modificar antigas; append-only)
+- `0000_blushing_loa.sql` — auth/system.
+- `0001_warm_lady_ursula.sql` — projetos, demandas, checklists, histórico, anexos.
+- `0002_material_jane_foster.sql` — QA.
+- `0003_equal_micromax.sql` — organização.
+- `0004_storage_operations.sql` — tabela `storage_operations` para rastreabilidade de storage (sem alterar tabelas existentes). **Criada/Aplicada em bancos de teste via drizzle-kit migrate**.
+
+## Contrato de anexos
+- `attachments.entity_type`: `project|demand|test_result|task|note` (schema). **Implementado**.
+- Validação/actions/UI aceitam o mesmo conjunto e verificam existência da entidade antes do upload. **Implementado/Testado localmente**.
+- Migração destrutiva não realizada. **Conforme**.
+
+## Rastreabilidade de storage (`storage_operations`)
+- Campos: `id`, `operation_type` (UPLOAD/DELETE), `status` (PENDING_UPLOAD/PENDING_DELETE/COMPLETED/FAILED), `attachment_id`, `entity_type`, `entity_id`, `storage_path`, `provider`, `error_message`, `details` JSON, `created_at`, `updated_at`, `completed_at`. **Implementado/Testado localmente**.
+- Índices: `status`, `attachment_id`, `storage_path`. **Implementado**.
+- Não armazena segredos nem conteúdo de arquivo. **Implementado**.
+- Não é transacional com o storage remoto; registra estado para conciliação. **Limitação documentada**.
+
+## Backup/restore (Fase 7.4.2)
+- `db:backup`: snapshot SQLite seguro via `VACUUM INTO`, validação de integridade, SHA-256, diretório exclusivo, manifesto. Bloqueia origem `data/workhub.db`. **Implementado/Testado localmente**.
+- `db:restore`: dry-run padrão, `--execute --confirm=RESTORE` obrigatório, checksum quando manifesto, integridade, backup pré-restore, bloqueio de `data/workhub.db`, tratamento WAL/SHM. **Implementado/Testado localmente**.
+- `db:export`: export lógico versionado (`formatVersion=1`) com todas as tabelas do schema, metadados de migration/journal, contagens e SHA-256. Não substitui backup de binários. **Implementado/Testado localmente**.
+- Orquestrador/manifesto/planner: `src/lib/backup/*`, manifesto Zod v1, inventário de anexos por `storagePath`, detecção de órfãos/ausentes/pendências. **Implementado/Testado localmente**.
+- Turso/Blob produção: snapshot/export nativo Turso, listagem/cópia/restore real Blob e consistência distribuída. **Dependente de validação externa**.

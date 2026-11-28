@@ -1,0 +1,23 @@
+import { z } from "zod";
+
+export const projectStatusSchema = z.enum(["active", "paused", "completed", "archived"]);
+
+export const projectFormSchema = z.object({
+  name: z.string().trim().min(2, "Nome obrigatório").max(120),
+  description: z.string().trim().max(2000).optional().or(z.literal("")),
+  identifier: z.string().trim().min(2).max(20).regex(/^[A-Z0-9_-]+$/, "Use A-Z, 0-9, _ ou -"),
+  category: z.string().trim().max(80).optional().or(z.literal("")),
+  status: projectStatusSchema.default("active"),
+  technologies: z.string().trim().optional().or(z.literal("")),
+  repositoryUrl: z.string().trim().url("URL inválida").optional().or(z.literal("")),
+  startDate: z.string().optional().or(z.literal("")),
+  endDate: z.string().optional().or(z.literal("")),
+  notes: z.string().trim().max(5000).optional().or(z.literal("")),
+});
+
+export type ProjectFormValues = z.infer<typeof projectFormSchema>;
+
+export function parseTechnologies(input?: string | null): string[] {
+  if (!input) return [];
+  return input.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 30);
+}

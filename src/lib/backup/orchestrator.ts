@@ -1,0 +1,233 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import type { StorageProvider } from "@/lib/storage/types";
+import { sha256Buffer } from "./checksum";
+import { exportLogicalDatabase } from "./export-logical";
+import { inventoryAttachments } from "./inventory";
+import { backupSqliteDatabase } from "./sqlite";
+import { validateBackupManifest, type BackupManifest, type BackupFileEntry } from "./manifest";
+import { getAppVersion, getGitCommit, safeBackupId, utcNowIso } from "./utils";
+
+export interface OrchestrateBackupOptions {
+  databaseUrl?: string;
+  origin: "local" | "turso";
+  outputRootDir: string;
+  provider?: StorageProvider | null;
+  includeLogicalExport?: boolean;
+  copyAttachmentBlobs?: boolean;
+  cwd?: string;
+  allowPersonalDbSource?: boolean;
+  backupId?: string;
+}
+
+function readMigrationJournal(cwd: string): { migrations: BackupManifest["migrations"]; hash: string | null; raw: unknown } {
+  const journalPath = path.join(cwd, "drizzle", "meta", "_journal.json");
+  if (!existsSync(journalPath)) return { migrations: [], hash: null, raw: null };
+  const rawText = readFileSync(journalPath, "utf8");
+  const raw = JSON.parse(rawText) as { entries?: BackupManifest["migrations"] };
+  return {
+    migrations: Array.isArray(raw.entries) ? raw.entries : [],
+    hash: sha256Buffer(rawText),
+    raw,
+  };
+}
+
+export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise<{ manifestPath: string; manifest: BackupManifest }> {
+  const cwd = opts.cwd ?? process.cwd();
+  const backupId = opts.backupId ?? safeBackupId();
+  const backupDir = path.join(path.resolve(opts.outputRootDir), backupId);
+  if (existsSync(backupDir)) throw new Error(`Backup directory already exists: ${backupDir}`);
+  mkdirSync(backupDir, { recursive: true });
+
+  const warnings: string[] = [];
+  const errors: string[] = [];
+  const files: BackupFileEntry[] = [];
+  let status: BackupManifest["status"] = "completed";
+  let consistency: BackupManifest["consistency"] = "consistent_best_effort";
+
+  const journal = readMigrationJournal(cwd);
+  const manifest: BackupManifest = {
+    manifestVersion: "1",
+    backupId,
+    createdAtUtc: utcNowIso(),
+    appVersion: getAppVersion(cwd),
+    gitCommit: getGitCommit(cwd),
+    origin: opts.origin,
+    backupType: "full",
+    scope: opts.copyAttachmentBlobs ? "db_and_attachments" : "db_only",
+    includesAttachmentBlobs: opts.copyAttachmentBlobs ?? false,
+    migrationJournalHash: journal.hash,
+    migrations: journal.migrations,
+    tableCounts: {},
+    database: {
+      engine: opts.origin === "turso" ? "libsql" : "sqlite",
+      source: opts.databaseUrl?.startsWith("file:") ? opts.databaseUrl : opts.origin === "turso" ? "[REDACTED_REMOTE_URL]" : (opts.databaseUrl ?? "file:./data/workhub.db"),
+      backupFile: null,
+      integrityCheck: "skipped",
+      foreignKeysEnabled: null,
+    },
+    attachments: {
+      provider: opts.provider?.constructor?.name ?? null,
+      inventoryPerformed: false,
+      blobsIncludedInBackup: opts.copyAttachmentBlobs ?? false,
+      expected: 0,
+      found: 0,
+      copied: 0,
+      notBackedUp: 0,
+      missing: 0,
+      orphanBlobs: 0,
+      items: [],
+      orphanPaths: [],
+    },
+    storageOperations: { pendingOrFailed: 0, items: [] },
+    files,
+    consistency,
+    status,
+    warnings,
+    errors,
+  };
+
+  try {
+    if (opts.origin !== "local") {
+      throw new Error("Turso backup is not implemented in this phase. Use local SQLite backup or external validated procedure.");
+    }
+    const dbResult = await backupSqliteDatabase({
+      sourceDatabaseUrl: opts.databaseUrl,
+      outputDir: path.join(backupDir, "db"),
+      fileName: "database.db",
+      cwd,
+      allowPersonalDbSource: opts.allowPersonalDbSource ?? false,
+    });
+    manifest.database.backupFile = {
+      path: path.relative(backupDir, dbResult.backupDbPath).replace(/\\/g, "/"),
+      sha256: dbResult.sha256,
+      sizeBytes: dbResult.sizeBytes,
+      kind: "database",
+    };
+    manifest.database.integrityCheck = dbResult.integrityCheck.ok ? "ok" : "failed";
+    manifest.database.foreignKeysEnabled = dbResult.foreignKeysEnabled;
+    files.push(manifest.database.backupFile);
+  } catch (err) {
+    errors.push(err instanceof Error ? err.message : String(err));
+    manifest.database.integrityCheck = "failed";
+    status = "failed";
+    consistency = "failed";
+  }
+
+  if (status !== "failed" && opts.includeLogicalExport !== false) {
+    try {
+      const exp = await exportLogicalDatabase({
+        databaseUrl: opts.databaseUrl,
+        outputDir: path.join(backupDir, "export"),
+        fileName: "logical-export.json",
+        migrationJournal: journal.raw,
+        migrationJournalHash: journal.hash,
+      });
+      manifest.tableCounts = exp.manifest.tableCounts;
+      files.push({
+        path: path.relative(backupDir, exp.filePath).replace(/\\/g, "/"),
+        sha256: exp.sha256,
+        sizeBytes: Buffer.byteLength(JSON.stringify(exp.manifest)),
+        kind: "export",
+      });
+    } catch (err) {
+      warnings.push(`Logical export failed: ${err instanceof Error ? err.message : String(err)}`);
+      status = status === "completed" ? "partial" : status;
+      consistency = "incomplete";
+    }
+  }
+
+  try {
+    const inv = await inventoryAttachments({
+      databaseUrl: opts.databaseUrl,
+      provider: opts.provider ?? null,
+      copyBlobs: opts.copyAttachmentBlobs ?? false,
+      writeBlob: async (storagePath, buffer) => {
+        const safe = storagePath.replace(/^\/+/, "").replace(/\.\./g, "_");
+        const dest = path.join(backupDir, "attachments", safe);
+        mkdirSync(path.dirname(dest), { recursive: true });
+        writeFileSync(dest, buffer);
+        files.push({
+          path: path.relative(backupDir, dest).replace(/\\/g, "/"),
+          sha256: sha256Buffer(buffer),
+          sizeBytes: buffer.byteLength,
+          kind: "attachment",
+        });
+        return path.relative(backupDir, dest).replace(/\\/g, "/");
+      },
+    });
+    manifest.attachments = {
+      provider: opts.provider?.constructor?.name ?? null,
+      inventoryPerformed: true,
+      blobsIncludedInBackup: opts.copyAttachmentBlobs ?? false,
+      expected: inv.expected,
+      found: inv.found,
+      copied: inv.copied,
+      notBackedUp: inv.notBackedUp,
+      missing: inv.missing,
+      orphanBlobs: inv.orphanBlobs,
+      items: inv.items,
+      orphanPaths: inv.orphanPaths,
+    };
+    manifest.storageOperations = { pendingOrFailed: inv.storageOperationsPendingOrFailed, items: inv.storageOperations };
+    if (inv.notBackedUp > 0) {
+      warnings.push("Attachments were inventoried but binary blobs were not included in backup; backup is not integrally recoverable for attachments.");
+      if (status === "completed") status = "partial";
+      consistency = "incomplete";
+    }
+    if (inv.missing > 0 || inv.orphanBlobs > 0 || inv.storageOperationsPendingOrFailed > 0) {
+      warnings.push("Attachment/storage inconsistencies detected; backup is not strictly consistent.");
+      if (status === "completed") status = "partial";
+      if (consistency !== "failed") consistency = "incomplete";
+    }
+    if (inv.items.some((i) => i.status === "copy_failed")) {
+      warnings.push("One or more attachment blobs failed to copy.");
+      status = status === "completed" ? "partial" : status;
+      consistency = "incomplete";
+    }
+  } catch (err) {
+    warnings.push(`Attachment inventory failed: ${err instanceof Error ? err.message : String(err)}`);
+    manifest.attachments.inventoryPerformed = false;
+    status = status === "completed" ? "partial" : status;
+    consistency = "incomplete";
+  }
+
+  manifest.status = status;
+  manifest.consistency = consistency;
+  manifest.warnings = warnings;
+  manifest.errors = errors;
+
+  // Final guard: never declare complete if critical problems.
+  if (manifest.database.integrityCheck !== "ok" || errors.length > 0) {
+    manifest.status = "failed";
+    manifest.consistency = "failed";
+  }
+  const hasAttachmentCompletenessIssue = manifest.attachments.missing > 0
+    || manifest.attachments.notBackedUp > 0
+    || manifest.attachments.items.some((i) => i.status === "copy_failed" || i.status === "not_backed_up");
+  if (manifest.status === "completed" && hasAttachmentCompletenessIssue) {
+    manifest.status = "partial";
+    manifest.consistency = "incomplete";
+  }
+  if (manifest.scope === "db_only" && status !== "failed") {
+    manifest.warnings.push("Scope is db_only: backup does not include attachment binaries and does not represent full system recovery.");
+  }
+
+  const manifestPath = path.join(backupDir, "manifest.json");
+  const validated = validateBackupManifest(manifest);
+  const manifestJson = JSON.stringify(validated, null, 2);
+  writeFileSync(manifestPath, manifestJson, "utf8");
+  const manifestEntry: BackupFileEntry = {
+    path: "manifest.json",
+    sha256: sha256Buffer(manifestJson),
+    sizeBytes: Buffer.byteLength(manifestJson),
+    kind: "manifest",
+  };
+  // include manifest self-entry in files for visibility; manifest file contains prior state + this entry not possible without cycle.
+  // We keep files as recorded artifacts; manifest hash is verifiable from file.
+  if (!validated.files.some((f) => f.path === "manifest.json")) {
+    validated.files.push(manifestEntry);
+    writeFileSync(manifestPath, JSON.stringify(validated, null, 2), "utf8");
+  }
+  return { manifestPath, manifest: validateBackupManifest(JSON.parse(readFileSync(manifestPath, "utf8"))) };
+}

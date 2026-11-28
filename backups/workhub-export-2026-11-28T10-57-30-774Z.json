@@ -1,0 +1,53 @@
+{
+  "projects": [
+    {
+      "id": "p1",
+      "name": "Proj",
+      "description": null,
+      "identifier": "P1",
+      "category": null,
+      "status": "active",
+      "technologies": [],
+      "repositoryUrl": null,
+      "startDate": null,
+      "endDate": null,
+      "notes": null,
+      "createdById": null,
+      "createdAt": "1970-01-01T00:00:01.000Z",
+      "updatedAt": "1970-01-01T00:00:01.000Z"
+    }
+  ],
+  "projectVersions": [],
+  "demands": [
+    {
+      "id": "d1",
+      "title": "Dem",
+      "description": null,
+      "type": "TAREFA",
+      "projectId": "p1",
+      "priority": "MEDIA",
+      "status": "BACKLOG",
+      "dueDate": null,
+      "acceptanceCriteria": null,
+      "technicalNotes": null,
+      "completedAt": null,
+      "createdById": null,
+      "createdAt": "1970-01-01T00:00:01.000Z",
+      "updatedAt": "1970-01-01T00:00:01.000Z"
+    }
+  ],
+  "demandChecklists": [],
+  "demandHistory": [],
+  "attachments": [],
+  "qaPlans": [],
+  "qaSuites": [],
+  "qaCases": [],
+  "qaExecutions": [],
+  "categories": [],
+  "tasks": [],
+  "taskChecklists": [],
+  "calendarEvents": [],
+  "knowledgeNotes": [],
+  "activityLogs": [],
+  "settings": []
+}

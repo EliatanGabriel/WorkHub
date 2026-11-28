@@ -1,0 +1,15 @@
+{
+  "node": {
+    "403206cb964acda447a8d3b266e9c8fd4231b53f4b": {
+      "workers": {
+        "app/access/page": {
+          "moduleId": "[project]/.next-internal/server/app/access/page/actions.js { ACTIONS_MODULE0 => \"[project]/src/app/access/page.tsx [app-rsc] (ecmascript)\" } [app-rsc] (server actions loader, ecmascript)",
+          "async": false
+        }
+      },
+      "exportedName": "$$RSC_SERVER_ACTION_0",
+      "filename": "src/app/access/page.tsx"
+    }
+  },
+  "edge": {}
+}

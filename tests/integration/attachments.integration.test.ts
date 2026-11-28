@@ -1,0 +1,151 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { mkdirSync, rmSync } from "node:fs";
+import path from "node:path";
+import { freshTestDb, resetModules } from "../helpers/db";
+
+let db: typeof import("@/lib/db/client").db; let schema: typeof import("@/lib/db/schema"); let service: typeof import("@/modules/attachments/service"); let storageMod: typeof import("@/lib/storage");
+const uploadsDir = path.resolve("./data/test-uploads-att");
+
+beforeAll(async () => {
+  freshTestDb("attachments");
+  rmSync(uploadsDir, { recursive: true, force: true });
+  mkdirSync(uploadsDir, { recursive: true });
+  await resetModules();
+  storageMod = await import("@/lib/storage");
+  storageMod.setStorageProvider(new storageMod.LocalStorageProvider(uploadsDir));
+  db = (await import("@/lib/db/client")).db;
+  await (await import("@/lib/db/client")).dbReady;
+  schema = await import("@/lib/db/schema");
+  service = await import("@/modules/attachments/service");
+});
+
+afterAll(async () => { (await import("@/lib/db/client")).libsqlClient.close(); });
+
+function makeFile(name: string, type: string, content = "hello", sizeOverride?: number) {
+  const buf = Buffer.from(content);
+  return new File([sizeOverride ? Buffer.alloc(sizeOverride, 1) : buf], name, { type });
+}
+
+async function seedProject(id = "p1") {
+  const now = new Date();
+  await db.insert(schema.projects).values({ id, name: "P", description: null, identifier: id.toUpperCase(), category: null, status: "active", technologies: [], repositoryUrl: null, startDate: null, endDate: null, notes: null, createdById: null, createdAt: now, updatedAt: now });
+}
+
+describe("attachments integration", () => {
+  beforeEach(async () => {
+    await db.delete(schema.storageOperations);
+    await db.delete(schema.attachments);
+    await db.delete(schema.knowledgeNotes);
+    await db.delete(schema.tasks);
+    await db.delete(schema.qaExecutions);
+    await db.delete(schema.qaCases);
+    await db.delete(schema.qaSuites);
+    await db.delete(schema.qaPlans);
+    await db.delete(schema.demands);
+    await db.delete(schema.projects);
+  });
+
+  it("uploads, lists, reads and deletes with real db and records COMPLETED operations", async () => {
+    await seedProject();
+    const res = await service.uploadAttachment({ entityType: "project", entityId: "p1", file: makeFile("a.txt", "text/plain", "content") });
+    const rows = await service.listAttachments("project", "p1");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].id).toBe(res.id);
+    expect(rows[0].storagePath).toBe(res.storagePath);
+    const stored = await storageMod.getStorageProvider().read(rows[0].storagePath);
+    expect(stored.toString()).toBe("content");
+    const uploadOp = await service.getStorageOperationById(res.operationId);
+    expect(uploadOp?.status).toBe("COMPLETED");
+    expect(uploadOp?.operationType).toBe("UPLOAD");
+    expect(uploadOp?.storagePath).toBe(res.storagePath);
+
+    const del = await service.deleteAttachment(rows[0].id);
+    expect(del.deleted).toBe(true);
+    expect(await service.listAttachments("project", "p1")).toHaveLength(0);
+    await expect(storageMod.getStorageProvider().read(rows[0].storagePath)).rejects.toThrow();
+    const delOp = await service.getStorageOperationById(del.operationId!);
+    expect(delOp?.status).toBe("COMPLETED");
+    expect(delOp?.operationType).toBe("DELETE");
+    expect(delOp?.storagePath).toBe(res.storagePath);
+  });
+
+  it("keeps interrupted upload operation as PENDING_UPLOAD with storagePath (simulated crash before completion)", async () => {
+    await seedProject();
+    const opId = "op-interrupted";
+    const storagePath = "project/p1/interrupted.txt";
+    await db.insert(schema.storageOperations).values({
+      id: opId,
+      operationType: "UPLOAD",
+      status: "PENDING_UPLOAD",
+      attachmentId: "att-int",
+      entityType: "project",
+      entityId: "p1",
+      storagePath,
+      provider: "LocalStorageProvider",
+      errorMessage: null,
+      details: { phase: "before_storage_save" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      completedAt: null,
+    });
+    const pending = await service.listStorageOperations({ pendingOnly: true });
+    expect(pending.find((p) => p.id === opId)?.status).toBe("PENDING_UPLOAD");
+    expect(pending.find((p) => p.id === opId)?.storagePath).toBe(storagePath);
+  });
+
+  it("rejects upload for nonexistent entity", async () => {
+    await expect(service.uploadAttachment({ entityType: "project", entityId: "missing", file: makeFile("a.txt", "text/plain", "x") })).rejects.toThrow(/Entidade de anexo não encontrada/);
+  });
+
+  it("rejects invalid entity type", async () => {
+    await expect(service.uploadAttachment({ entityType: "bogus", entityId: "p1", file: makeFile("a.txt", "text/plain", "x") })).rejects.toThrow();
+  });
+
+  it("rejects oversize file", async () => {
+    await seedProject();
+    await expect(service.uploadAttachment({ entityType: "project", entityId: "p1", file: makeFile("big.bin", "text/plain", "x", 11 * 1024 * 1024) })).rejects.toThrow();
+  });
+
+  it("rejects invalid mime type", async () => {
+    await seedProject();
+    await expect(service.uploadAttachment({ entityType: "project", entityId: "p1", file: makeFile("a.exe", "application/x-msdownload", "x") })).rejects.toThrow();
+  });
+
+  it("blocks path traversal in storage read", async () => {
+    await expect(storageMod.getStorageProvider().read("../../etc/passwd")).rejects.toThrow();
+  });
+
+  it("delete is idempotent for missing metadata", async () => {
+    await expect(service.deleteAttachment("missing")).resolves.toEqual({ deleted: false, reason: "not_found" });
+  });
+
+  it("lists pending/failed operations for reconciliation", async () => {
+    await seedProject();
+    await db.insert(schema.storageOperations).values({
+      id: "op-fail",
+      operationType: "UPLOAD",
+      status: "FAILED",
+      attachmentId: "att-x",
+      entityType: "project",
+      entityId: "p1",
+      storagePath: "project/p1/orphan.txt",
+      provider: "LocalStorageProvider",
+      errorMessage: "DB insert falhou; compensação falhou: blob down",
+      details: { compensation: "failed" },
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      completedAt: new Date(),
+    });
+    const pending = await service.listStorageOperations({ pendingOnly: true });
+    expect(pending.some((p) => p.id === "op-fail" && p.status === "FAILED" && p.storagePath === "project/p1/orphan.txt")).toBe(true);
+  });
+
+  it("repeated completed delete on missing metadata does not create duplicate metadata", async () => {
+    await seedProject();
+    const res = await service.uploadAttachment({ entityType: "project", entityId: "p1", file: makeFile("a.txt", "text/plain", "content") });
+    await service.deleteAttachment(res.id);
+    await expect(service.deleteAttachment(res.id)).resolves.toEqual({ deleted: false, reason: "not_found" });
+    const rows = await service.listAttachments("project", "p1");
+    expect(rows).toHaveLength(0);
+  });
+});
