@@ -1,3 +1,4 @@
+
 import { defineConfig } from "drizzle-kit";
 import { config } from "dotenv";
 
@@ -9,7 +10,7 @@ const url = process.env.DATABASE_URL ?? "file:./data/workhub.db";
 export default defineConfig({
   schema: "./src/lib/db/schema/index.ts",
   out: "./drizzle",
-  dialect: "sqlite",
+  dialect: url.startsWith("libsql://") ? "turso" : "sqlite",
   dbCredentials: {
     url,
     ...(process.env.DATABASE_AUTH_TOKEN
