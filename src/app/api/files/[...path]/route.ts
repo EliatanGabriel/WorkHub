@@ -4,19 +4,8 @@ import { getStorageProvider } from "@/lib/storage";
 import { db } from "@/lib/db/client";
 import { attachments } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { verifyAccessCookie, ACCESS_COOKIE } from "@/lib/security/access";
 
-export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
-  const password = process.env.WORKHUB_ACCESS_PASSWORD;
-  if (process.env.NODE_ENV === "production" && !password) {
-    return NextResponse.json({ error: "WORKHUB_ACCESS_PASSWORD must be set in production" }, { status: 503 });
-  }
-  if (password) {
-    const cookie = req.headers.get("cookie") ?? "";
-    const match = cookie.match(new RegExp("(?:^|; )" + ACCESS_COOKIE + "=([^;]*)"));
-    const value = match ? decodeURIComponent(match[1]) : null;
-    if (!await verifyAccessCookie(value)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
+export async function GET(_req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path: parts } = await params;
   const storagePath = path.posix.normalize(parts.map(decodeURIComponent).join("/"));
   if (storagePath.startsWith("..") || storagePath.includes("/../") || path.isAbsolute(storagePath)) {

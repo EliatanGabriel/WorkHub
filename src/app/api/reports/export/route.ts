@@ -1,19 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
-import { verifyAccessCookie, ACCESS_COOKIE } from "@/lib/security/access";
+import { NextRequest } from "next/server";
 import { parseReportFilters } from "@/modules/reports/filters";
 import { getDemandsReport, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
 import { csvResponse, toCsv } from "@/lib/csv";
 import { formatDate, formatDateTime } from "@/lib/dates";
 
 export async function GET(req: NextRequest) {
-  const password = process.env.WORKHUB_ACCESS_PASSWORD;
-  if (process.env.NODE_ENV === "production" && !password) {
-    return NextResponse.json({ error: "WORKHUB_ACCESS_PASSWORD must be set in production" }, { status: 503 });
-  }
-  if (password) {
-    const value = req.cookies.get(ACCESS_COOKIE)?.value;
-    if (!await verifyAccessCookie(value)) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const filters = parseReportFilters(sp);
   const report = sp.report ?? "overview";

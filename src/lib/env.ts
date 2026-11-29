@@ -5,8 +5,6 @@ const serverEnvSchema = z.object({
   DATABASE_AUTH_TOKEN: z.string().optional(),
   STORAGE_PROVIDER: z.enum(["local", "vercel-blob"]).default("local"),
   BLOB_READ_WRITE_TOKEN: z.string().optional(),
-  WORKHUB_ACCESS_PASSWORD: z.string().optional(),
-  WORKHUB_ACCESS_COOKIE_SECRET: z.string().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   RATE_LIMIT_PROVIDER: z.enum(["memory", "upstash"]).optional(),
   UPSTASH_REDIS_REST_URL: z.string().optional(),
@@ -28,7 +26,3 @@ export function getEnv(): ServerEnv {
   return cached;
 }
 
-export function isAccessProtectionEnabled() {
-  const env = getEnv();
-  return !!env.WORKHUB_ACCESS_PASSWORD;
-}
