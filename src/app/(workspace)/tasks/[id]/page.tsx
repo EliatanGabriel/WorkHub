@@ -5,15 +5,33 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { getTaskById } from "@/modules/tasks/service";
-import { addTaskChecklistAction, deleteTaskAction, deleteTaskChecklistAction, setTaskStatusAction, toggleTaskChecklistAction } from "@/modules/tasks/actions";
+import { getTaskById, listTaskDependencies, listTasks } from "@/modules/tasks/service";
+import {
+  addTaskChecklistAction,
+  createSubtaskAction,
+  createTaskDependencyAction,
+  deleteTaskAction,
+  deleteTaskChecklistAction,
+  deleteTaskDependencyAction,
+  setTaskStatusAction,
+  toggleTaskChecklistAction,
+} from "@/modules/tasks/actions";
+import { listAttachments } from "@/modules/attachments/service";
+import { uploadAttachmentAction, deleteAttachmentAction } from "@/modules/attachments/actions";
+import { AttachmentsPanel } from "@/components/shared/attachments-panel";
+import { TaskPlanningPanel } from "@/components/tasks/task-planning-panel";
 import { formatDate } from "@/lib/dates";
 
 export default async function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await getTaskById(id);
   if (!data) notFound();
-  const { task, project, category, checklists } = data;
+  const { task, project, category, assignee, milestone, demand, checklists, subtasks } = data;
+  const [dependencies, taskAttachments, taskOptions] = await Promise.all([
+    listTaskDependencies({ taskId: task.id }),
+    listAttachments("task", task.id),
+    listTasks({ sort: "created_desc" }),
+  ]);
   const overdue = task.dueDate && new Date(task.dueDate).setHours(0,0,0,0) < new Date().setHours(0,0,0,0) && task.status !== "CONCLUIDA" && task.status !== "CANCELADA";
   const add = addTaskChecklistAction.bind(null, task.id);
   const del = deleteTaskAction.bind(null, task.id);
@@ -21,7 +39,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
   const cancel = setTaskStatusAction.bind(null, task.id, "CANCELADA");
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1><Badge variant="outline">{task.status}</Badge><Badge>{task.priority}</Badge>{overdue && <Badge variant="destructive">Atrasada</Badge>}</div><p className="text-sm text-muted-foreground">{category?.name ?? "Sem categoria"} · {project ? <Link href={`/projects/${project.id}`} className="hover:underline">{project.name}</Link> : "Sem projeto"}</p></div>
+      <div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1><Badge variant="outline">{task.status}</Badge><Badge>{task.priority}</Badge>{overdue && <Badge variant="destructive">Atrasada</Badge>}</div><p className="text-sm text-muted-foreground">{category?.name ?? "Sem categoria"} · {project ? <Link href={`/projects/${project.id}`} className="hover:underline">{project.name}</Link> : "Sem projeto"} · Responsável: {assignee?.name ?? "—"} · Milestone: {milestone?.name ?? "—"} · Demanda: {demand ? <Link href={`/demands/${demand.id}`} className="hover:underline">{demand.title}</Link> : "—"}</p>{task.parentTaskId && <p className="text-xs text-muted-foreground">Subtarefa de <Link href={`/tasks/${task.parentTaskId}`} className="hover:underline">{task.parentTaskId}</Link></p>}</div>
         <div className="flex gap-2"><form action={done}><Button type="submit" variant="secondary">Concluir</Button></form><form action={cancel}><Button type="submit" variant="outline">Cancelar</Button></form><Button variant="outline" render={<Link href={`/tasks/${task.id}/edit`} />}><Pencil className="size-4" />Editar</Button><form action={del}><Button type="submit" variant="destructive"><Trash2 className="size-4" />Excluir</Button></form></div></div>
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2"><CardHeader><CardTitle>Detalhes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
@@ -40,6 +58,16 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
           {checklists.length === 0 && <p className="text-xs text-muted-foreground">Sem itens.</p>}
         </CardContent></Card>
       </div>
+      <TaskPlanningPanel
+        taskId={task.id}
+        tasks={taskOptions.map(({ task: t }) => ({ id: t.id, title: t.title, status: t.status }))}
+        dependencies={dependencies}
+        subtasks={subtasks.map((s) => ({ id: s.task.id, title: s.task.title, status: s.task.status }))}
+        createDependencyAction={createTaskDependencyAction}
+        deleteDependencyAction={deleteTaskDependencyAction}
+        createSubtaskAction={createSubtaskAction.bind(null, task.id)}
+      />
+      <AttachmentsPanel entityType="task" entityId={task.id} attachments={taskAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
     </div>
   );
 }

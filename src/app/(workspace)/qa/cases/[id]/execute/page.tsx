@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QaExecutionForm } from "@/components/qa/qa-execution-form";
-import { getQaCaseById } from "@/modules/qa/service";
+import { getQaCaseById, listQaProjectVersions } from "@/modules/qa/service";
 import { createQaExecutionAction } from "@/modules/qa/actions";
 import { formatDateTime, toDateTimeInputValue } from "@/lib/dates";
 
@@ -16,9 +16,13 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
   const { id } = await params;
   const data = await getQaCaseById(id);
   if (!data) notFound();
+  const versions = await listQaProjectVersions(data.case.projectId);
   const action = createQaExecutionAction.bind(null, id);
   const steps = Array.isArray(data.case.steps)
     ? data.case.steps as { order: number; action: string; expected?: string }[]
+    : [];
+  const checklist = Array.isArray(data.case.checklist)
+    ? data.case.checklist as { title: string; done: boolean }[]
     : [];
   const latest = data.executions[0]?.execution;
   return (
@@ -35,7 +39,16 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
             <p><span className="text-muted-foreground">Plano: </span>{data.plan?.name ?? "—"}</p>
             <p><span className="text-muted-foreground">Suíte: </span>{data.suite?.name ?? "—"}</p>
             <p><span className="text-muted-foreground">Prioridade: </span>{data.case.priority}</p>
+            <p><span className="text-muted-foreground">Demanda: </span>{data.demand ? <a href={`/demands/${data.demand.id}`} className="hover:underline">{data.demand.title}</a> : "—"}</p>
+            <p><span className="text-muted-foreground">Última versão: </span>{data.executions[0]?.version?.name ?? latest?.testedVersion ?? "—"}</p>
+            <p><span className="text-muted-foreground">Último branch: </span>{latest?.gitBranch ?? "—"}</p>
           </div>
+          {data.case.acceptanceCriteria ? (
+            <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <p className="font-medium">Critérios de aceite</p>
+              <p className="whitespace-pre-wrap text-muted-foreground">{data.case.acceptanceCriteria}</p>
+            </div>
+          ) : null}
           {data.case.preconditions ? (
             <div className="rounded-md border bg-muted/30 p-3 text-sm">
               <p className="font-medium">Pré-condições</p>
@@ -55,6 +68,12 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
               </ol>
             ) : <p className="text-sm text-muted-foreground">Nenhum passo cadastrado.</p>}
           </div>
+          {checklist.length ? (
+            <div className="space-y-1">
+              <p className="text-sm font-medium">Checklist de aceite</p>
+              {checklist.map((item, i) => <p key={i} className="text-sm text-muted-foreground">{item.done ? "☑" : "☐"} {item.title}</p>)}
+            </div>
+          ) : null}
           {data.case.expectedResult ? (
             <div className="rounded-md border bg-muted/30 p-3 text-sm">
               <p className="font-medium">Resultado esperado</p>
@@ -72,7 +91,16 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
           <CardTitle>Registro de execução</CardTitle>
           <CardDescription>Preencha o resultado e as evidências desta execução.</CardDescription>
         </CardHeader>
-        <CardContent><QaExecutionForm action={action} defaultExecutedAt={toDateTimeInputValue(new Date())} /></CardContent>
+        <CardContent>
+          <QaExecutionForm
+            action={action}
+            defaultExecutedAt={toDateTimeInputValue(new Date())}
+            versions={versions.map((v) => ({ id: v.id, name: v.name }))}
+            checklist={checklist}
+            demandId={data.case.demandId ?? ""}
+            defaultValues={{ projectVersionId: latest?.projectVersionId, testedVersion: latest?.testedVersion, gitBranch: latest?.gitBranch, environment: latest?.environment, platform: latest?.platform }}
+          />
+        </CardContent>
       </Card>
     </div>
   );

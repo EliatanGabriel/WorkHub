@@ -9,12 +9,15 @@ import { FormField, FormFooter, FormSection } from "@/components/shared/form-par
 import { toDateInputValue } from "@/lib/dates";
 
 type ProjectOpt = { id: string; name: string };
+type UserOpt = { id: string; name: string; email?: string };
+type MilestoneOpt = { id: string; name: string; projectId?: string };
 type DemandData = {
   title?: string; description?: string | null; type?: string; projectId?: string | null;
+  assigneeId?: string | null; milestoneId?: string | null;
   priority?: string; status?: string; dueDate?: Date | null; acceptanceCriteria?: string | null; technicalNotes?: string | null;
 };
 
-export function DemandForm({ action, initial, projects, submitLabel }: { action: (fd: FormData) => Promise<void>; initial?: DemandData; projects: ProjectOpt[]; submitLabel: string }) {
+export function DemandForm({ action, initial, projects, users, milestones, submitLabel }: { action: (fd: FormData) => Promise<void>; initial?: DemandData; projects: ProjectOpt[]; users: UserOpt[]; milestones: MilestoneOpt[]; submitLabel: string }) {
   const [pending, startTransition] = useTransition();
   return (
     <form action={(fd) => startTransition(() => action(fd))} className="space-y-5">
@@ -56,6 +59,18 @@ export function DemandForm({ action, initial, projects, submitLabel }: { action:
           </FormField>
           <FormField label="Prazo" htmlFor="dueDate" hint="Data limite para a entrega.">
             <Input id="dueDate" name="dueDate" type="date" defaultValue={toDateInputValue(initial?.dueDate)} />
+          </FormField>
+          <FormField label="Responsável" hint="Opcional.">
+            <Select name="assigneeId" defaultValue={initial?.assigneeId ?? ""}><SelectTrigger aria-label="Responsável"><SelectValue placeholder="Sem responsável" /></SelectTrigger><SelectContent>
+              <SelectItem value="">Sem responsável</SelectItem>
+              {users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+            </SelectContent></Select>
+          </FormField>
+          <FormField label="Milestone" hint="Opcional. Marcos e sprints do projeto.">
+            <Select name="milestoneId" defaultValue={initial?.milestoneId ?? ""}><SelectTrigger aria-label="Milestone"><SelectValue placeholder="Sem milestone" /></SelectTrigger><SelectContent>
+              <SelectItem value="">Sem milestone</SelectItem>
+              {milestones.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}
+            </SelectContent></Select>
           </FormField>
         </div>
       </FormSection>

@@ -48,3 +48,71 @@ export function latestExecutionByCase<T extends { caseId: string; executedAt: Da
   }
   return [...m.values()];
 }
+
+export const BUG_AGING_STALE_DAYS = 7;
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+export type AgingBug = { createdAt: Date; completedAt?: Date | null };
+export type RetestCandidate = { caseId: string; executedAt: Date; result: string };
+
+export function caseExecutionCoverage<T extends { id: string }>(
+  cases: readonly T[],
+  executions: readonly { caseId: string }[],
+) {
+  const executedCases = new Set(executions.map((e) => e.caseId));
+  const coveredCases = cases.filter((c) => executedCases.has(c.id)).length;
+  const totalCases = cases.length;
+  return {
+    totalCases,
+    coveredCases,
+    uncoveredCases: totalCases - coveredCases,
+    coverageRate: totalCases ? Math.round((coveredCases / totalCases) * 100) : 0,
+  };
+}
+
+export function bugAgeDays(bug: AgingBug, now: Date = new Date()) {
+  const end = bug.completedAt ?? now;
+  return Math.max(0, Math.floor((end.getTime() - bug.createdAt.getTime()) / MS_PER_DAY));
+}
+
+export function bugAging<T extends AgingBug>(bugs: readonly T[], now: Date = new Date(), staleDays = BUG_AGING_STALE_DAYS) {
+  const openBugs = bugs.filter((b) => !b.completedAt);
+  const ages = openBugs.map((b) => bugAgeDays(b, now));
+  const totalAge = ages.reduce((sum, age) => sum + age, 0);
+  return {
+    total: bugs.length,
+    open: openBugs.length,
+    stale: ages.filter((age) => age >= staleDays).length,
+    avgAgeDays: ages.length ? Math.round(totalAge / ages.length) : 0,
+    oldestAgeDays: ages.length ? Math.max(...ages) : 0,
+    staleDays,
+  };
+}
+
+export function retestExecutions<T extends RetestCandidate>(executions: readonly T[]): T[] {
+  const byCase = new Map<string, T[]>();
+  for (const execution of executions) {
+    const list = byCase.get(execution.caseId) ?? [];
+    list.push(execution);
+    byCase.set(execution.caseId, list);
+  }
+  const retests: T[] = [];
+  for (const list of byCase.values()) {
+    const chronological = [...list].sort((a, b) => a.executedAt.getTime() - b.executedAt.getTime());
+    let failedAt: Date | null = null;
+    for (const execution of chronological) {
+      if (failedAt && execution.executedAt.getTime() > failedAt.getTime()) {
+        retests.push(execution);
+        failedAt = null;
+      }
+      if (execution.result === "REPROVADO" || execution.result === "BLOQUEADO") failedAt = execution.executedAt;
+    }
+  }
+  return retests;
+}
+
+export function retestRate(executions: readonly RetestCandidate[]) {
+  if (!executions.length) return 0;
+  return Math.round((retestExecutions(executions).length / executions.length) * 100);
+}

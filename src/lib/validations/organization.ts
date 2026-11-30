@@ -10,12 +10,18 @@ export const categoryFormSchema = z.object({
   color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/, "Cor inválida").default("#64748b"),
 });
 
+const optionalId = z.string().uuid().optional().or(z.literal(""));
+
 export const taskFormSchema = z.object({
   title: z.string().trim().min(3).max(200),
   description: z.string().trim().max(5000).optional().or(z.literal("")),
-  categoryId: z.string().uuid().optional().or(z.literal("")),
+  categoryId: optionalId,
   type: taskTypeSchema.default("PROFISSIONAL"),
-  projectId: z.string().uuid().optional().or(z.literal("")),
+  projectId: optionalId,
+  demandId: optionalId,
+  milestoneId: optionalId,
+  assigneeId: optionalId,
+  parentTaskId: optionalId,
   priority: taskPrioritySchema.default("MEDIA"),
   status: taskStatusSchema.default("A_FAZER"),
   startDate: z.string().optional().or(z.literal("")),
@@ -24,6 +30,17 @@ export const taskFormSchema = z.object({
   estimatedMinutes: z.coerce.number().int().min(0).max(100000).optional().or(z.literal("")),
   notes: z.string().trim().max(5000).optional().or(z.literal("")),
 });
+
+export const taskDependencyTypeSchema = z.enum(["FINISH_TO_START", "START_TO_START", "FINISH_TO_FINISH", "START_TO_FINISH"]);
+
+export const taskDependencyFormSchema = z.object({
+  fromTaskId: z.string().uuid(),
+  toTaskId: z.string().uuid(),
+  type: taskDependencyTypeSchema.default("FINISH_TO_START"),
+  lagDays: z.coerce.number().int().min(-365).max(365).default(0),
+});
+
+export type TaskDependencyFormValues = z.infer<typeof taskDependencyFormSchema>;
 
 export const calendarEventFormSchema = z.object({
   title: z.string().trim().min(3).max(200),

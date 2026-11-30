@@ -15,8 +15,10 @@ import { cn } from "@/lib/utils";
 import { moveDemandStatusAction } from "@/modules/demands/actions";
 
 type Row = {
-  demand: { id: string; title: string; type: string; priority: string; status: string; dueDate: Date | null; updatedAt: Date; projectId: string | null };
+  demand: { id: string; title: string; type: string; priority: string; status: string; dueDate: Date | null; updatedAt: Date; projectId: string | null; assigneeId: string | null; milestoneId: string | null };
   project: { id: string; name: string } | null;
+  assignee: { id: string | null; name: string | null } | null;
+  milestone: { id: string | null; name: string | null } | null;
 };
 
 const columns = [
@@ -58,12 +60,14 @@ function overdue(dueDate: Date | null, status: string) {
   return +new Date(dueDate) < Date.now();
 }
 
-export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: string; name: string }[] }) {
+export function DemandsView({ rows, projects, users, milestones }: { rows: Row[]; projects: { id: string; name: string }[]; users?: { id: string; name: string }[]; milestones?: { id: string; name: string }[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [view, setView] = useState<"kanban" | "list">("kanban");
   const [q, setQ] = useState("");
   const [projectId, setProjectId] = useState(() => searchParams.get("projectId") ?? "all");
+  const [assigneeId, setAssigneeId] = useState(() => searchParams.get("assigneeId") ?? "all");
+  const [milestoneId, setMilestoneId] = useState(() => searchParams.get("milestoneId") ?? "all");
   const [type, setType] = useState("all");
   const [priority, setPriority] = useState("all");
   const [status, setStatus] = useState("all");
@@ -74,12 +78,14 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
 
   const urlProjectId = searchParams.get("projectId") ?? "all";
   const effectiveProjectId = urlProjectId !== "all" ? urlProjectId : projectId;
-  const hasFilters = Boolean(q) || effectiveProjectId !== "all" || type !== "all" || priority !== "all" || status !== "all" || sort !== "updated_desc";
+  const hasFilters = Boolean(q) || effectiveProjectId !== "all" || assigneeId !== "all" || milestoneId !== "all" || type !== "all" || priority !== "all" || status !== "all" || sort !== "updated_desc";
 
   const filtered = useMemo(() => {
     let data = [...rows];
     if (q) data = data.filter((r) => r.demand.title.toLowerCase().includes(q.toLowerCase()));
     if (effectiveProjectId !== "all") data = data.filter((r) => r.demand.projectId === effectiveProjectId || r.project?.id === effectiveProjectId);
+    if (assigneeId !== "all") data = data.filter((r) => r.demand.assigneeId === assigneeId);
+    if (milestoneId !== "all") data = data.filter((r) => r.demand.milestoneId === milestoneId);
     if (type !== "all") data = data.filter((r) => r.demand.type === type);
     if (priority !== "all") data = data.filter((r) => r.demand.priority === priority);
     if (status !== "all") data = data.filter((r) => r.demand.status === status);
@@ -94,7 +100,7 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
       return +new Date(b.demand.updatedAt) - +new Date(a.demand.updatedAt);
     });
     return data;
-  }, [rows, q, effectiveProjectId, type, priority, status, sort]);
+  }, [rows, q, effectiveProjectId, assigneeId, milestoneId, type, priority, status, sort]);
 
   function move(id: string, nextStatus: string) {
     const current = rows.find((r) => r.demand.id === id)?.demand.status;
@@ -103,7 +109,7 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
   }
 
   function clearFilters() {
-    setQ(""); setProjectId("all"); setType("all"); setPriority("all"); setStatus("all"); setSort("updated_desc");
+    setQ(""); setProjectId("all"); setAssigneeId("all"); setMilestoneId("all"); setType("all"); setPriority("all"); setStatus("all"); setSort("updated_desc");
     router.replace("/demands");
   }
 
@@ -112,6 +118,8 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
       <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/20 p-2">
         <div className="relative"><Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" /><Input aria-label="Buscar demandas" className="pl-8 w-56" placeholder="Buscar demanda..." value={q} onChange={(e) => setQ(e.target.value)} /></div>
         <Select value={effectiveProjectId} onValueChange={(v) => { const next = v ?? "all"; setProjectId(next); router.replace(next === "all" ? "/demands" : `/demands?projectId=${next}`); }}><SelectTrigger aria-label="Projeto" className="w-44"><SelectValue placeholder="Projeto" /></SelectTrigger><SelectContent><SelectItem value="all">Todos projetos</SelectItem>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
+        <Select value={assigneeId} onValueChange={(v) => setAssigneeId(v ?? "all")}><SelectTrigger aria-label="Responsável" className="w-44"><SelectValue placeholder="Responsável" /></SelectTrigger><SelectContent><SelectItem value="all">Todos responsáveis</SelectItem>{(users ?? []).map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent></Select>
+        <Select value={milestoneId} onValueChange={(v) => setMilestoneId(v ?? "all")}><SelectTrigger aria-label="Milestone" className="w-44"><SelectValue placeholder="Milestone" /></SelectTrigger><SelectContent><SelectItem value="all">Todos milestones</SelectItem>{(milestones ?? []).map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select>
         <Select value={type} onValueChange={(v) => setType(v ?? "all")}><SelectTrigger aria-label="Tipo" className="w-36"><SelectValue placeholder="Tipo" /></SelectTrigger><SelectContent><SelectItem value="all">Todos tipos</SelectItem>{Object.entries(typeMeta).map(([value, meta]) => <SelectItem key={value} value={value}>{meta.label}</SelectItem>)}</SelectContent></Select>
         <Select value={priority} onValueChange={(v) => setPriority(v ?? "all")}><SelectTrigger aria-label="Prioridade" className="w-36"><SelectValue placeholder="Prioridade" /></SelectTrigger><SelectContent><SelectItem value="all">Todas prioridades</SelectItem>{Object.entries(priorityMeta).map(([value, meta]) => <SelectItem key={value} value={value}>{meta.label}</SelectItem>)}</SelectContent></Select>
         <Select value={status} onValueChange={(v) => setStatus(v ?? "all")}><SelectTrigger aria-label="Status" className="w-40"><SelectValue placeholder="Status" /></SelectTrigger><SelectContent><SelectItem value="all">Todos status</SelectItem>{columns.map((c) => <SelectItem key={c.id} value={c.id}>{c.label}</SelectItem>)}</SelectContent></Select>
@@ -127,23 +135,25 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
       </div>
 
       {view === "list" ? (
-        <Card><CardContent className="pt-6"><Table>
-          <TableHeader><TableRow><TableHead>Chave</TableHead><TableHead>Título</TableHead><TableHead>Projeto</TableHead><TableHead>Tipo</TableHead><TableHead>Prioridade</TableHead><TableHead>Status</TableHead><TableHead>Prazo</TableHead></TableRow></TableHeader>
+        <Card><CardContent className="pt-6"><div className="overflow-x-auto"><Table>
+          <TableHeader><TableRow><TableHead>Chave</TableHead><TableHead>Título</TableHead><TableHead>Projeto</TableHead><TableHead>Responsável</TableHead><TableHead>Milestone</TableHead><TableHead>Tipo</TableHead><TableHead>Prioridade</TableHead><TableHead>Status</TableHead><TableHead>Prazo</TableHead></TableRow></TableHeader>
           <TableBody>
-            {filtered.map(({ demand, project }) => (
+            {filtered.map(({ demand, project, assignee, milestone }) => (
               <TableRow key={demand.id}>
                 <TableCell className="font-mono text-xs text-muted-foreground">{demandKey(demand.id)}</TableCell>
                 <TableCell className="font-medium"><Link href={`/demands/${demand.id}`} className="hover:underline">{demand.title}</Link></TableCell>
                 <TableCell>{project?.name ?? "—"}</TableCell>
+                <TableCell>{assignee?.name ?? "—"}</TableCell>
+                <TableCell>{milestone?.name ?? "—"}</TableCell>
                 <TableCell><Badge variant="outline">{typeLabel(demand.type)}</Badge></TableCell>
                 <TableCell><Badge variant={priorityVariant[demand.priority] ?? "outline"}>{priorityLabel(demand.priority)}</Badge></TableCell>
                 <TableCell><span className="inline-flex items-center gap-1.5"><span className={cn("size-2 rounded-full", statusMeta[demand.status]?.dot ?? "bg-muted-foreground")} />{statusLabel(demand.status)}</span></TableCell>
                 <TableCell>{formatDate(demand.dueDate)}</TableCell>
               </TableRow>
             ))}
-            {filtered.length === 0 && <TableRow><TableCell colSpan={7} className="text-muted-foreground">Nenhuma demanda.</TableCell></TableRow>}
+            {filtered.length === 0 && <TableRow><TableCell colSpan={9} className="text-muted-foreground">Nenhuma demanda.</TableCell></TableRow>}
           </TableBody>
-        </Table></CardContent></Card>
+        </Table></div></CardContent></Card>
       ) : (
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">Arraste os cards entre colunas para mudar o status. O board rola horizontalmente sem afetar o layout.</p>
@@ -167,7 +177,7 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
                       <Badge variant="secondary" className="ml-auto rounded-full">{items.length}</Badge>
                     </header>
                     <div className="flex min-h-[360px] flex-1 flex-col gap-2 p-2">
-                      {items.map(({ demand, project }) => (
+                      {items.map(({ demand, project, assignee, milestone }) => (
                         <div
                           key={demand.id}
                           data-testid={`demand-card-${demand.id}`}
@@ -183,6 +193,8 @@ export function DemandsView({ rows, projects }: { rows: Row[]; projects: { id: s
                           <Link href={`/demands/${demand.id}`} className="mt-2 block text-sm font-medium leading-snug hover:text-primary">{demand.title}</Link>
                           <div className="mt-3 flex flex-wrap items-center gap-1.5">
                             <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{project?.name ?? "Sem projeto"}</span>
+                            <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{assignee ? `Resp.: ${assignee.name}` : "Sem responsável"}</span>
+                            <span className="max-w-full truncate rounded bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">{milestone?.name ?? "Sem milestone"}</span>
                             <span className={cn("inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-medium", priorityMeta[demand.priority]?.className ?? "bg-muted text-muted-foreground")}>
                               <span className="size-1.5 rounded-full bg-current" />{priorityLabel(demand.priority)}
                             </span>

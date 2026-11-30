@@ -3,6 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PreferencesForm } from "@/components/settings/preferences-form";
 import { SystemForm } from "@/components/settings/system-form";
+import { AutomationsPanel } from "@/components/settings/automations-panel";
+import { runAutomationAction, toggleAutomationAction } from "@/modules/automations/actions";
+import { listAutomationRuns, listAutomations } from "@/modules/automations/service";
 import { savePreferencesAction, saveProfileAction, saveSystemAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 
@@ -15,7 +18,33 @@ const exports = [
 ] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const [{ error, saved }, values] = await Promise.all([searchParams, getSettings()]);
+  const [{ error, saved }, values, automationRows, runRows] = await Promise.all([
+    searchParams,
+    getSettings(),
+    listAutomations(),
+    listAutomationRuns({ limit: 20 }),
+  ]);
+  const automations = automationRows.map((automation) => ({
+    id: automation.id,
+    key: automation.key,
+    name: automation.name,
+    type: automation.type,
+    trigger: automation.trigger,
+    enabled: automation.enabled,
+    intervalMinutes: automation.intervalMinutes,
+    lastRun: automation.lastRunAt ? new Date(automation.lastRunAt).toLocaleString("pt-BR") : null,
+    lastStatus: automation.lastStatus,
+  }));
+  const runs = runRows.map(({ run, automationName }) => ({
+    id: run.id,
+    automationName,
+    trigger: run.trigger,
+    status: run.status,
+    startedAt: new Date(run.startedAt).toLocaleString("pt-BR"),
+    itemsAffected: run.itemsAffected,
+    summary: JSON.stringify(run.summary ?? {}),
+    error: run.error,
+  }));
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div>
@@ -73,6 +102,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardHeader>
         <CardContent>
           <SystemForm action={saveSystemAction} values={values.system} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Automações</CardTitle>
+          <CardDescription>Execução manual e histórico das rotinas locais do WorkHub.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <AutomationsPanel
+            automations={automations}
+            runs={runs}
+            runAction={runAutomationAction}
+            toggleAction={toggleAutomationAction}
+          />
         </CardContent>
       </Card>
     </div>

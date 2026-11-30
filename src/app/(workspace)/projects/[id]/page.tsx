@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getProjectById } from "@/modules/projects/service";
-import { archiveProjectAction } from "@/modules/projects/actions";
+import { getProjectById, listMilestoneDetails } from "@/modules/projects/service";
+import { archiveProjectAction, createMilestoneAction, deleteMilestoneAction, updateMilestoneAction } from "@/modules/projects/actions";
+import { MilestoneManager } from "@/components/projects/milestone-manager";
 import { listDemands } from "@/modules/demands/service";
 import { listTasks } from "@/modules/tasks/service";
 import { listKnowledgeNotes } from "@/modules/knowledge/service";
@@ -19,11 +20,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const project = await getProjectById(id);
   if (!project) notFound();
-  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes] = await Promise.all([
+  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, milestones] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listKnowledgeNotes({ projectId: project.id }),
+    listMilestoneDetails(project.id),
   ]);
   const demandSummary = relatedDemands.reduce((acc, { demand }) => {
     acc.total += 1;
@@ -55,6 +57,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes || "Sem observações."}</CardContent></Card>
       </div>
       <AttachmentsPanel entityType="project" entityId={project.id} attachments={projectAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
+      <MilestoneManager projectId={project.id} milestones={milestones} createAction={createMilestoneAction} updateAction={updateMilestoneAction} deleteAction={deleteMilestoneAction} />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         {[ ["Abertas", demandSummary.open], ["Backlog", demandSummary.BACKLOG], ["Em andamento", demandSummary.EM_ANDAMENTO], ["Em revisão", demandSummary.EM_REVISAO], ["Concluídas", demandSummary.CONCLUIDA], ["Total", demandSummary.total] ].map(([label, value]) => (

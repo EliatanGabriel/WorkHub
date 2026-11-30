@@ -1,11 +1,12 @@
-import { and, desc, eq, gte, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { activityLogs, calendarEvents, categories, demands, knowledgeNotes, projects, qaCases, qaExecutions, tasks } from "@/lib/db/schema";
+import { activityLogs, calendarEvents, categories, demands, knowledgeNotes, projectVersions, projects, qaCases, qaExecutions, qaPlans, qaSuites, tasks } from "@/lib/db/schema";
 import { demandPriorityValues, demandStatusValues, demandTypeValues } from "@/lib/db/schema/demands";
 import { projectStatusValues } from "@/lib/db/schema/projects";
+import { qaPlatformValues } from "@/lib/db/schema/qa";
 import { taskPriorityValues, taskStatusValues, taskTypeValues } from "@/lib/db/schema/organization";
 import type { ReportFilters } from "./filters";
-import { countBy, fillCounts, groupByDay, qaApprovalRate } from "./calculations";
+import { BUG_AGING_STALE_DAYS, bugAgeDays, bugAging, caseExecutionCoverage, countBy, fillCounts, groupByDay, qaApprovalRate, retestExecutions, retestRate } from "./calculations";
 
 function projectConditions(f: ReportFilters): SQL | undefined {
   const cond: SQL[] = [];
@@ -30,6 +31,8 @@ function demandConditions(f: ReportFilters): SQL | undefined {
   if (f.type && demandTypeValues.includes(f.type as (typeof demandTypeValues)[number])) {
     cond.push(eq(demands.type, f.type as (typeof demandTypeValues)[number]));
   }
+  if (f.demandId) cond.push(eq(demands.id, f.demandId));
+  if (f.bugOnly) cond.push(eq(demands.type, "BUG"));
   if (f.from) cond.push(gte(demands.createdAt, f.from));
   if (f.to) cond.push(lte(demands.createdAt, f.to));
   return cond.length ? and(...cond) : undefined;
@@ -55,13 +58,57 @@ function taskConditions(f: ReportFilters): SQL | undefined {
 function qaExecutionConditions(f: ReportFilters): SQL | undefined {
   const cond: SQL[] = [];
   if (f.projectId) cond.push(eq(qaCases.projectId, f.projectId));
+  if (f.planId) cond.push(eq(qaExecutions.planId, f.planId));
+  if (f.suiteId) cond.push(eq(qaExecutions.suiteId, f.suiteId));
+  if (f.caseId) cond.push(eq(qaExecutions.caseId, f.caseId));
+  if (f.projectVersionId) cond.push(eq(qaExecutions.projectVersionId, f.projectVersionId));
+  if (f.platform && qaPlatformValues.includes(f.platform as (typeof qaPlatformValues)[number])) {
+    cond.push(eq(qaExecutions.platform, f.platform as (typeof qaPlatformValues)[number]));
+  }
+  if (f.demandId) cond.push(eq(qaExecutions.demandId, f.demandId));
+  if (f.bugOnly) cond.push(isNotNull(qaExecutions.demandId));
   if (f.from) cond.push(gte(qaExecutions.executedAt, f.from));
   if (f.to) cond.push(lte(qaExecutions.executedAt, f.to));
   return cond.length ? and(...cond) : undefined;
 }
 
 function qaCaseConditions(f: ReportFilters): SQL | undefined {
-  return f.projectId ? eq(qaCases.projectId, f.projectId) : undefined;
+  const cond: SQL[] = [];
+  if (f.projectId) cond.push(eq(qaCases.projectId, f.projectId));
+  if (f.planId) cond.push(eq(qaCases.planId, f.planId));
+  if (f.suiteId) cond.push(eq(qaCases.suiteId, f.suiteId));
+  if (f.caseId) cond.push(eq(qaCases.id, f.caseId));
+  if (f.demandId) cond.push(eq(qaCases.demandId, f.demandId));
+  if (f.bugOnly) cond.push(isNotNull(qaCases.demandId));
+  return cond.length ? and(...cond) : undefined;
+}
+
+export type ReportOption = { id: string; label: string };
+
+export async function getReportFilterOptions(filters: { projectId?: string; planId?: string } = {}) {
+  const [projectRows, planRows, suiteRows, caseRows, versionRows, demandRows] = await Promise.all([
+    db.select({ id: projects.id, name: projects.name }).from(projects).orderBy(projects.name),
+    db.select({ id: qaPlans.id, name: qaPlans.name }).from(qaPlans)
+      .where(filters.projectId ? eq(qaPlans.projectId, filters.projectId) : undefined).orderBy(qaPlans.name),
+    db.select({ id: qaSuites.id, name: qaSuites.name }).from(qaSuites)
+      .where(filters.planId ? eq(qaSuites.planId, filters.planId) : undefined).orderBy(qaSuites.sortOrder, qaSuites.name),
+    db.select({ id: qaCases.id, code: qaCases.code, title: qaCases.title }).from(qaCases)
+      .where(and(filters.projectId ? eq(qaCases.projectId, filters.projectId) : undefined, filters.planId ? eq(qaCases.planId, filters.planId) : undefined))
+      .orderBy(qaCases.code),
+    db.select({ id: projectVersions.id, name: projectVersions.name }).from(projectVersions)
+      .where(filters.projectId ? eq(projectVersions.projectId, filters.projectId) : undefined).orderBy(projectVersions.name),
+    db.select({ id: demands.id, title: demands.title }).from(demands)
+      .where(filters.projectId ? eq(demands.projectId, filters.projectId) : undefined).orderBy(demands.title),
+  ]);
+  const toOptions = (rows: { id: string; name: string }[]): ReportOption[] => rows.map((r) => ({ id: r.id, label: r.name }));
+  return {
+    projects: toOptions(projectRows),
+    plans: toOptions(planRows),
+    suites: toOptions(suiteRows),
+    cases: caseRows.map((r) => ({ id: r.id, label: `${r.code} · ${r.title}` })),
+    versions: toOptions(versionRows),
+    demands: demandRows.map((r) => ({ id: r.id, label: r.title })),
+  };
 }
 
 export async function getDashboardData(f: ReportFilters = {}) {
@@ -117,25 +164,40 @@ export async function getDashboardData(f: ReportFilters = {}) {
 export async function getOverviewSummary(f: ReportFilters = {}) {
   const nowStart = new Date();
   nowStart.setHours(0, 0, 0, 0);
-  const [projectCount, demandCount, qaCounts, completedCount, overdueCount] = await Promise.all([
+  const [projectCount, demandCount, qaRows, caseRows, bugRows, completedCount, overdueCount] = await Promise.all([
     db.select({ value: sql<number>`count(*)` }).from(projects).where(projectConditions(f)),
     db.select({ value: sql<number>`count(*)` }).from(demands).where(demandConditions(f)),
-    db.select({ result: qaExecutions.result, value: sql<number>`count(*)` }).from(qaExecutions)
+    db.select({ execution: qaExecutions }).from(qaExecutions)
       .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
-      .where(qaExecutionConditions(f))
-      .groupBy(qaExecutions.result),
+      .where(qaExecutionConditions(f)),
+    db.select({ id: qaCases.id }).from(qaCases).where(qaCaseConditions(f)),
+    db.select({ demand: demands }).from(demands).where(demandConditions({ ...f, type: "BUG" })),
     db.select({ value: sql<number>`count(*)` }).from(tasks).where(and(taskConditions(f), eq(tasks.status, "CONCLUIDA"))),
     db.select({ value: sql<number>`count(*)` }).from(tasks)
       .where(and(taskConditions(f), sql`${tasks.dueDate} < ${nowStart.getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA"))),
   ]);
-  const qaByResult = new Map(qaCounts.map((r) => [r.result, Number(r.value ?? 0)]));
+  const executions = qaRows.map((r) => r.execution);
+  const byResult = countBy(executions, (e) => e.result);
+  const resultCount = (result: string) => byResult.find((r) => r.key === result)?.count ?? 0;
+  const coverage = caseExecutionCoverage(caseRows, executions);
+  const aging = bugAging(bugRows.map((r) => r.demand), new Date(), BUG_AGING_STALE_DAYS);
+  const linkedBugs = new Set(executions.map((e) => e.demandId).filter((id): id is string => !!id)).size;
   return {
     projects: Number(projectCount[0]?.value ?? 0),
     demands: Number(demandCount[0]?.value ?? 0),
-    executions: qaCounts.reduce((sum, r) => sum + Number(r.value ?? 0), 0),
-    approvalRate: qaApprovalRate(qaByResult.get("APROVADO") ?? 0, qaByResult.get("REPROVADO") ?? 0, qaByResult.get("BLOQUEADO") ?? 0),
+    executions: executions.length,
+    approvalRate: qaApprovalRate(resultCount("APROVADO"), resultCount("REPROVADO"), resultCount("BLOQUEADO")),
     completedTasks: Number(completedCount[0]?.value ?? 0),
     overdueTasks: Number(overdueCount[0]?.value ?? 0),
+    totalCases: coverage.totalCases,
+    coveredCases: coverage.coveredCases,
+    uncoveredCases: coverage.uncoveredCases,
+    coverageRate: coverage.coverageRate,
+    oldBugs: aging.stale,
+    openBugs: aging.open,
+    retests: retestExecutions(executions).length,
+    retestRate: retestRate(executions),
+    linkedBugs,
   };
 }
 
@@ -180,24 +242,30 @@ export async function getDemandsReport(f: ReportFilters = {}) {
 
 export async function getQaReport(f: ReportFilters = {}) {
   const whereExec = qaExecutionConditions(f);
-  const [execRows, caseRows] = await Promise.all([
-    db.select({ execution: qaExecutions, case: qaCases, project: projects }).from(qaExecutions)
+  const [execRows, caseRows, bugRows] = await Promise.all([
+    db.select({ execution: qaExecutions, case: qaCases, project: projects, plan: qaPlans, suite: qaSuites, version: projectVersions, demand: demands }).from(qaExecutions)
       .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
       .leftJoin(projects, eq(qaCases.projectId, projects.id))
+      .leftJoin(qaPlans, eq(qaExecutions.planId, qaPlans.id))
+      .leftJoin(qaSuites, eq(qaExecutions.suiteId, qaSuites.id))
+      .leftJoin(projectVersions, eq(qaExecutions.projectVersionId, projectVersions.id))
+      .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
       .where(whereExec),
     db.select({ case: qaCases, project: projects }).from(qaCases)
       .leftJoin(projects, eq(qaCases.projectId, projects.id))
       .where(qaCaseConditions(f)),
+    db.select({ demand: demands }).from(demands).where(demandConditions({ ...f, type: "BUG" })),
   ]);
+  const executions = execRows.map((e) => e.execution);
   const tableRows = [...execRows]
     .sort((a, b) => (b.execution.executedAt?.getTime() ?? 0) - (a.execution.executedAt?.getTime() ?? 0))
     .slice(0, 200);
-  const byResult = fillCounts(countBy(execRows.map((e) => e.execution), (e) => e.result), ["APROVADO", "REPROVADO", "BLOQUEADO", "NAO_EXECUTADO"]);
-  const approved = execRows.filter((e) => e.execution.result === "APROVADO").length;
-  const reproved = execRows.filter((e) => e.execution.result === "REPROVADO").length;
-  const blocked = execRows.filter((e) => e.execution.result === "BLOQUEADO").length;
+  const byResult = fillCounts(countBy(executions, (e) => e.result), ["APROVADO", "REPROVADO", "BLOQUEADO", "NAO_EXECUTADO"]);
+  const approved = executions.filter((e) => e.result === "APROVADO").length;
+  const reproved = executions.filter((e) => e.result === "REPROVADO").length;
+  const blocked = executions.filter((e) => e.result === "BLOQUEADO").length;
   const approvalRate = qaApprovalRate(approved, reproved, blocked);
-  const byDay = groupByDay(execRows.map((e) => e.execution), (e) => e.executedAt);
+  const byDay = groupByDay(executions, (e) => e.executedAt);
   const byProject = countBy(execRows, (e) => e.project?.name ?? "Sem projeto").sort((a, b) => b.count - a.count);
 
   const lastByCase = new Map<string, typeof execRows[number]>();
@@ -208,17 +276,50 @@ export async function getQaReport(f: ReportFilters = {}) {
   const lastResults = fillCounts(countBy([...lastByCase.values()].map((e) => e.execution), (e) => e.result), ["APROVADO", "REPROVADO", "BLOQUEADO", "NAO_EXECUTADO"]);
   const mostFailed = countBy(execRows.filter((e) => e.execution.result === "REPROVADO"), (e) => e.case?.code ?? e.execution.caseId).sort((a, b) => b.count - a.count).slice(0, 10);
 
+  const coverage = caseExecutionCoverage(caseRows.map((r) => r.case), executions);
+  const now = new Date();
+  const aging = bugAging(bugRows.map((r) => r.demand), now, BUG_AGING_STALE_DAYS);
+  const oldBugRows = bugRows.map(({ demand }) => ({ id: demand.id, title: demand.title, ageDays: bugAgeDays(demand, now) }))
+    .filter((b) => b.ageDays >= BUG_AGING_STALE_DAYS).sort((a, b) => b.ageDays - a.ageDays);
+  const retests = retestExecutions(executions);
+  const retestIds = new Set(retests.map((r) => r.id));
+  const linkedBugs = new Set(executions.map((e) => e.demandId).filter((id): id is string => !!id)).size;
+
   return {
-    totalCases: caseRows.length,
+    totalCases: coverage.totalCases,
+    coveredCases: coverage.coveredCases,
+    uncoveredCases: coverage.uncoveredCases,
+    coverageRate: coverage.coverageRate,
+    coverage,
     totalExecutions: execRows.length,
     APROVADO: byResult.find((r) => r.key === "APROVADO")?.count ?? 0,
     REPROVADO: byResult.find((r) => r.key === "REPROVADO")?.count ?? 0,
     BLOQUEADO: byResult.find((r) => r.key === "BLOQUEADO")?.count ?? 0,
     NAO_EXECUTADO: byResult.find((r) => r.key === "NAO_EXECUTADO")?.count ?? 0,
     approvalRate,
-    bugsFromTests: execRows.filter((e) => !!e.execution.demandId).length,
+    bugsFromTests: executions.filter((e) => !!e.demandId).length,
+    linkedBugs,
+    oldBugs: aging.stale,
+    openBugs: aging.open,
+    bugsAging: aging,
+    oldBugRows,
+    retests: retests.length,
+    retestRate: retestRate(executions),
     byResult, byDay, byProject, lastResults, mostFailed,
-    table: tableRows.map(({ execution, case: c, project }) => ({ id: execution.id, caseCode: c?.code ?? "—", project: project?.name ?? "—", result: execution.result, executedAt: execution.executedAt, bug: !!execution.demandId })),
+    table: tableRows.map(({ execution, case: c, project, plan, suite, version, demand }) => ({
+      id: execution.id,
+      caseCode: c?.code ?? "—",
+      project: project?.name ?? "—",
+      result: execution.result,
+      executedAt: execution.executedAt,
+      bug: !!execution.demandId,
+      plan: plan?.name ?? "—",
+      suite: suite?.name ?? "—",
+      version: version?.name ?? execution.testedVersion ?? "—",
+      platform: execution.platform,
+      demand: demand?.title ?? "—",
+      retest: retestIds.has(execution.id),
+    })),
   };
 }
 

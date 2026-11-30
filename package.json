@@ -20,7 +20,9 @@
     "test:all": "npm run test && npm run test:integration",
     "db:backup": "tsx scripts/backup-db.ts",
     "db:restore": "tsx scripts/restore-db.ts",
-    "db:export": "tsx scripts/export-data.ts"
+    "db:export": "tsx scripts/export-data.ts",
+    "automations:run": "tsx scripts/run-automations.ts",
+    "automations:ci": "tsx scripts/run-automations.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

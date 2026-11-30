@@ -1,8 +1,8 @@
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, projects, projectStatusValues } from "@/lib/db/schema";
+import { demands, milestones, projects, projectStatusValues, projectVersions } from "@/lib/db/schema";
 import { parseDateInput } from "@/lib/dates";
-import { parseTechnologies, projectFormSchema, type ProjectFormValues } from "@/lib/validations/project";
+import { milestoneFormSchema, parseTechnologies, projectFormSchema, type MilestoneFormValues, type ProjectFormValues } from "@/lib/validations/project";
 
 export async function listProjects(filters?: { status?: string; category?: string; q?: string }) {
   const conditions = [];
@@ -18,6 +18,60 @@ export async function listProjects(filters?: { status?: string; category?: strin
 export async function getProjectById(id: string) {
   const [project] = await db.select().from(projects).where(eq(projects.id, id)).limit(1);
   return project ?? null;
+}
+
+export async function listProjectVersions(projectId?: string) {
+  const where = projectId ? eq(projectVersions.projectId, projectId) : undefined;
+  return db.select({ id: projectVersions.id, projectId: projectVersions.projectId, name: projectVersions.name })
+    .from(projectVersions).where(where).orderBy(desc(projectVersions.createdAt));
+}
+
+export async function listMilestones(projectId?: string) {
+  const where = projectId ? eq(milestones.projectId, projectId) : undefined;
+  return db.select({ id: milestones.id, projectId: milestones.projectId, name: milestones.name })
+    .from(milestones).where(where).orderBy(desc(milestones.createdAt));
+}
+
+export async function listMilestoneDetails(projectId?: string) {
+  const where = projectId ? eq(milestones.projectId, projectId) : undefined;
+  return db.select().from(milestones).where(where).orderBy(desc(milestones.createdAt));
+}
+
+export async function createMilestone(input: MilestoneFormValues) {
+  const data = milestoneFormSchema.parse(input);
+  const id = crypto.randomUUID();
+  const now = new Date();
+  await db.insert(milestones).values({
+    id,
+    projectId: data.projectId,
+    name: data.name,
+    goal: data.goal || null,
+    kind: data.kind,
+    status: data.status,
+    startDate: parseDateInput(data.startDate),
+    endDate: parseDateInput(data.endDate),
+    createdAt: now,
+    updatedAt: now,
+  });
+  return id;
+}
+
+export async function updateMilestone(id: string, input: MilestoneFormValues) {
+  const data = milestoneFormSchema.parse(input);
+  await db.update(milestones).set({
+    projectId: data.projectId,
+    name: data.name,
+    goal: data.goal || null,
+    kind: data.kind,
+    status: data.status,
+    startDate: parseDateInput(data.startDate),
+    endDate: parseDateInput(data.endDate),
+    updatedAt: new Date(),
+  }).where(eq(milestones.id, id));
+}
+
+export async function deleteMilestone(id: string) {
+  await db.delete(milestones).where(eq(milestones.id, id));
 }
 
 export async function createProject(input: ProjectFormValues) {

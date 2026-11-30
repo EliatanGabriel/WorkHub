@@ -7,6 +7,9 @@ import { milestones, projects } from "./projects";
 export const taskTypeValues = ["PROFISSIONAL", "PESSOAL", "ACADEMICO", "OUTRO"] as const;
 export const taskPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
 export const taskStatusValues = ["A_FAZER", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"] as const;
+export type TaskType = (typeof taskTypeValues)[number];
+export type TaskPriority = (typeof taskPriorityValues)[number];
+export type TaskStatus = (typeof taskStatusValues)[number];
 
 export const categories = sqliteTable("categories", {
   id: text("id").primaryKey(),

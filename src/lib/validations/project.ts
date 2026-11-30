@@ -15,7 +15,18 @@ export const projectFormSchema = z.object({
   notes: z.string().trim().max(5000).optional().or(z.literal("")),
 });
 
+export const milestoneFormSchema = z.object({
+  projectId: z.string().uuid("Projeto obrigatório"),
+  name: z.string().trim().min(2, "Nome obrigatório").max(120),
+  goal: z.string().trim().max(2000).optional().or(z.literal("")),
+  kind: z.enum(["MILESTONE", "SPRINT"]).default("MILESTONE"),
+  status: z.enum(["PLANEJADA", "ATIVA", "CONCLUIDA", "CANCELADA"]).default("PLANEJADA"),
+  startDate: z.string().optional().or(z.literal("")),
+  endDate: z.string().optional().or(z.literal("")),
+});
+
 export type ProjectFormValues = z.infer<typeof projectFormSchema>;
+export type MilestoneFormValues = z.infer<typeof milestoneFormSchema>;
 
 export function parseTechnologies(input?: string | null): string[] {
   if (!input) return [];

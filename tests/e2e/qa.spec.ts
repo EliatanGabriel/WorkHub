@@ -32,8 +32,7 @@ test("qa flow creates bug from failed execution", async ({ page }) => {
   await page.goto("/qa/cases");
   await page.getByRole("link", { name: /QA\d*-TC-001|Caso E2E/ }).first().click();
   await page.locator('a:has-text("Executar"), button:has-text("Executar")').first().click();
-  // select Reprovado in Resultado select (first combobox in form)
-  await page.getByText('Resultado').locator('..').getByRole('combobox').click();
+  await page.getByRole('combobox', { name: 'Resultado' }).click();
   await page.getByRole('option', { name: 'Reprovado' }).click();
   await page.getByTestId("qa-submit").click();
   await expect(page.getByRole("heading", { name: /Execução/ })).toBeVisible(); await expect(page.getByText("REPROVADO").first()).toBeVisible();

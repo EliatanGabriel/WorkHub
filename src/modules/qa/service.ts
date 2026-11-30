@@ -1,10 +1,84 @@
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, projects, qaCases, qaExecutions, qaPlans, qaSuites } from "@/lib/db/schema";
+import {
+  demandChecklists,
+  demands,
+  projectVersions,
+  projects,
+  qaCasePriorityValues,
+  qaCases,
+  qaExecutionResultValues,
+  qaExecutions,
+  qaPlans,
+  qaRuns,
+  qaSuites,
+  type QaChecklistItem,
+  type QaPlatform,
+} from "@/lib/db/schema";
+import { z } from "zod";
 import { parseDateTimeInput } from "@/lib/dates";
-import { qaCaseFormSchema, qaExecutionFormSchema, qaPlanFormSchema, qaSuiteFormSchema, type QaCaseFormValues, type QaExecutionFormValues, type QaPlanFormValues, type QaSuiteFormValues } from "@/lib/validations/qa";
+import { qaApprovalRate } from "@/modules/reports/calculations";
+import {
+  qaCaseFormSchema,
+  qaExecutionFormSchema,
+  qaPlanFormSchema,
+  qaRunFormSchema,
+  qaSuiteFormSchema,
+  type QaExecutionFormValues,
+  type QaPlanFormValues,
+  type QaRunFormValues,
+  type QaSuiteFormValues,
+} from "@/lib/validations/qa";
+
+type QaCaseInput = z.input<typeof qaCaseFormSchema>;
 
 function uid() { return crypto.randomUUID(); }
+
+function normalizeChecklist(items: unknown): QaChecklistItem[] {
+  if (!Array.isArray(items)) return [];
+  return items
+    .filter((item): item is Record<string, unknown> => !!item && typeof item === "object")
+    .map((item) => ({ title: String(item.title ?? "").trim(), done: item.done === true }))
+    .filter((item) => item.title.length > 0);
+}
+
+async function resolveDemandTraceability(
+  demandId?: string | null,
+  acceptanceCriteria?: string | null,
+  checklist?: unknown,
+) {
+  const criteria = acceptanceCriteria?.trim() ? acceptanceCriteria : null;
+  const items = normalizeChecklist(checklist);
+  if (!demandId) return { acceptanceCriteria: criteria, checklist: items };
+  const [demand] = await db.select({ acceptanceCriteria: demands.acceptanceCriteria }).from(demands)
+    .where(eq(demands.id, demandId)).limit(1);
+  const nextCriteria = criteria ?? demand?.acceptanceCriteria ?? null;
+  if (items.length) return { acceptanceCriteria: nextCriteria, checklist: items };
+  const copied = await db.select({ title: demandChecklists.title, done: demandChecklists.done })
+    .from(demandChecklists).where(eq(demandChecklists.demandId, demandId)).orderBy(demandChecklists.position);
+  return {
+    acceptanceCriteria: nextCriteria,
+    checklist: copied.map((row) => ({ title: row.title, done: row.done === true })),
+  };
+}
+
+async function resolveTestedVersion(projectVersionId?: string | null, testedVersion?: string | null) {
+  if (testedVersion?.trim()) return testedVersion;
+  if (!projectVersionId) return null;
+  const [version] = await db.select({ name: projectVersions.name }).from(projectVersions)
+    .where(eq(projectVersions.id, projectVersionId)).limit(1);
+  return version?.name ?? null;
+}
+
+export type QaCaseFilters = { projectId?: string; planId?: string; suiteId?: string; demandId?: string; priority?: string; category?: string };
+export type QaExecutionFilters = QaCaseFilters & { caseId?: string; result?: string; from?: Date; to?: Date; limit?: number };
+export type QaDashboardFilters = Omit<QaExecutionFilters, "limit">;
+export type QaRunFilters = { projectId?: string; planId?: string; suiteId?: string; status?: string };
+
+export async function listProjectsVersions(projectId: string) {
+  return db.select().from(projectVersions).where(eq(projectVersions.projectId, projectId)).orderBy(desc(projectVersions.createdAt));
+}
+export const listQaProjectVersions = listProjectsVersions;
 
 export async function listQaPlans(filters?: { projectId?: string; status?: string }) {
   const cond = [];
@@ -19,7 +93,7 @@ export async function getQaPlanById(id: string) {
   const [row] = await db.select({ plan: qaPlans, project: projects }).from(qaPlans)
     .leftJoin(projects, eq(qaPlans.projectId, projects.id)).where(eq(qaPlans.id, id)).limit(1);
   if (!row) return null;
-  const suites = await db.select().from(qaSuites).where(eq(qaSuites.planId, id)).orderBy(qaSuites.sortOrder, qaSuites.createdAt);
+  const suites = await listQaSuites({ planId: id });
   const cases = await db.select({ case: qaCases, suite: qaSuites }).from(qaCases)
     .leftJoin(qaSuites, eq(qaCases.suiteId, qaSuites.id))
     .where(eq(qaCases.planId, id)).orderBy(desc(qaCases.updatedAt));
@@ -54,6 +128,30 @@ export async function updateQaSuite(id: string, input: QaSuiteFormValues) {
 
 export async function deleteQaSuite(id: string) { await db.delete(qaSuites).where(eq(qaSuites.id, id)); }
 
+export async function listQaSuites(filters?: { planId?: string }) {
+  const cond = [];
+  if (filters?.planId) cond.push(eq(qaSuites.planId, filters.planId));
+  return db.select().from(qaSuites)
+    .where(cond.length ? and(...cond) : undefined).orderBy(qaSuites.sortOrder, qaSuites.createdAt);
+}
+
+export async function listQaDemandOptions() {
+  const rows = await db.select({
+    id: demands.id, title: demands.title, projectId: demands.projectId,
+    acceptanceCriteria: demands.acceptanceCriteria,
+  }).from(demands).orderBy(desc(demands.updatedAt));
+  const items = await db.select({
+    demandId: demandChecklists.demandId, title: demandChecklists.title, done: demandChecklists.done,
+  }).from(demandChecklists).orderBy(demandChecklists.position);
+  const byDemand = new Map<string, QaChecklistItem[]>();
+  for (const item of items) {
+    const list = byDemand.get(item.demandId) ?? [];
+    list.push({ title: item.title, done: item.done === true });
+    byDemand.set(item.demandId, list);
+  }
+  return rows.map((row) => ({ ...row, checklist: byDemand.get(row.id) ?? [] }));
+}
+
 async function nextCaseCode(projectId: string) {
   const [proj] = await db.select({ identifier: projects.identifier }).from(projects).where(eq(projects.id, projectId)).limit(1);
   const prefix = (proj?.identifier ?? "QA").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) || "QA";
@@ -62,11 +160,21 @@ async function nextCaseCode(projectId: string) {
   return `${prefix}-TC-${String(n).padStart(3, "0")}`;
 }
 
-export async function listQaCases(filters?: { projectId?: string; planId?: string; suiteId?: string }) {
+function caseConditions(filters?: QaCaseFilters) {
   const cond = [];
   if (filters?.projectId) cond.push(eq(qaCases.projectId, filters.projectId));
   if (filters?.planId) cond.push(eq(qaCases.planId, filters.planId));
   if (filters?.suiteId) cond.push(eq(qaCases.suiteId, filters.suiteId));
+  if (filters?.demandId) cond.push(eq(qaCases.demandId, filters.demandId));
+  if (filters?.priority && qaCasePriorityValues.includes(filters.priority as (typeof qaCasePriorityValues)[number])) {
+    cond.push(eq(qaCases.priority, filters.priority as (typeof qaCasePriorityValues)[number]));
+  }
+  if (filters?.category) cond.push(eq(qaCases.category, filters.category));
+  return cond;
+}
+
+export async function listQaCases(filters?: QaCaseFilters) {
+  const cond = caseConditions(filters);
   return db.select({ case: qaCases, plan: qaPlans, suite: qaSuites, project: projects }).from(qaCases)
     .leftJoin(qaPlans, eq(qaCases.planId, qaPlans.id))
     .leftJoin(qaSuites, eq(qaCases.suiteId, qaSuites.id))
@@ -75,29 +183,49 @@ export async function listQaCases(filters?: { projectId?: string; planId?: strin
 }
 
 export async function getQaCaseById(id: string) {
-  const [row] = await db.select({ case: qaCases, plan: qaPlans, suite: qaSuites, project: projects }).from(qaCases)
+  const [row] = await db.select({ case: qaCases, plan: qaPlans, suite: qaSuites, project: projects, demand: demands }).from(qaCases)
     .leftJoin(qaPlans, eq(qaCases.planId, qaPlans.id))
     .leftJoin(qaSuites, eq(qaCases.suiteId, qaSuites.id))
     .leftJoin(projects, eq(qaCases.projectId, projects.id))
+    .leftJoin(demands, eq(qaCases.demandId, demands.id))
     .where(eq(qaCases.id, id)).limit(1);
   if (!row) return null;
-  const executions = await db.select({ execution: qaExecutions, demand: demands }).from(qaExecutions)
+  const executions = await db.select({ execution: qaExecutions, demand: demands, version: projectVersions }).from(qaExecutions)
     .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
+    .leftJoin(projectVersions, eq(qaExecutions.projectVersionId, projectVersions.id))
     .where(eq(qaExecutions.caseId, id)).orderBy(desc(qaExecutions.executedAt), desc(qaExecutions.createdAt));
   return { ...row, executions };
 }
 
-export async function createQaCase(input: QaCaseFormValues) {
+export async function createQaCase(input: QaCaseInput) {
   const data = qaCaseFormSchema.parse(input);
   const id = uid(); const now = new Date();
   const code = await nextCaseCode(data.projectId);
-  await db.insert(qaCases).values({ id, code, title: data.title, description: data.description || null, projectId: data.projectId, planId: data.planId, suiteId: data.suiteId || null, preconditions: data.preconditions || null, steps: data.steps, expectedResult: data.expectedResult || null, priority: data.priority, category: data.category || null, status: data.status, createdAt: now, updatedAt: now });
+  const trace = await resolveDemandTraceability(data.demandId, data.acceptanceCriteria, data.checklist);
+  await db.insert(qaCases).values({
+    id, code, title: data.title, description: data.description || null,
+    projectId: data.projectId, planId: data.planId, suiteId: data.suiteId || null,
+    demandId: data.demandId || null, preconditions: data.preconditions || null,
+    steps: data.steps, expectedResult: data.expectedResult || null,
+    acceptanceCriteria: trace.acceptanceCriteria, checklist: trace.checklist,
+    priority: data.priority, category: data.category || null, status: data.status,
+    createdAt: now, updatedAt: now,
+  });
   return id;
 }
 
-export async function updateQaCase(id: string, input: QaCaseFormValues) {
+export async function updateQaCase(id: string, input: QaCaseInput) {
   const data = qaCaseFormSchema.parse(input);
-  await db.update(qaCases).set({ title: data.title, description: data.description || null, projectId: data.projectId, planId: data.planId, suiteId: data.suiteId || null, preconditions: data.preconditions || null, steps: data.steps, expectedResult: data.expectedResult || null, priority: data.priority, category: data.category || null, status: data.status, updatedAt: new Date() }).where(eq(qaCases.id, id));
+  const trace = await resolveDemandTraceability(data.demandId, data.acceptanceCriteria, data.checklist);
+  await db.update(qaCases).set({
+    title: data.title, description: data.description || null, projectId: data.projectId,
+    planId: data.planId, suiteId: data.suiteId || null, demandId: data.demandId || null,
+    preconditions: data.preconditions || null, steps: data.steps,
+    expectedResult: data.expectedResult || null,
+    acceptanceCriteria: trace.acceptanceCriteria, checklist: trace.checklist,
+    priority: data.priority, category: data.category || null, status: data.status,
+    updatedAt: new Date(),
+  }).where(eq(qaCases.id, id));
 }
 
 export async function createQaExecution(input: QaExecutionFormValues) {
@@ -105,35 +233,119 @@ export async function createQaExecution(input: QaExecutionFormValues) {
   const [c] = await db.select().from(qaCases).where(eq(qaCases.id, data.caseId)).limit(1);
   if (!c) throw new Error("Caso não encontrado");
   const id = uid(); const now = new Date();
-  await db.insert(qaExecutions).values({ id, caseId: c.id, planId: c.planId, suiteId: c.suiteId, executedAt: parseDateTimeInput(data.executedAt) ?? now, testedVersion: data.testedVersion || null, gitBranch: data.gitBranch || null, environment: data.environment || null, platform: data.platform, observations: data.observations || null, result: data.result, demandId: null, createdAt: now });
+  const projectVersionId = data.projectVersionId || null;
+  const testedVersion = await resolveTestedVersion(projectVersionId, data.testedVersion);
+  await db.insert(qaExecutions).values({
+    id, caseId: c.id, planId: c.planId, suiteId: c.suiteId, runId: null,
+    projectVersionId, executedAt: parseDateTimeInput(data.executedAt) ?? now,
+    testedVersion, gitBranch: data.gitBranch || null, environment: data.environment || null,
+    platform: data.platform, observations: data.observations || null, result: data.result,
+    checklistResult: normalizeChecklist(data.checklistResult), isRetest: data.isRetest,
+    demandId: data.demandId || c.demandId || null, createdAt: now,
+  });
   return id;
 }
 
 export async function getQaExecutionById(id: string) {
-  const [row] = await db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, suite: qaSuites, project: projects, demand: demands }).from(qaExecutions)
+  const [row] = await db.select({
+    execution: qaExecutions, case: qaCases, plan: qaPlans, suite: qaSuites,
+    project: projects, demand: demands, version: projectVersions, run: qaRuns,
+  }).from(qaExecutions)
     .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
     .leftJoin(qaPlans, eq(qaExecutions.planId, qaPlans.id))
     .leftJoin(qaSuites, eq(qaExecutions.suiteId, qaSuites.id))
     .leftJoin(projects, eq(qaCases.projectId, projects.id))
     .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
+    .leftJoin(projectVersions, eq(qaExecutions.projectVersionId, projectVersions.id))
+    .leftJoin(qaRuns, eq(qaExecutions.runId, qaRuns.id))
     .where(eq(qaExecutions.id, id)).limit(1);
   return row ?? null;
 }
 
-export async function listQaExecutions(filters?: { caseId?: string; planId?: string; projectId?: string; from?: Date; to?: Date; limit?: number }) {
-  const cond = [];
+export async function listQaExecutions(filters?: QaExecutionFilters) {
+  const cond = caseConditions(filters);
   if (filters?.caseId) cond.push(eq(qaExecutions.caseId, filters.caseId));
-  if (filters?.planId) cond.push(eq(qaExecutions.planId, filters.planId));
-  if (filters?.projectId) cond.push(eq(qaCases.projectId, filters.projectId));
+  if (filters?.result && qaExecutionResultValues.includes(filters.result as (typeof qaExecutionResultValues)[number])) {
+    cond.push(eq(qaExecutions.result, filters.result as (typeof qaExecutionResultValues)[number]));
+  }
   if (filters?.from) cond.push(gte(qaExecutions.executedAt, filters.from));
   if (filters?.to) cond.push(lte(qaExecutions.executedAt, filters.to));
-  const query = db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, project: projects, demand: demands }).from(qaExecutions)
+  const query = db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, project: projects, demand: demands, version: projectVersions }).from(qaExecutions)
     .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
     .leftJoin(qaPlans, eq(qaExecutions.planId, qaPlans.id))
     .leftJoin(projects, eq(qaCases.projectId, projects.id))
     .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
+    .leftJoin(projectVersions, eq(qaExecutions.projectVersionId, projectVersions.id))
     .where(cond.length ? and(...cond) : undefined).orderBy(desc(qaExecutions.executedAt), desc(qaExecutions.createdAt));
   return filters?.limit ? query.limit(filters.limit) : query;
+}
+
+export async function createQaRun(input: QaRunFormValues) {
+  const data = qaRunFormSchema.parse(input);
+  const [plan] = await db.select({ id: qaPlans.id, projectId: qaPlans.projectId }).from(qaPlans)
+    .where(eq(qaPlans.id, data.planId)).limit(1);
+  if (!plan) throw new Error("Plano não encontrado");
+  if (data.suiteId) {
+    const [suite] = await db.select({ id: qaSuites.id }).from(qaSuites)
+      .where(and(eq(qaSuites.id, data.suiteId), eq(qaSuites.planId, data.planId))).limit(1);
+    if (!suite) throw new Error("Suíte não encontrada neste plano");
+  }
+  const id = uid(); const now = new Date();
+  const testedVersion = await resolveTestedVersion(data.projectVersionId, data.testedVersion);
+  await db.insert(qaRuns).values({
+    id, projectId: plan.projectId, planId: data.planId, suiteId: data.suiteId || null,
+    projectVersionId: data.projectVersionId || null,
+    name: data.name?.trim() || `Execução em lote — ${now.toLocaleString("pt-BR")}`,
+    status: "EM_ANDAMENTO", environment: data.environment || null,
+    platform: data.platform as QaPlatform, testedVersion, gitBranch: data.gitBranch || null,
+    totalCases: 0, executedCases: 0, startedAt: now, finishedAt: null,
+    createdAt: now, updatedAt: now,
+  });
+  return id;
+}
+
+export async function createQaExecutionBatch(input: QaRunFormValues) {
+  const data = qaRunFormSchema.parse(input);
+  const runId = await createQaRun(data);
+  const rows = await listQaCases({ planId: data.planId, suiteId: data.suiteId || undefined });
+  const active = rows.filter((row) => row.case.status !== "ARQUIVADO");
+  const now = new Date();
+  const testedVersion = await resolveTestedVersion(data.projectVersionId, data.testedVersion);
+  if (active.length) {
+    await db.insert(qaExecutions).values(active.map(({ case: c }) => ({
+      id: uid(), caseId: c.id, planId: c.planId, suiteId: c.suiteId, runId,
+      projectVersionId: data.projectVersionId || null,
+      executedAt: now, testedVersion, gitBranch: data.gitBranch || null,
+      environment: data.environment || null, platform: data.platform as QaPlatform,
+      observations: null, result: "NAO_EXECUTADO" as const,
+      checklistResult: normalizeChecklist(c.checklist).map((item) => ({ title: item.title, done: false })),
+      isRetest: false, demandId: c.demandId || null, createdAt: now,
+    })));
+  }
+  await db.update(qaRuns).set({
+    status: "CONCLUIDA", totalCases: active.length, executedCases: active.length,
+    finishedAt: new Date(), updatedAt: new Date(),
+  }).where(eq(qaRuns.id, runId));
+  return { runId, totalCases: active.length, executedCases: active.length };
+}
+
+export async function listQaRuns(filters?: QaRunFilters) {
+  const cond = [];
+  if (filters?.projectId) cond.push(eq(qaRuns.projectId, filters.projectId));
+  if (filters?.planId) cond.push(eq(qaRuns.planId, filters.planId));
+  if (filters?.suiteId) cond.push(eq(qaRuns.suiteId, filters.suiteId));
+  if (filters?.status) cond.push(eq(qaRuns.status, filters.status as "EM_ANDAMENTO" | "CONCLUIDA" | "CANCELADA"));
+  return db.select({ run: qaRuns, plan: qaPlans, suite: qaSuites, version: projectVersions, project: projects }).from(qaRuns)
+    .leftJoin(qaPlans, eq(qaRuns.planId, qaPlans.id))
+    .leftJoin(qaSuites, eq(qaRuns.suiteId, qaSuites.id))
+    .leftJoin(projectVersions, eq(qaRuns.projectVersionId, projectVersions.id))
+    .leftJoin(projects, eq(qaRuns.projectId, projects.id))
+    .where(cond.length ? and(...cond) : undefined).orderBy(desc(qaRuns.startedAt), desc(qaRuns.createdAt));
+}
+
+export async function getQaRunById(id: string) {
+  const [row] = await db.select().from(qaRuns).where(eq(qaRuns.id, id)).limit(1);
+  return row ?? null;
 }
 
 export async function createBugFromExecution(executionId: string, input: { title: string; description?: string; priority: "BAIXA" | "MEDIA" | "ALTA" | "CRITICA" }) {
@@ -147,6 +359,7 @@ export async function createBugFromExecution(executionId: string, input: { title
   const qaCase = row.case;
   const now = new Date();
   const demandId = uid();
+  const checklist = normalizeChecklist(qaCase.checklist);
   await db.transaction(async (tx) => {
     await tx.insert(demands).values({
       id: demandId,
@@ -156,25 +369,32 @@ export async function createBugFromExecution(executionId: string, input: { title
       projectId: qaCase.projectId,
       priority: input.priority,
       status: "BACKLOG",
-      acceptanceCriteria: null,
+      acceptanceCriteria: qaCase.acceptanceCriteria || null,
       technicalNotes: `Origem QA: case ${qaCase.code}, execution ${executionId}`,
       createdById: null,
       createdAt: now,
       updatedAt: now,
     });
+    if (checklist.length) {
+      await tx.insert(demandChecklists).values(checklist.map((item, position) => ({
+        id: uid(), demandId, title: item.title, done: item.done, position,
+        createdAt: now, updatedAt: now,
+      })));
+    }
     await tx.update(qaExecutions).set({ demandId }).where(eq(qaExecutions.id, executionId));
   });
   return { demandId, duplicate: false };
 }
 
-export async function getQaDashboard(filters?: { projectId?: string; from?: Date; to?: Date }) {
-  const cond = [];
-  if (filters?.projectId) cond.push(eq(qaCases.projectId, filters.projectId));
+export async function getQaDashboard(filters?: QaDashboardFilters) {
+  const cond = caseConditions(filters);
   const whereCase = cond.length ? and(...cond) : undefined;
   const [caseTotals] = await db.select({ total: sql<number>`count(*)` }).from(qaCases).where(whereCase);
 
-  const execCond = [];
-  if (filters?.projectId) execCond.push(eq(qaCases.projectId, filters.projectId));
+  const execCond = [...cond];
+  if (filters?.result && qaExecutionResultValues.includes(filters.result as (typeof qaExecutionResultValues)[number])) {
+    execCond.push(eq(qaExecutions.result, filters.result as (typeof qaExecutionResultValues)[number]));
+  }
   if (filters?.from) execCond.push(gte(qaExecutions.executedAt, filters.from));
   if (filters?.to) execCond.push(lte(qaExecutions.executedAt, filters.to));
   const execWhere = execCond.length ? and(...execCond) : undefined;
@@ -184,6 +404,7 @@ export async function getQaDashboard(filters?: { projectId?: string; from?: Date
   const byResult = { APROVADO: 0, REPROVADO: 0, BLOQUEADO: 0, NAO_EXECUTADO: 0 };
   for (const r of resultRows) byResult[r.result as keyof typeof byResult] = Number(r.count ?? 0);
   const totalExecutions = Object.values(byResult).reduce((a, b) => a + b, 0);
+  const executed = totalExecutions - byResult.NAO_EXECUTADO;
 
   const bugCond = [...execCond, sql`${qaExecutions.demandId} is not null`];
   const [bugs] = await db.select({ count: sql<number>`count(*)` }).from(qaExecutions)
@@ -193,7 +414,8 @@ export async function getQaDashboard(filters?: { projectId?: string; from?: Date
     totalCases: Number(caseTotals?.total ?? 0),
     ...byResult,
     totalExecutions,
-    approvalRate: totalExecutions ? Math.round((byResult.APROVADO / totalExecutions) * 100) : 0,
+    executedCases: executed,
+    approvalRate: qaApprovalRate(byResult.APROVADO, byResult.REPROVADO, byResult.BLOQUEADO),
     bugsFromTests: Number(bugs?.count ?? 0),
   };
 }

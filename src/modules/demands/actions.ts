@@ -15,6 +15,8 @@ function formToDemandInput(formData: FormData) {
     type: String(raw.type ?? "TAREFA"),
     priority: String(raw.priority ?? "MEDIA"),
     status: String(raw.status ?? "BACKLOG"),
+    assigneeId: String(raw.assigneeId ?? ""),
+    milestoneId: String(raw.milestoneId ?? ""),
   });
 }
 

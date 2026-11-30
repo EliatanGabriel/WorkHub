@@ -3,11 +3,18 @@ import { Suspense } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { listDemands } from "@/modules/demands/service";
-import { listProjects } from "@/modules/projects/service";
+import { listMilestones, listProjects } from "@/modules/projects/service";
+import { listUsers } from "@/modules/users/service";
 import { DemandsView } from "@/components/demands/demands-view";
 
-export default async function DemandsPage() {
-  const [rows, projects] = await Promise.all([listDemands(), listProjects()]);
+export default async function DemandsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  const [rows, projects, users, milestones] = await Promise.all([
+    listDemands({ projectId: sp.projectId, assigneeId: sp.assigneeId, milestoneId: sp.milestoneId, status: sp.status, type: sp.type, priority: sp.priority, q: sp.q }),
+    listProjects(),
+    listUsers(),
+    listMilestones(),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -19,7 +26,7 @@ export default async function DemandsPage() {
         <Button render={<Link href="/demands/new" />}><Plus className="size-4" />Nova demanda</Button>
       </div>
       <Suspense fallback={<div className="text-sm text-muted-foreground">Carregando demandas...</div>}>
-        <DemandsView rows={rows} projects={projects.map((p) => ({ id: p.id, name: p.name }))} />
+        <DemandsView rows={rows} projects={projects.map((p) => ({ id: p.id, name: p.name }))} users={users} milestones={milestones} />
       </Suspense>
     </div>
   );

@@ -2,9 +2,9 @@
 import { assertAccess } from "@/lib/security/access";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { qaCaseFormSchema, qaExecutionFormSchema, qaPlanFormSchema, qaSuiteFormSchema } from "@/lib/validations/qa";
+import { qaCaseFormSchema, qaExecutionFormSchema, qaPlanFormSchema, qaRunFormSchema, qaSuiteFormSchema } from "@/lib/validations/qa";
 import { logActivity } from "@/lib/activity";
-import { createBugFromExecution, createQaCase, createQaExecution, createQaPlan, createQaSuite, deleteQaPlan, deleteQaSuite, updateQaCase, updateQaPlan, updateQaSuite } from "./service";
+import { createBugFromExecution, createQaCase, createQaExecution, createQaExecutionBatch, createQaPlan, createQaSuite, deleteQaPlan, deleteQaSuite, updateQaCase, updateQaPlan, updateQaSuite } from "./service";
 
 function s(v: FormDataEntryValue | null) { return String(v ?? ""); }
 
@@ -42,32 +42,84 @@ export async function updateQaSuiteAction(id: string, planId: string, formData: 
 export async function deleteQaSuiteAction(id: string, planId: string) {
   await assertAccess(); await deleteQaSuite(id); revalidatePath(`/qa/plans/${planId}`); revalidatePath("/qa"); }
 
-function parseSteps(formData: FormData) {
-  const raw = s(formData.get("stepsJson"));
+function parseJson<T>(formData: FormData, key: string): T[] {
+  const raw = s(formData.get(key));
   if (!raw) return [];
-  try { return JSON.parse(raw); } catch { return []; }
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed as T[] : [];
+  } catch { return []; }
+}
+
+function parseSteps(formData: FormData) { return parseJson<{ order: number; action: string; expected?: string }>(formData, "stepsJson"); }
+function parseChecklist(formData: FormData) {
+  return parseJson<{ title: string; done: unknown }>(formData, "checklistJson").map((item) => ({
+    title: String(item.title ?? ""), done: item.done === true || item.done === "true",
+  }));
+}
+
+function caseInput(formData: FormData) {
+  return {
+    projectId: s(formData.get("projectId")), planId: s(formData.get("planId")),
+    suiteId: s(formData.get("suiteId")), demandId: s(formData.get("demandId")),
+    title: s(formData.get("title")), description: s(formData.get("description")),
+    preconditions: s(formData.get("preconditions")), steps: parseSteps(formData),
+    expectedResult: s(formData.get("expectedResult")),
+    acceptanceCriteria: s(formData.get("acceptanceCriteria")),
+    checklist: parseChecklist(formData),
+    priority: s(formData.get("priority")) || "MEDIA",
+    category: s(formData.get("category")), status: s(formData.get("status")) || "ATIVO",
+  };
 }
 
 export async function createQaCaseAction(formData: FormData) {
   await assertAccess();
-  const data = qaCaseFormSchema.parse({ projectId: s(formData.get("projectId")), planId: s(formData.get("planId")), suiteId: s(formData.get("suiteId")), title: s(formData.get("title")), description: s(formData.get("description")), preconditions: s(formData.get("preconditions")), steps: parseSteps(formData), expectedResult: s(formData.get("expectedResult")), priority: s(formData.get("priority")) || "MEDIA", category: s(formData.get("category")), status: s(formData.get("status")) || "ATIVO" });
+  const data = qaCaseFormSchema.parse(caseInput(formData));
   const id = await createQaCase(data);
   revalidatePath("/qa"); revalidatePath("/qa/cases"); revalidatePath(`/qa/plans/${data.planId}`); redirect(`/qa/cases/${id}`);
 }
 
 export async function updateQaCaseAction(id: string, formData: FormData) {
   await assertAccess();
-  const data = qaCaseFormSchema.parse({ projectId: s(formData.get("projectId")), planId: s(formData.get("planId")), suiteId: s(formData.get("suiteId")), title: s(formData.get("title")), description: s(formData.get("description")), preconditions: s(formData.get("preconditions")), steps: parseSteps(formData), expectedResult: s(formData.get("expectedResult")), priority: s(formData.get("priority")) || "MEDIA", category: s(formData.get("category")), status: s(formData.get("status")) || "ATIVO" });
+  const data = qaCaseFormSchema.parse(caseInput(formData));
   await updateQaCase(id, data);
   revalidatePath("/qa"); revalidatePath("/qa/cases"); revalidatePath(`/qa/cases/${id}`); revalidatePath(`/qa/plans/${data.planId}`); redirect(`/qa/cases/${id}`);
 }
 
 export async function createQaExecutionAction(caseId: string, formData: FormData) {
   await assertAccess();
-  const data = qaExecutionFormSchema.parse({ caseId, executedAt: s(formData.get("executedAt")), testedVersion: s(formData.get("testedVersion")), gitBranch: s(formData.get("gitBranch")), environment: s(formData.get("environment")), platform: s(formData.get("platform")) || "WEB", observations: s(formData.get("observations")), result: s(formData.get("result")) });
+  const data = qaExecutionFormSchema.parse({
+    caseId, executedAt: s(formData.get("executedAt")),
+    projectVersionId: s(formData.get("projectVersionId")),
+    demandId: s(formData.get("demandId")),
+    testedVersion: s(formData.get("testedVersion")),
+    gitBranch: s(formData.get("gitBranch")), environment: s(formData.get("environment")),
+    platform: s(formData.get("platform")) || "WEB", observations: s(formData.get("observations")),
+    result: s(formData.get("result")), checklistResult: parseChecklist(formData),
+    isRetest: formData.get("isRetest") === "true",
+  });
   const id = await createQaExecution(data);
-  await logActivity({ action: "qa_executed", entityType: "qa_execution", entityId: id, metadata: { caseId, result: data.result } });
+  await logActivity({ action: "qa_executed", entityType: "qa_execution", entityId: id, metadata: { caseId, result: data.result, isRetest: data.isRetest } });
   revalidatePath("/qa"); revalidatePath("/qa/cases"); revalidatePath(`/qa/cases/${caseId}`); revalidatePath(`/qa/executions/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); redirect(`/qa/executions/${id}`);
+}
+
+export async function createQaRunAction(planId: string, formData: FormData) {
+  await assertAccess();
+  const data = qaRunFormSchema.parse({
+    planId, suiteId: s(formData.get("suiteId")),
+    projectVersionId: s(formData.get("projectVersionId")),
+    name: s(formData.get("name")), testedVersion: s(formData.get("testedVersion")),
+    gitBranch: s(formData.get("gitBranch")), environment: s(formData.get("environment")),
+    platform: s(formData.get("platform")) || "WEB",
+  });
+  const res = await createQaExecutionBatch(data);
+  await logActivity({ action: "qa_batch_executed", entityType: "qa_run", entityId: res.runId, metadata: { planId, suiteId: data.suiteId || null, totalCases: res.totalCases } });
+  revalidatePath("/qa"); revalidatePath("/qa/plans"); revalidatePath(`/qa/plans/${planId}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  return res;
+}
+
+export async function createQaExecutionBatchAction(planId: string, formData: FormData) {
+  return createQaRunAction(planId, formData);
 }
 
 export async function createBugFromExecutionAction(executionId: string, formData: FormData) {

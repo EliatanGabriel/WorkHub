@@ -1,54 +1,146 @@
-import { and, asc, desc, eq, like, or, sql, ne } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, like, ne, or, sql, type SQL } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "@/lib/db/client";
-import { categories, projects, taskChecklists, tasks } from "@/lib/db/schema";
+import {
+  categories,
+  demands,
+  milestones,
+  projects,
+  taskChecklists,
+  taskDependencies,
+  tasks,
+  users,
+  type TaskPriority,
+  type TaskStatus,
+  type TaskType,
+} from "@/lib/db/schema";
+import { z } from "zod";
 import { parseDateInput } from "@/lib/dates";
-import { taskFormSchema, type TaskFormValues } from "@/lib/validations/organization";
+import { taskDependencyFormSchema, taskFormSchema, type TaskDependencyFormValues } from "@/lib/validations/organization";
 
-export type TaskFilters = { status?: string; priority?: string; type?: string; categoryId?: string; projectId?: string; q?: string; view?: "today" | "upcoming" | "overdue" | "completed" | "all"; sort?: "due_asc" | "due_desc" | "priority_desc" | "created_desc"; dueFrom?: Date; dueTo?: Date };
+type TaskInput = z.input<typeof taskFormSchema>;
+
+const assigneeUser = alias(users, "task_assignee");
+const dependencyFromTask = alias(tasks, "dependency_from_task");
+const dependencyToTask = alias(tasks, "dependency_to_task");
+
+export type TaskFilters = {
+  status?: string;
+  priority?: string;
+  type?: string;
+  categoryId?: string;
+  projectId?: string;
+  demandId?: string;
+  milestoneId?: string;
+  assigneeId?: string;
+  parentTaskId?: string | null;
+  q?: string;
+  view?: "today" | "upcoming" | "overdue" | "completed" | "all";
+  sort?: "due_asc" | "due_desc" | "priority_desc" | "created_desc";
+  dueFrom?: Date;
+  dueTo?: Date;
+};
+
+type TaskParentRow = { id: string; parentTaskId: string | null };
+
+export type TaskJoinRow = {
+  task: typeof tasks.$inferSelect;
+  project: { id: string; name: string } | null;
+  category: { id: string; name: string } | null;
+  assignee: { id: string; name: string; email: string } | null;
+  milestone: { id: string; name: string; kind: string; status: string } | null;
+  demand: { id: string; title: string } | null;
+};
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
 function endOfDay(d: Date) { const x = new Date(d); x.setHours(23,59,59,999); return x; }
 
-export async function listTasks(filters?: TaskFilters) {
-  const cond: any[] = []; // eslint-disable-line @typescript-eslint/no-explicit-any
-  if (filters?.status) cond.push(eq(tasks.status, filters.status as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
-  if (filters?.priority) cond.push(eq(tasks.priority, filters.priority as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
-  if (filters?.type) cond.push(eq(tasks.type, filters.type as any)); // eslint-disable-line @typescript-eslint/no-explicit-any
+function applyTaskJoins(query: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return query
+    .leftJoin(projects, eq(tasks.projectId, projects.id))
+    .leftJoin(categories, eq(tasks.categoryId, categories.id))
+    .leftJoin(assigneeUser, eq(tasks.assigneeId, assigneeUser.id))
+    .leftJoin(milestones, eq(tasks.milestoneId, milestones.id))
+    .leftJoin(demands, eq(tasks.demandId, demands.id));
+}
+
+function taskJoinFields() {
+  return {
+    project: { id: projects.id, name: projects.name },
+    category: { id: categories.id, name: categories.name },
+    assignee: { id: assigneeUser.id, name: assigneeUser.name, email: assigneeUser.email },
+    milestone: { id: milestones.id, name: milestones.name, kind: milestones.kind, status: milestones.status },
+    demand: { id: demands.id, title: demands.title },
+  };
+}
+
+export async function listTasks(filters?: TaskFilters): Promise<TaskJoinRow[]> {
+  const cond: SQL[] = [];
+  if (filters?.status) cond.push(eq(tasks.status, filters.status as TaskStatus));
+  if (filters?.priority) cond.push(eq(tasks.priority, filters.priority as TaskPriority));
+  if (filters?.type) cond.push(eq(tasks.type, filters.type as TaskType));
   if (filters?.categoryId) cond.push(eq(tasks.categoryId, filters.categoryId));
   if (filters?.projectId) cond.push(eq(tasks.projectId, filters.projectId));
-  if (filters?.q) cond.push(or(like(tasks.title, `%${filters.q}%`), like(tasks.description, `%${filters.q}%`)));
+  if (filters?.demandId) cond.push(eq(tasks.demandId, filters.demandId));
+  if (filters?.milestoneId) cond.push(eq(tasks.milestoneId, filters.milestoneId));
+  if (filters?.assigneeId) cond.push(eq(tasks.assigneeId, filters.assigneeId));
+  if (filters?.parentTaskId === "__root__" || filters?.parentTaskId === null) cond.push(isNull(tasks.parentTaskId));
+  else if (filters?.parentTaskId) cond.push(eq(tasks.parentTaskId, filters.parentTaskId));
+  if (filters?.q) cond.push(or(like(tasks.title, `%${filters.q}%`), like(tasks.description, `%${filters.q}%`))!);
   if (filters?.dueFrom) cond.push(sql`${tasks.dueDate} >= ${filters.dueFrom.getTime()}`);
   if (filters?.dueTo) cond.push(sql`${tasks.dueDate} <= ${filters.dueTo.getTime()}`);
   const now = new Date();
-  if (filters?.view === "today") cond.push(and(sql`${tasks.dueDate} >= ${startOfDay(now).getTime()}`, sql`${tasks.dueDate} <= ${endOfDay(now).getTime()}`));
-  if (filters?.view === "upcoming") cond.push(and(sql`${tasks.dueDate} >= ${now.getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA")));
-  if (filters?.view === "overdue") cond.push(and(sql`${tasks.dueDate} < ${startOfDay(now).getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA")));
+  if (filters?.view === "today") cond.push(and(sql`${tasks.dueDate} >= ${startOfDay(now).getTime()}`, sql`${tasks.dueDate} <= ${endOfDay(now).getTime()}`)!);
+  if (filters?.view === "upcoming") cond.push(and(sql`${tasks.dueDate} >= ${now.getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA"))!);
+  if (filters?.view === "overdue") cond.push(and(sql`${tasks.dueDate} < ${startOfDay(now).getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA"))!);
   if (filters?.view === "completed") cond.push(eq(tasks.status, "CONCLUIDA"));
   const where = cond.length ? and(...cond) : undefined;
   const order = filters?.sort === "due_desc" ? [desc(tasks.dueDate), desc(tasks.createdAt)]
     : filters?.sort === "priority_desc" ? [sql`case ${tasks.priority} when 'CRITICA' then 4 when 'ALTA' then 3 when 'MEDIA' then 2 else 1 end desc`, desc(tasks.createdAt)]
     : filters?.sort === "created_desc" ? [desc(tasks.createdAt)]
     : [asc(tasks.dueDate), desc(tasks.createdAt)];
-  return db.select({ task: tasks, project: projects, category: categories }).from(tasks)
-    .leftJoin(projects, eq(tasks.projectId, projects.id))
-    .leftJoin(categories, eq(tasks.categoryId, categories.id))
+  return applyTaskJoins(db.select({ task: tasks, ...taskJoinFields() }).from(tasks))
     .where(where).orderBy(...order);
 }
 
-export async function getTaskById(id: string) {
-  const [row] = await db.select({ task: tasks, project: projects, category: categories }).from(tasks)
-    .leftJoin(projects, eq(tasks.projectId, projects.id)).leftJoin(categories, eq(tasks.categoryId, categories.id))
+export async function getTaskById(id: string): Promise<(TaskJoinRow & { checklists: (typeof taskChecklists.$inferSelect)[]; subtasks: TaskJoinRow[] }) | null> {
+  const [row] = await applyTaskJoins(db.select({ task: tasks, ...taskJoinFields() }).from(tasks))
     .where(eq(tasks.id, id)).limit(1);
   if (!row) return null;
   const checklists = await db.select().from(taskChecklists).where(eq(taskChecklists.taskId, id)).orderBy(taskChecklists.position);
-  return { ...row, checklists };
+  const subtasks = await applyTaskJoins(db.select({ task: tasks, ...taskJoinFields() }).from(tasks))
+    .where(eq(tasks.parentTaskId, id)).orderBy(asc(tasks.createdAt));
+  return { ...row, checklists, subtasks };
 }
 
-export async function createTask(input: TaskFormValues) {
+export function wouldCreateSubtaskCycle(rows: TaskParentRow[], parentTaskId: string, taskId?: string) {
+  if (taskId && parentTaskId === taskId) return true;
+  const byId = new Map(rows.map((row) => [row.id, row.parentTaskId]));
+  let current: string | null = parentTaskId;
+  const seen = new Set<string>();
+  while (current) {
+    if (taskId && current === taskId) return true;
+    if (seen.has(current)) return true;
+    seen.add(current);
+    current = byId.get(current) ?? null;
+  }
+  return false;
+}
+
+async function assertValidParent(parentTaskId: string | null, taskId?: string) {
+  if (!parentTaskId) return;
+  const rows = await db.select({ id: tasks.id, parentTaskId: tasks.parentTaskId }).from(tasks);
+  if (!rows.some((row) => row.id === parentTaskId)) throw new Error("Tarefa pai não encontrada");
+  if (wouldCreateSubtaskCycle(rows, parentTaskId, taskId)) throw new Error("A subtarefa criaria um ciclo de hierarquia");
+}
+
+export async function createTask(input: TaskInput) {
   const data = taskFormSchema.parse(input);
+  await assertValidParent(data.parentTaskId || null);
   const now = new Date(); const id = crypto.randomUUID();
   await db.insert(tasks).values({
     id, title: data.title, description: data.description || null, categoryId: data.categoryId || null, type: data.type, projectId: data.projectId || null,
+    demandId: data.demandId || null, milestoneId: data.milestoneId || null, assigneeId: data.assigneeId || null, parentTaskId: data.parentTaskId || null,
     priority: data.priority, status: data.status, startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate), dueTime: data.dueTime || null,
     estimatedMinutes: data.estimatedMinutes === "" || data.estimatedMinutes === undefined ? null : Number(data.estimatedMinutes), notes: data.notes || null,
     completedAt: data.status === "CONCLUIDA" ? now : null, createdAt: now, updatedAt: now,
@@ -56,25 +148,99 @@ export async function createTask(input: TaskFormValues) {
   return id;
 }
 
-export async function updateTask(id: string, input: TaskFormValues) {
+export async function updateTask(id: string, input: TaskInput) {
   const data = taskFormSchema.parse(input);
   const [existing] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
   if (!existing) throw new Error("Tarefa não encontrada");
+  await assertValidParent(data.parentTaskId || null, id);
   const now = new Date();
   await db.update(tasks).set({
     title: data.title, description: data.description || null, categoryId: data.categoryId || null, type: data.type, projectId: data.projectId || null,
+    demandId: data.demandId || null, milestoneId: data.milestoneId || null, assigneeId: data.assigneeId || null, parentTaskId: data.parentTaskId || null,
     priority: data.priority, status: data.status, startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate), dueTime: data.dueTime || null,
     estimatedMinutes: data.estimatedMinutes === "" || data.estimatedMinutes === undefined ? null : Number(data.estimatedMinutes), notes: data.notes || null,
     completedAt: data.status === "CONCLUIDA" ? (existing.completedAt ?? now) : null, updatedAt: now,
   }).where(eq(tasks.id, id));
 }
 
-export async function setTaskStatus(id: string, status: "A_FAZER" | "EM_ANDAMENTO" | "CONCLUIDA" | "CANCELADA") {
+export async function setTaskStatus(id: string, status: TaskStatus) {
   const now = new Date();
   await db.update(tasks).set({ status, completedAt: status === "CONCLUIDA" ? now : null, updatedAt: now }).where(eq(tasks.id, id));
 }
 
 export async function deleteTask(id: string) { await db.delete(tasks).where(eq(tasks.id, id)); }
+
+export type TaskDependencyEdge = { fromTaskId: string; toTaskId: string };
+
+export function hasDependencyPath(edges: TaskDependencyEdge[], fromTaskId: string, targetTaskId: string) {
+  const adjacency = new Map<string, string[]>();
+  for (const edge of edges) {
+    const list = adjacency.get(edge.fromTaskId) ?? [];
+    if (!list.includes(edge.toTaskId)) list.push(edge.toTaskId);
+    adjacency.set(edge.fromTaskId, list);
+  }
+  const stack = [fromTaskId];
+  const seen = new Set<string>();
+  while (stack.length) {
+    const current = stack.pop()!;
+    if (current === targetTaskId) return true;
+    if (seen.has(current)) continue;
+    seen.add(current);
+    stack.push(...(adjacency.get(current) ?? []));
+  }
+  return false;
+}
+
+export function wouldCreateCycle(edges: TaskDependencyEdge[], fromTaskId: string, toTaskId: string) {
+  if (fromTaskId === toTaskId) return true;
+  return hasDependencyPath(edges, toTaskId, fromTaskId);
+}
+
+export const detectDependencyCycle = wouldCreateCycle;
+
+export async function listTaskDependencies(filters?: { taskId?: string; fromTaskId?: string; toTaskId?: string }) {
+  const cond: SQL[] = [];
+  if (filters?.taskId) cond.push(or(eq(taskDependencies.fromTaskId, filters.taskId), eq(taskDependencies.toTaskId, filters.taskId))!);
+  if (filters?.fromTaskId) cond.push(eq(taskDependencies.fromTaskId, filters.fromTaskId));
+  if (filters?.toTaskId) cond.push(eq(taskDependencies.toTaskId, filters.toTaskId));
+  const where = cond.length ? and(...cond) : undefined;
+  return db.select({
+    dependency: taskDependencies,
+    fromTask: { id: dependencyFromTask.id, title: dependencyFromTask.title, status: dependencyFromTask.status },
+    toTask: { id: dependencyToTask.id, title: dependencyToTask.title, status: dependencyToTask.status },
+  }).from(taskDependencies)
+    .leftJoin(dependencyFromTask, eq(taskDependencies.fromTaskId, dependencyFromTask.id))
+    .leftJoin(dependencyToTask, eq(taskDependencies.toTaskId, dependencyToTask.id))
+    .where(where).orderBy(desc(taskDependencies.createdAt));
+}
+
+export async function createTaskDependency(input: TaskDependencyFormValues) {
+  const data = taskDependencyFormSchema.parse(input);
+  const rows = await db.select({ id: tasks.id }).from(tasks).where(or(eq(tasks.id, data.fromTaskId), eq(tasks.id, data.toTaskId)));
+  const ids = new Set(rows.map((row) => row.id));
+  if (!ids.has(data.fromTaskId) || !ids.has(data.toTaskId)) throw new Error("Tarefa de dependência não encontrada");
+  if (data.fromTaskId === data.toTaskId) throw new Error("Uma tarefa não pode depender de si mesma");
+  const edges = await db.select({ fromTaskId: taskDependencies.fromTaskId, toTaskId: taskDependencies.toTaskId }).from(taskDependencies);
+  if (edges.some((edge) => edge.fromTaskId === data.fromTaskId && edge.toTaskId === data.toTaskId)) {
+    throw new Error("Essa dependência já existe");
+  }
+  if (wouldCreateCycle(edges, data.fromTaskId, data.toTaskId)) throw new Error("Dependência criaria um ciclo");
+  const id = crypto.randomUUID();
+  await db.insert(taskDependencies).values({
+    id,
+    fromTaskId: data.fromTaskId,
+    toTaskId: data.toTaskId,
+    type: data.type,
+    lagDays: data.lagDays,
+    createdAt: new Date(),
+  });
+  return id;
+}
+
+export async function deleteTaskDependency(id: string) {
+  const deleted = await db.delete(taskDependencies).where(eq(taskDependencies.id, id)).returning({ id: taskDependencies.id });
+  if (!deleted.length) throw new Error("Dependência não encontrada");
+}
 
 export async function addTaskChecklist(taskId: string, title: string) {
   await db.transaction(async (tx) => {

@@ -4,11 +4,15 @@ export const demandTypeSchema = z.enum(["BUG", "MELHORIA", "IMPLEMENTACAO", "TAR
 export const demandPrioritySchema = z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA"]);
 export const demandStatusSchema = z.enum(["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]);
 
+const optionalId = z.string().uuid().optional().or(z.literal(""));
+
 export const demandFormSchema = z.object({
   title: z.string().trim().min(3, "Título obrigatório").max(200),
   description: z.string().trim().max(5000).optional().or(z.literal("")),
   type: demandTypeSchema,
-  projectId: z.string().uuid().optional().or(z.literal("")),
+  projectId: optionalId,
+  assigneeId: optionalId,
+  milestoneId: optionalId,
   priority: demandPrioritySchema.default("MEDIA"),
   status: demandStatusSchema.default("BACKLOG"),
   dueDate: z.string().optional().or(z.literal("")),

@@ -3,17 +3,19 @@ import { ReportFilters } from "@/components/reports/report-filters";
 import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { ReportTable } from "@/components/reports/report-table";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { getDemandsReport } from "@/modules/reports/service";
-import { listProjects } from "@/modules/projects/service";
+import { getDemandsReport, getReportFilterOptions } from "@/modules/reports/service";
 import { formatDate } from "@/lib/dates";
 
 export default async function DemandsReportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams; const filters = parseReportFilters(sp);
-  const [report, projects] = await Promise.all([getDemandsReport(filters), listProjects()]);
+  const [report, options] = await Promise.all([
+    getDemandsReport(filters),
+    getReportFilterOptions({ projectId: filters.projectId, planId: filters.planId }),
+  ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   return <div className="space-y-4">
     <div className="flex justify-end"><Link href={`/api/reports/export?report=demands${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
-    <ReportFilters projects={projects.map(p=>({id:p.id,name:p.name}))} />
+    <ReportFilters {...options} />
     <div className="grid gap-4 xl:grid-cols-2">
       <CountBarChart title="Demandas por status" data={report.byStatus} />
       <DistributionPie title="Demandas por tipo" data={report.byType} />

@@ -8,18 +8,39 @@ import { FormField, FormFooter, FormSection } from "@/components/shared/form-par
 import { toDateInputValue } from "@/lib/dates";
 
 type Opt = { id: string; name: string };
-type Defaults = { title?: string; description?: string | null; categoryId?: string | null; type?: string; projectId?: string | null; priority?: string; status?: string; startDate?: Date | null; dueDate?: Date | null; dueTime?: string | null; estimatedMinutes?: number | null; notes?: string | null };
+type UserOpt = { id: string; name: string; email?: string };
+type DemandOpt = { id: string; title: string };
+type Defaults = {
+  title?: string; description?: string | null; categoryId?: string | null; type?: string; projectId?: string | null;
+  demandId?: string | null; milestoneId?: string | null; assigneeId?: string | null; parentTaskId?: string | null;
+  priority?: string; status?: string; startDate?: Date | null; dueDate?: Date | null; dueTime?: string | null; estimatedMinutes?: number | null; notes?: string | null;
+};
 
-export function TaskForm({ action, projects, categories, defaultValues, submitLabel }: { action: (fd: FormData) => Promise<void>; projects: Opt[]; categories: Opt[]; defaultValues?: Defaults; submitLabel: string }) {
+export function TaskForm({ action, projects, categories, users = [], milestones = [], demands = [], parentTasks = [], defaultValues, submitLabel }: {
+  action: (fd: FormData) => Promise<void>;
+  projects: Opt[];
+  categories: Opt[];
+  users?: UserOpt[];
+  milestones?: Opt[];
+  demands?: DemandOpt[];
+  parentTasks?: Opt[];
+  defaultValues?: Defaults;
+  submitLabel: string;
+}) {
   const [type, setType] = useState(defaultValues?.type ?? "PROFISSIONAL");
   const [priority, setPriority] = useState(defaultValues?.priority ?? "MEDIA");
   const [status, setStatus] = useState(defaultValues?.status ?? "A_FAZER");
   const [categoryId, setCategoryId] = useState(defaultValues?.categoryId ?? "");
   const [projectId, setProjectId] = useState(defaultValues?.projectId ?? "");
+  const [demandId, setDemandId] = useState(defaultValues?.demandId ?? "");
+  const [milestoneId, setMilestoneId] = useState(defaultValues?.milestoneId ?? "");
+  const [assigneeId, setAssigneeId] = useState(defaultValues?.assigneeId ?? "");
+  const [parentTaskId, setParentTaskId] = useState(defaultValues?.parentTaskId ?? "");
   const [pending, startTransition] = useTransition();
   return (
     <form action={(fd) => startTransition(() => action(fd))} className="space-y-5">
       <input type="hidden" name="type" value={type} /><input type="hidden" name="priority" value={priority} /><input type="hidden" name="status" value={status} /><input type="hidden" name="categoryId" value={categoryId} /><input type="hidden" name="projectId" value={projectId} />
+      <input type="hidden" name="demandId" value={demandId} /><input type="hidden" name="milestoneId" value={milestoneId} /><input type="hidden" name="assigneeId" value={assigneeId} /><input type="hidden" name="parentTaskId" value={parentTaskId} />
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">Início, prazo e horário aparecem no calendário. Campos sem * são opcionais.</div>
       <FormSection title="Identificação" description="O que precisa ser feito.">
         <FormField label="Título" htmlFor="task-title" required hint="Nome curto e reconhecível para a tarefa.">
@@ -42,6 +63,18 @@ export function TaskForm({ action, projects, categories, defaultValues, submitLa
           </FormField>
           <FormField label="Status" hint="Padrão: A fazer.">
             <Select value={status} onValueChange={(v) => setStatus(v ?? "A_FAZER")}><SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="A_FAZER">A fazer</SelectItem><SelectItem value="EM_ANDAMENTO">Em andamento</SelectItem><SelectItem value="CONCLUIDA">Concluída</SelectItem><SelectItem value="CANCELADA">Cancelada</SelectItem></SelectContent></Select>
+          </FormField>
+          <FormField label="Responsável" hint="Opcional.">
+            <Select value={assigneeId || "__none"} onValueChange={(v) => setAssigneeId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Responsável"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem responsável</SelectItem>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent></Select>
+          </FormField>
+          <FormField label="Milestone" hint="Marco ou sprint.">
+            <Select value={milestoneId || "__none"} onValueChange={(v) => setMilestoneId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Milestone"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem milestone</SelectItem>{milestones.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select>
+          </FormField>
+          <FormField label="Demanda" hint="Vincula a tarefa a uma demanda.">
+            <Select value={demandId || "__none"} onValueChange={(v) => setDemandId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Demanda"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem demanda</SelectItem>{demands.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}</SelectContent></Select>
+          </FormField>
+          <FormField label="Tarefa pai" hint="Deixe vazio para uma tarefa raiz.">
+            <Select value={parentTaskId || "__none"} onValueChange={(v) => setParentTaskId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Tarefa pai"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem tarefa pai</SelectItem>{parentTasks.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>
           </FormField>
         </div>
       </FormSection>

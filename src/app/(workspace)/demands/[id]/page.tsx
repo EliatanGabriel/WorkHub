@@ -19,7 +19,7 @@ export default async function DemandDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const data = await getDemandById(id);
   if (!data) notFound();
-  const { demand, project, checklists, history } = data;
+  const { demand, project, assignee, milestone, checklists, history } = data;
   const [demandAttachments, qaOrigin] = await Promise.all([
     listAttachments("demand", demand.id),
     db.select({ execution: qaExecutions, case: qaCases }).from(qaExecutions).leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id)).where(eq(qaExecutions.demandId, demand.id)).limit(1),
@@ -32,7 +32,7 @@ export default async function DemandDetailPage({ params }: { params: Promise<{ i
       <div className="flex items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{demand.title}</h1><Badge variant="outline">{demand.type}</Badge><Badge variant="secondary">{demand.status}</Badge><Badge>{demand.priority}</Badge></div>
-          <p className="text-sm text-muted-foreground">{project?.name ?? "Sem projeto"} · Prazo: {formatDate(demand.dueDate)}</p>
+          <p className="text-sm text-muted-foreground">{project?.name ?? "Sem projeto"} · Responsável: {assignee?.name ?? "—"} · Milestone: {milestone?.name ?? "—"} · Prazo: {formatDate(demand.dueDate)}</p>
         </div>
         <Button variant="outline" render={<Link href={`/demands/${demand.id}/edit`} />}><Pencil className="size-4" />Editar</Button>
       </div>

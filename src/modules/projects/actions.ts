@@ -3,9 +3,9 @@ import { assertAccess } from "@/lib/security/access";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { projectFormSchema } from "@/lib/validations/project";
+import { milestoneFormSchema, projectFormSchema } from "@/lib/validations/project";
 import { logActivity } from "@/lib/activity";
-import { archiveProject, createProject, updateProject } from "./service";
+import { archiveProject, createMilestone, createProject, deleteMilestone, updateMilestone, updateProject } from "./service";
 
 function formToProjectInput(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
@@ -25,6 +25,53 @@ function saveErrorMessage(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   if (/UNIQUE|unique constraint/i.test(message)) return "Já existe um projeto com esse identificador.";
   return "Não foi possível salvar o projeto. Tente novamente.";
+}
+
+function formToMilestoneInput(formData: FormData) {
+  return milestoneFormSchema.safeParse({
+    projectId: String(formData.get("projectId") ?? ""),
+    name: String(formData.get("name") ?? ""),
+    goal: String(formData.get("goal") ?? ""),
+    kind: String(formData.get("kind") ?? "MILESTONE"),
+    status: String(formData.get("status") ?? "PLANEJADA"),
+    startDate: String(formData.get("startDate") ?? ""),
+    endDate: String(formData.get("endDate") ?? ""),
+  });
+}
+
+function revalidateMilestonePaths(projectId: string) {
+  revalidatePath("/projects");
+  revalidatePath(`/projects/${projectId}`);
+  revalidatePath("/demands");
+  revalidatePath("/tasks");
+}
+
+export async function createMilestoneAction(formData: FormData) {
+  await assertAccess();
+  const parsed = formToMilestoneInput(formData);
+  if (!parsed.success) redirectWithError("/projects", parsed.error.issues[0]?.message ?? "Dados inválidos");
+  const data = parsed.data;
+  await createMilestone(data);
+  await logActivity({ action: "created", entityType: "milestone", entityId: data.projectId, metadata: { name: data.name, kind: data.kind } });
+  revalidateMilestonePaths(data.projectId);
+  redirect(`/projects/${data.projectId}`);
+}
+
+export async function updateMilestoneAction(id: string, formData: FormData) {
+  await assertAccess();
+  const parsed = formToMilestoneInput(formData);
+  if (!parsed.success) redirectWithError("/projects", parsed.error.issues[0]?.message ?? "Dados inválidos");
+  const data = parsed.data;
+  await updateMilestone(id, data);
+  await logActivity({ action: "updated", entityType: "milestone", entityId: id, metadata: { name: data.name, status: data.status } });
+  revalidateMilestonePaths(data.projectId);
+}
+
+export async function deleteMilestoneAction(id: string, projectId: string) {
+  await assertAccess();
+  await deleteMilestone(id);
+  await logActivity({ action: "deleted", entityType: "milestone", entityId: id });
+  revalidateMilestonePaths(projectId);
 }
 
 export async function createProjectAction(formData: FormData) {

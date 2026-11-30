@@ -3,19 +3,21 @@ import { ReportFilters } from "@/components/reports/report-filters";
 import { CountBarChart, CountLineChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { ReportTable } from "@/components/reports/report-table";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { getProductivityReport } from "@/modules/reports/service";
-import { listProjects } from "@/modules/projects/service";
+import { getProductivityReport, getReportFilterOptions } from "@/modules/reports/service";
 import { formatDate } from "@/lib/dates";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function ProductivityReportPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams; const filters = parseReportFilters(sp);
-  const [report, projects] = await Promise.all([getProductivityReport(filters), listProjects()]);
+  const [report, options] = await Promise.all([
+    getProductivityReport(filters),
+    getReportFilterOptions({ projectId: filters.projectId, planId: filters.planId }),
+  ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   const completed = report.table.filter(r=>r.status==="CONCLUIDA").length;
   return <div className="space-y-4">
     <div className="flex justify-end"><Link href={`/api/reports/export?report=productivity${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
-    <ReportFilters projects={projects.map(p=>({id:p.id,name:p.name}))} />
+    <ReportFilters {...options} />
     <div className="grid gap-4 md:grid-cols-3"><Metric title="Concluídas" value={completed} note="No filtro atual" /><Metric title="Atrasadas" value={report.overdue} note="Pendentes com vencimento passado" /><Metric title="Categorias" value={report.byCategory.length} note="Com tarefas" /></div>
     <div className="grid gap-4 xl:grid-cols-2">
       <CountLineChart title="Tarefas concluídas por período" data={report.completedByPeriod} />
