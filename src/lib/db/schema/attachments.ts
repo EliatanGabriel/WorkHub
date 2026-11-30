@@ -2,7 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 
-export const attachmentEntityValues = ["project", "demand", "test_result", "task", "note"] as const;
+export const attachmentEntityValues = ["project", "demand", "test_result", "task", "note", "qa_plan", "qa_case"] as const;
 export type AttachmentEntityType = (typeof attachmentEntityValues)[number];
 
 export const storageOperationTypeValues = ["UPLOAD", "DELETE"] as const;

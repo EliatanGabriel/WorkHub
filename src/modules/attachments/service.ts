@@ -7,7 +7,7 @@ import { getStorageProvider } from "@/lib/storage";
 import { attachmentEntitySchema, validateAttachmentFile } from "@/lib/validations/attachment";
 import { projects } from "@/lib/db/schema/projects";
 import { demands } from "@/lib/db/schema/demands";
-import { qaExecutions } from "@/lib/db/schema/qa";
+import { qaCases, qaExecutions, qaPlans } from "@/lib/db/schema/qa";
 import { tasks } from "@/lib/db/schema/organization";
 import { knowledgeNotes } from "@/lib/db/schema/organization";
 
@@ -29,6 +29,8 @@ async function assertEntityExists(entityType: AttachmentEntityType, entityId: st
     test_result: () => db.select({ id: qaExecutions.id }).from(qaExecutions).where(eq(qaExecutions.id, entityId)).limit(1),
     task: () => db.select({ id: tasks.id }).from(tasks).where(eq(tasks.id, entityId)).limit(1),
     note: () => db.select({ id: knowledgeNotes.id }).from(knowledgeNotes).where(eq(knowledgeNotes.id, entityId)).limit(1),
+    qa_plan: () => db.select({ id: qaPlans.id }).from(qaPlans).where(eq(qaPlans.id, entityId)).limit(1),
+    qa_case: () => db.select({ id: qaCases.id }).from(qaCases).where(eq(qaCases.id, entityId)).limit(1),
   } as const;
   const rows = await checks[entityType]();
   if (!rows[0]) throw new Error("Entidade de anexo não encontrada");

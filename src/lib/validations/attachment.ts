@@ -1,6 +1,7 @@
 import { z } from "zod";
+import { attachmentEntityValues } from "@/lib/db/schema/attachments";
 
-export const attachmentEntitySchema = z.enum(["project", "demand", "test_result", "task", "note"]);
+export const attachmentEntitySchema = z.enum(attachmentEntityValues);
 export type AttachmentEntityInput = z.infer<typeof attachmentEntitySchema>;
 
 export const MAX_ATTACHMENT_SIZE = 10 * 1024 * 1024;
@@ -14,6 +15,14 @@ export const ALLOWED_ATTACHMENT_TYPES = new Set([
   "text/markdown",
   "text/csv",
   "application/json",
+  "application/zip",
+  "application/x-zip-compressed",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/yaml",
+  "application/x-yaml",
+  "text/yaml",
+  "text/x-yaml",
 ]);
 
 export const attachmentFileSchema = z.object({

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import type { AttachmentEntityType } from "@/lib/db/schema";
 
 type Attachment = { id: string; originalName: string; size: number; storagePath: string; mimeType: string; createdAt: Date | string };
 
@@ -22,11 +23,11 @@ export function AttachmentsPanel({
   uploadAction,
   deleteAction,
 }: {
-  entityType: "project" | "demand" | "test_result" | "task" | "note";
+  entityType: AttachmentEntityType;
   entityId: string;
   attachments: Attachment[];
-  uploadAction: (entityType: "project" | "demand" | "test_result" | "task" | "note", entityId: string, formData: FormData) => Promise<{ error?: string; ok?: boolean }>;
-  deleteAction: (entityType: "project" | "demand" | "test_result" | "task" | "note", entityId: string, attachmentId: string) => Promise<void>;
+  uploadAction: (entityType: AttachmentEntityType, entityId: string, formData: FormData) => Promise<{ error?: string; ok?: boolean }>;
+  deleteAction: (entityType: AttachmentEntityType, entityId: string, attachmentId: string) => Promise<void>;
 }) {
   const [pending, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);

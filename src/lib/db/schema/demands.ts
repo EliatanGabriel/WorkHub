@@ -1,7 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
-import { projects } from "./projects";
+import { milestones, projects } from "./projects";
 
 export const demandTypeValues = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
 export const demandPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
@@ -24,10 +24,14 @@ export const demands = sqliteTable("demands", {
   technicalNotes: text("technical_notes"),
   completedAt: integer("completed_at", { mode: "timestamp_ms" }),
   createdById: text("created_by_id").references(() => users.id, { onDelete: "set null" }),
+  assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),
+  milestoneId: text("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 }, (t) => [
   index("demands_project_idx").on(t.projectId),
+  index("demands_assignee_idx").on(t.assigneeId),
+  index("demands_milestone_idx").on(t.milestoneId),
   index("demands_status_idx").on(t.status),
   index("demands_priority_idx").on(t.priority),
 ]);
@@ -57,6 +61,8 @@ export const demandHistory = sqliteTable("demand_history", {
 export const demandsRelations = relations(demands, ({ one, many }) => ({
   project: one(projects, { fields: [demands.projectId], references: [projects.id] }),
   createdBy: one(users, { fields: [demands.createdById], references: [users.id] }),
+  assignee: one(users, { fields: [demands.assigneeId], references: [users.id] }),
+  milestone: one(milestones, { fields: [demands.milestoneId], references: [milestones.id] }),
   checklists: many(demandChecklists),
   history: many(demandHistory),
 }));

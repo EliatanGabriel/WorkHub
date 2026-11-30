@@ -16,11 +16,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ path: s
   try {
     const buffer = await getStorageProvider().read(row.storagePath);
     const body = new Uint8Array(buffer);
+    const downloadTypes = new Set(["application/zip", "application/x-zip-compressed", "application/yaml", "application/x-yaml", "text/yaml", "text/x-yaml"]);
+    const disposition = downloadTypes.has(row.mimeType) || row.mimeType.startsWith("application/vnd.openxmlformats-officedocument") ? "attachment" : "inline";
     return new NextResponse(body, {
       headers: {
         "Content-Type": row.mimeType,
         "Content-Length": String(row.size),
-        "Content-Disposition": `inline; filename="${row.originalName.replace(/["\r\n]/g, "")}"`,
+        "Content-Disposition": `${disposition}; filename="${row.originalName.replace(/["\r\n]/g, "")}"`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },

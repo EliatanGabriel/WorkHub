@@ -5,3 +5,5 @@ export * from "./demands";
 export * from "./attachments";
 export * from "./qa";
 export * from "./organization";
+export * from "./dependencies";
+export * from "./automations";

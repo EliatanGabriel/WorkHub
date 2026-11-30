@@ -1,6 +1,8 @@
 import { relations, sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
-import { projects } from "./projects";
+import { index, integer, sqliteTable, text, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
+import { users } from "./auth";
+import { demands } from "./demands";
+import { milestones, projects } from "./projects";
 
 export const taskTypeValues = ["PROFISSIONAL", "PESSOAL", "ACADEMICO", "OUTRO"] as const;
 export const taskPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
@@ -23,6 +25,10 @@ export const tasks = sqliteTable("tasks", {
   categoryId: text("category_id").references(() => categories.id, { onDelete: "set null" }),
   type: text("type", { enum: taskTypeValues }).notNull().default("PROFISSIONAL"),
   projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+  demandId: text("demand_id").references(() => demands.id, { onDelete: "set null" }),
+  milestoneId: text("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
+  assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),
+  parentTaskId: text("parent_task_id").references((): AnySQLiteColumn => tasks.id, { onDelete: "cascade" }),
   priority: text("priority", { enum: taskPriorityValues }).notNull().default("MEDIA"),
   status: text("status", { enum: taskStatusValues }).notNull().default("A_FAZER"),
   startDate: integer("start_date", { mode: "timestamp_ms" }),
@@ -36,6 +42,10 @@ export const tasks = sqliteTable("tasks", {
 }, (t) => [
   index("tasks_category_idx").on(t.categoryId),
   index("tasks_project_idx").on(t.projectId),
+  index("tasks_demand_idx").on(t.demandId),
+  index("tasks_milestone_idx").on(t.milestoneId),
+  index("tasks_assignee_idx").on(t.assigneeId),
+  index("tasks_parent_idx").on(t.parentTaskId),
   index("tasks_status_idx").on(t.status),
   index("tasks_due_date_idx").on(t.dueDate),
   index("tasks_priority_idx").on(t.priority),
@@ -86,7 +96,16 @@ export const knowledgeNotes = sqliteTable("knowledge_notes", {
 ]);
 
 export const categoriesRelations = relations(categories, ({ many }) => ({ tasks: many(tasks), events: many(calendarEvents), notes: many(knowledgeNotes) }));
-export const tasksRelations = relations(tasks, ({ one, many }) => ({ category: one(categories, { fields: [tasks.categoryId], references: [categories.id] }), project: one(projects, { fields: [tasks.projectId], references: [projects.id] }), checklists: many(taskChecklists) }));
+export const tasksRelations = relations(tasks, ({ one, many }) => ({
+  category: one(categories, { fields: [tasks.categoryId], references: [categories.id] }),
+  project: one(projects, { fields: [tasks.projectId], references: [projects.id] }),
+  demand: one(demands, { fields: [tasks.demandId], references: [demands.id] }),
+  milestone: one(milestones, { fields: [tasks.milestoneId], references: [milestones.id] }),
+  assignee: one(users, { fields: [tasks.assigneeId], references: [users.id] }),
+  parent: one(tasks, { relationName: "task_parent", fields: [tasks.parentTaskId], references: [tasks.id] }),
+  subtasks: many(tasks, { relationName: "task_parent" }),
+  checklists: many(taskChecklists),
+}));
 export const taskChecklistsRelations = relations(taskChecklists, ({ one }) => ({ task: one(tasks, { fields: [taskChecklists.taskId], references: [tasks.id] }) }));
 export const calendarEventsRelations = relations(calendarEvents, ({ one }) => ({ category: one(categories, { fields: [calendarEvents.categoryId], references: [categories.id] }), project: one(projects, { fields: [calendarEvents.projectId], references: [projects.id] }) }));
 export const knowledgeNotesRelations = relations(knowledgeNotes, ({ one }) => ({ category: one(categories, { fields: [knowledgeNotes.categoryId], references: [categories.id] }), project: one(projects, { fields: [knowledgeNotes.projectId], references: [projects.id] }) }));
