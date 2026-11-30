@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QaCaseForm } from "@/components/qa/qa-case-form";
 import { getQaCaseById, listQaPlans } from "@/modules/qa/service";
 import { updateQaCaseAction } from "@/modules/qa/actions";
@@ -14,8 +14,8 @@ export default async function EditQaCasePage({ params }: { params: Promise<{ id:
   const action = updateQaCaseAction.bind(null, id);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <div><h1 className="text-2xl font-semibold tracking-tight">Editar caso</h1></div>
-      <Card><CardHeader><CardTitle>{data.case.code}</CardTitle></CardHeader><CardContent>
+      <div><h1 className="text-2xl font-semibold tracking-tight">Editar caso</h1><p className="text-sm text-muted-foreground">Ajuste os passos e o resultado esperado.</p></div>
+      <Card><CardHeader><CardTitle>{data.case.code}</CardTitle><CardDescription>Descreva os passos na ordem de execução.</CardDescription></CardHeader><CardContent>
         <QaCaseForm action={action} projects={projects.map((p) => ({ id: p.id, name: p.name }))} plans={plans.map(({ plan }) => ({ id: plan.id, name: plan.name, projectId: plan.projectId }))} suites={suites.map((s) => ({ id: s.id, name: s.name, planId: s.planId }))} defaultValues={data.case} submitLabel="Salvar" />
       </CardContent></Card>
     </div>

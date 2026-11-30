@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { DemandForm } from "@/components/demands/demand-form";
 import { getDemandById } from "@/modules/demands/service";
 import { updateDemandAction } from "@/modules/demands/actions";
@@ -13,7 +13,7 @@ export default async function EditDemandPage({ params }: { params: Promise<{ id:
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Editar demanda</h1><p className="text-sm text-muted-foreground">{data.demand.title}</p></div>
-      <Card><CardHeader><CardTitle>Dados</CardTitle></CardHeader><CardContent><DemandForm action={action} initial={data.demand} projects={projects.map((p) => ({ id: p.id, name: p.name }))} submitLabel="Salvar alterações" /></CardContent></Card>
+      <Card><CardHeader><CardTitle>Dados da demanda</CardTitle><CardDescription>Ajuste descrição, classificação e critérios de aceite.</CardDescription></CardHeader><CardContent><DemandForm action={action} initial={data.demand} projects={projects.map((p) => ({ id: p.id, name: p.name }))} submitLabel="Salvar alterações" /></CardContent></Card>
     </div>
   );
 }

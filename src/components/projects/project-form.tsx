@@ -3,9 +3,9 @@
 import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { FormField, FormFooter, FormSection } from "@/components/shared/form-parts";
 import { toDateInputValue } from "@/lib/dates";
 
 type ProjectData = {
@@ -33,35 +33,63 @@ export function ProjectForm({
 }) {
   const [pending, startTransition] = useTransition();
   return (
-    <form action={(fd) => startTransition(() => action(fd))} className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2"><Label htmlFor="name">Nome</Label><Input id="name" name="name" data-testid="project-name" defaultValue={initial?.name} required /></div>
-        <div className="space-y-2"><Label htmlFor="identifier">Identificador</Label><Input id="identifier" name="identifier" defaultValue={initial?.identifier} required placeholder="EX: WH" /></div>
-      </div>
-      <div className="space-y-2"><Label htmlFor="description">Descrição</Label><Textarea id="description" name="description" defaultValue={initial?.description ?? ""} /></div>
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="space-y-2"><Label htmlFor="category">Categoria</Label><Input id="category" name="category" defaultValue={initial?.category ?? ""} /></div>
-        <div className="space-y-2">
-          <Label>Status</Label>
-          <Select name="status" defaultValue={initial?.status ?? "active"}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="active">Ativo</SelectItem>
-              <SelectItem value="paused">Pausado</SelectItem>
-              <SelectItem value="completed">Concluído</SelectItem>
-              <SelectItem value="archived">Arquivado</SelectItem>
-            </SelectContent>
-          </Select>
+    <form action={(fd) => startTransition(() => action(fd))} className="space-y-5">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-sm text-muted-foreground">O identificador é usado para localizar o projeto e deve ser único.</div>
+      <FormSection title="Básico" description="Nome, sigla e descrição do projeto.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Nome" htmlFor="name" required>
+            <Input id="name" name="name" data-testid="project-name" defaultValue={initial?.name} placeholder="Ex.: WorkHub" required />
+          </FormField>
+          <FormField label="Identificador" htmlFor="identifier" required hint="A-Z, 0-9, _ ou -. Deve ser único.">
+            <Input id="identifier" name="identifier" defaultValue={initial?.identifier} required placeholder="EX: WH" />
+          </FormField>
         </div>
-        <div className="space-y-2"><Label htmlFor="repositoryUrl">Repositório</Label><Input id="repositoryUrl" name="repositoryUrl" defaultValue={initial?.repositoryUrl ?? ""} placeholder="https://..." /></div>
-      </div>
-      <div className="space-y-2"><Label htmlFor="technologies">Tecnologias (vírgula)</Label><Input id="technologies" name="technologies" defaultValue={initial?.technologies?.join(", ") ?? ""} /></div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-2"><Label htmlFor="startDate">Início</Label><Input id="startDate" name="startDate" type="date" defaultValue={toDateInputValue(initial?.startDate)} /></div>
-        <div className="space-y-2"><Label htmlFor="endDate">Conclusão</Label><Input id="endDate" name="endDate" type="date" defaultValue={toDateInputValue(initial?.endDate)} /></div>
-      </div>
-      <div className="space-y-2"><Label htmlFor="notes">Observações</Label><Textarea id="notes" name="notes" defaultValue={initial?.notes ?? ""} /></div>
-      <Button type="submit" data-testid="project-submit" disabled={pending}>{pending ? "Salvando..." : submitLabel}</Button>
+        <FormField label="Descrição" htmlFor="description" hint="Opcional, até 2000 caracteres.">
+          <Textarea id="description" name="description" defaultValue={initial?.description ?? ""} placeholder="Para que serve este projeto?" />
+        </FormField>
+      </FormSection>
+      <FormSection title="Contexto" description="Categoria, status, repositório e tecnologias.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FormField label="Categoria" htmlFor="category" hint="Texto livre, ex.: Produto.">
+            <Input id="category" name="category" defaultValue={initial?.category ?? ""} placeholder="Produto" />
+          </FormField>
+          <FormField label="Status" hint="Padrão: Ativo.">
+            <Select name="status" defaultValue={initial?.status ?? "active"}>
+              <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="active">Ativo</SelectItem>
+                <SelectItem value="paused">Pausado</SelectItem>
+                <SelectItem value="completed">Concluído</SelectItem>
+                <SelectItem value="archived">Arquivado</SelectItem>
+              </SelectContent>
+            </Select>
+          </FormField>
+          <FormField label="Repositório" htmlFor="repositoryUrl" hint="URL completa.">
+            <Input id="repositoryUrl" name="repositoryUrl" defaultValue={initial?.repositoryUrl ?? ""} placeholder="https://..." />
+          </FormField>
+        </div>
+        <FormField label="Tecnologias (vírgula)" htmlFor="technologies" hint="Ex.: next, drizzle, libsql">
+          <Input id="technologies" name="technologies" defaultValue={initial?.technologies?.join(", ") ?? ""} placeholder="next, drizzle, libsql" />
+        </FormField>
+      </FormSection>
+      <FormSection title="Período" description="Datas de início e conclusão são opcionais.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormField label="Início" htmlFor="startDate">
+            <Input id="startDate" name="startDate" type="date" defaultValue={toDateInputValue(initial?.startDate)} />
+          </FormField>
+          <FormField label="Conclusão" htmlFor="endDate">
+            <Input id="endDate" name="endDate" type="date" defaultValue={toDateInputValue(initial?.endDate)} />
+          </FormField>
+        </div>
+      </FormSection>
+      <FormSection title="Observações" description="Notas internas sobre o projeto.">
+        <FormField label="Observações" htmlFor="notes" hint="Opcional, até 5000 caracteres.">
+          <Textarea id="notes" name="notes" defaultValue={initial?.notes ?? ""} placeholder="Contexto adicional, decisões e links..." />
+        </FormField>
+      </FormSection>
+      <FormFooter cancelHref="/projects">
+        <Button type="submit" data-testid="project-submit" disabled={pending}>{pending ? "Salvando..." : submitLabel}</Button>
+      </FormFooter>
     </form>
   );
 }

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { TaskForm } from "@/components/tasks/task-form";
 import { getTaskById } from "@/modules/tasks/service";
 import { updateTaskAction } from "@/modules/tasks/actions";
@@ -11,5 +11,13 @@ export default async function EditTaskPage({ params }: { params: Promise<{ id: s
   await ensureDefaultCategories();
   const [data, projects, categories] = await Promise.all([getTaskById(id), listProjects(), listCategories()]);
   if (!data) notFound();
-  return <div className="mx-auto max-w-4xl space-y-6"><div><h1 className="text-2xl font-semibold tracking-tight">Editar tarefa</h1></div><Card><CardHeader><CardTitle>{data.task.title}</CardTitle></CardHeader><CardContent><TaskForm action={updateTaskAction.bind(null, id)} projects={projects.map(p=>({id:p.id,name:p.name}))} categories={categories.map(c=>({id:c.id,name:c.name}))} defaultValues={data.task} submitLabel="Salvar" /></CardContent></Card></div>;
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <div><h1 className="text-2xl font-semibold tracking-tight">Editar tarefa</h1><p className="text-sm text-muted-foreground">Ajuste os campos abaixo e salve.</p></div>
+      <Card>
+        <CardHeader><CardTitle>{data.task.title}</CardTitle><CardDescription>Início, prazo e horário aparecem no calendário.</CardDescription></CardHeader>
+        <CardContent><TaskForm action={updateTaskAction.bind(null, id)} projects={projects.map(p=>({id:p.id,name:p.name}))} categories={categories.map(c=>({id:c.id,name:c.name}))} defaultValues={data.task} submitLabel="Salvar" /></CardContent>
+      </Card>
+    </div>
+  );
 }
