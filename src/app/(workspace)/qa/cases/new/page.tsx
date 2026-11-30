@@ -10,7 +10,7 @@ export default async function NewQaCasePage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const [projects, plans, suites] = await Promise.all([listProjects(), listQaPlans(), db.select().from(qaSuites)]);
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Novo caso de teste</h1></div>
       <Card><CardHeader><CardTitle>Dados do caso</CardTitle></CardHeader><CardContent>
         <QaCaseForm action={createQaCaseAction} projects={projects.map((p) => ({ id: p.id, name: p.name }))} plans={plans.map(({ plan }) => ({ id: plan.id, name: plan.name, projectId: plan.projectId }))} suites={suites.map((s) => ({ id: s.id, name: s.name, planId: s.planId }))} defaultValues={{ projectId: sp.projectId, planId: sp.planId }} submitLabel="Criar caso" />

@@ -11,7 +11,7 @@ export default async function EditProjectPage({ params, searchParams }: { params
   const action = updateProjectAction.bind(null, project.id);
 
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Editar projeto</h1><p className="text-sm text-muted-foreground">{project.name}</p></div>
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <Card><CardHeader><CardTitle>Dados do projeto</CardTitle></CardHeader><CardContent><ProjectForm action={action} initial={project} submitLabel="Salvar alterações" /></CardContent></Card>

@@ -7,5 +7,5 @@ import { ensureDefaultCategories, listCategories } from "@/modules/categories/se
 export default async function NewEventPage() {
   await ensureDefaultCategories();
   const [projects, categories] = await Promise.all([listProjects(), listCategories()]);
-  return <div className="max-w-3xl space-y-6"><div><h1 className="text-2xl font-semibold tracking-tight">Novo evento</h1></div><Card><CardHeader><CardTitle>Dados do evento</CardTitle></CardHeader><CardContent><EventForm action={createCalendarEventAction} projects={projects.map(p=>({id:p.id,name:p.name}))} categories={categories.map(c=>({id:c.id,name:c.name}))} submitLabel="Criar evento" /></CardContent></Card></div>;
+  return <div className="mx-auto max-w-3xl space-y-6"><div><h1 className="text-2xl font-semibold tracking-tight">Novo evento</h1></div><Card><CardHeader><CardTitle>Dados do evento</CardTitle></CardHeader><CardContent><EventForm action={createCalendarEventAction} projects={projects.map(p=>({id:p.id,name:p.name}))} categories={categories.map(c=>({id:c.id,name:c.name}))} submitLabel="Criar evento" /></CardContent></Card></div>;
 }

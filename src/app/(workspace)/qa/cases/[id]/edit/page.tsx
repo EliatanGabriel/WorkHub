@@ -13,7 +13,7 @@ export default async function EditQaCasePage({ params }: { params: Promise<{ id:
   if (!data) notFound();
   const action = updateQaCaseAction.bind(null, id);
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Editar caso</h1></div>
       <Card><CardHeader><CardTitle>{data.case.code}</CardTitle></CardHeader><CardContent>
         <QaCaseForm action={action} projects={projects.map((p) => ({ id: p.id, name: p.name }))} plans={plans.map(({ plan }) => ({ id: plan.id, name: plan.name, projectId: plan.projectId }))} suites={suites.map((s) => ({ id: s.id, name: s.name, planId: s.planId }))} defaultValues={data.case} submitLabel="Salvar" />

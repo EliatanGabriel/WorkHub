@@ -6,7 +6,7 @@ import { listProjects } from "@/modules/projects/service";
 export default async function NewDemandPage() {
   const projects = await listProjects();
   return (
-    <div className="max-w-3xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Nova demanda</h1><p className="text-sm text-muted-foreground">Registre bug, melhoria, implementação ou tarefa.</p></div>
       <Card><CardHeader><CardTitle>Dados da demanda</CardTitle></CardHeader><CardContent><DemandForm action={createDemandAction} projects={projects.map((p) => ({ id: p.id, name: p.name }))} submitLabel="Criar demanda" /></CardContent></Card>
     </div>
