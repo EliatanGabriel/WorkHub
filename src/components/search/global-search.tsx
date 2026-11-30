@@ -8,8 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import type { SearchGroup, SearchResult } from "@/modules/search/service";
 
-type Props = { profileName?: string };
-
 export function GlobalSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -63,7 +61,6 @@ export function GlobalSearch() {
 
   useEffect(() => {
     if (open) window.setTimeout(() => inputRef.current?.focus(), 0);
-    else { setQuery(""); setGroups([]); setError(null); }
   }, [open]);
 
   function go(result: SearchResult) {
@@ -76,8 +73,6 @@ export function GlobalSearch() {
     if (event.key === "ArrowUp") { event.preventDefault(); setActive((i) => Math.max(i - 1, 0)); }
     if (event.key === "Enter" && results[active]) { event.preventDefault(); go(results[active]); }
   }
-
-  let flatIndex = -1;
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -120,30 +115,31 @@ export function GlobalSearch() {
           {!error && query.trim().length >= 2 && !pending && results.length === 0 && (
             <p className="p-4 text-sm text-muted-foreground" role="status">Nenhum resultado para “{query}”.</p>
           )}
-          {groups.map((group) => (
-            <div key={group.category} className="mb-2">
-              <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</p>
-              {group.results.map((result) => {
-                flatIndex += 1;
-                const index = flatIndex;
-                return (
-                  <button
-                    key={`${result.category}-${result.id}`}
-                    type="button"
-                    role="option"
-                    aria-selected={index === active}
-                    data-testid="global-search-result"
-                    onMouseEnter={() => setActive(index)}
-                    onClick={() => go(result)}
-                    className={`flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-2 text-left text-sm ${index === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"}`}
-                  >
-                    <span className="font-medium">{result.title}</span>
-                    {result.subtitle && <span className="line-clamp-1 text-xs text-muted-foreground">{result.subtitle}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
+          {groups.map((group, gIdx) => {
+            return (
+              <div key={group.category} className="mb-2">
+                <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</p>
+                {group.results.map((result, rIdx) => {
+                  const index = gIdx * (results.length || 1) + rIdx;
+                  return (
+                    <button
+                      key={`${result.category}-${result.id}`}
+                      type="button"
+                      role="option"
+                      aria-selected={index === active}
+                      data-testid="global-search-result"
+                      onMouseEnter={() => setActive(index)}
+                      onClick={() => go(result)}
+                      className={`flex w-full flex-col items-start gap-0.5 rounded-md px-2 py-2 text-left text-sm ${index === active ? "bg-accent text-accent-foreground" : "hover:bg-accent/60"}`}
+                    >
+                      <span className="font-medium">{result.title}</span>
+                      {result.subtitle && <span className="line-clamp-1 text-xs text-muted-foreground">{result.subtitle}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })}
         </div>
         <div className="flex items-center gap-3 border-t px-4 py-2 text-[11px] text-muted-foreground">
           <span><Command className="mr-1 inline size-3" />↑↓ navegar</span>

@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { demands, notifications, tasks } from "@/lib/db/schema";
 import { getSettingsSection } from "@/modules/settings/service";
