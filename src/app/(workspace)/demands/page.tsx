@@ -14,7 +14,7 @@ export default async function DemandsPage() {
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Demandas</h1>
-          <p className="text-sm text-muted-foreground">Kanban e lista com filtros, busca e persistência real.</p>
+          <p className="text-sm text-muted-foreground">Quadro por status no estilo Jira, com filtros, busca e movimentação por arraste.</p>
         </div>
         <Button render={<Link href="/demands/new" />}><Plus className="size-4" />Nova demanda</Button>
       </div>
