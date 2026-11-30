@@ -1,0 +1,28 @@
+import { z } from "zod";
+
+export const themeValues = ["light", "dark", "system"] as const;
+export const taskSortValues = ["due_asc", "due_desc", "priority_desc", "created_desc"] as const;
+export const weekStartValues = ["sunday", "monday"] as const;
+
+export const profileSchema = z.object({
+  name: z.string().trim().min(2, "Nome obrigatório").max(80),
+  email: z.string().trim().email("E-mail inválido").or(z.literal("")),
+  role: z.string().trim().max(80).optional().or(z.literal("")),
+});
+
+export const preferencesSchema = z.object({
+  theme: z.enum(themeValues),
+});
+
+export const systemSchema = z.object({
+  defaultTaskSort: z.enum(taskSortValues),
+  weekStartsOn: z.enum(weekStartValues),
+});
+
+export const settingsSchema = z.object({
+  profile: profileSchema,
+  preferences: preferencesSchema,
+  system: systemSchema,
+});
+
+export type SettingsValues = z.infer<typeof settingsSchema>;

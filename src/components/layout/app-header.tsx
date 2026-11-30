@@ -28,7 +28,13 @@ const labels: Record<string, string> = {
   settings: "Configurações",
 };
 
-export function AppHeader() {
+function initialsFor(name?: string) {
+  const normalized = (name ?? "").trim() || "WorkHub";
+  const parts = normalized.split(/\s+/).filter(Boolean);
+  return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : normalized.slice(0, 2)).toUpperCase();
+}
+
+export function AppHeader({ profileName }: { profileName?: string }) {
   const pathname = usePathname();
   const segments = pathname.split("/").filter(Boolean);
   const current = segments[segments.length - 1] ?? "dashboard";
@@ -62,7 +68,7 @@ export function AppHeader() {
           <Bell className="size-4" />
         </Button>
         <Avatar size="sm">
-          <AvatarFallback>WH</AvatarFallback>
+          <AvatarFallback>{initialsFor(profileName)}</AvatarFallback>
         </Avatar>
       </div>
     </header>

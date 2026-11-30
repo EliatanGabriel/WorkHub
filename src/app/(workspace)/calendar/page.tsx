@@ -6,20 +6,23 @@ import { Badge } from "@/components/ui/badge";
 import { listCalendarEvents } from "@/modules/calendar/service";
 import { listTasks } from "@/modules/tasks/service";
 import { ensureDefaultCategories } from "@/modules/categories/service";
+import { getSettings } from "@/modules/settings/service";
 import { formatDateTime, formatDate, toDateKey } from "@/lib/dates";
 
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 function endOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59); }
-function startOfWeek(d: Date) { const x = new Date(d); const day = x.getDay(); x.setDate(x.getDate() - day); x.setHours(0,0,0,0); return x; }
-function endOfWeek(d: Date) { const x = startOfWeek(d); x.setDate(x.getDate()+6); x.setHours(23,59,59,999); return x; }
+function startOfWeek(d: Date, weekStartsOn: "sunday" | "monday" = "sunday") { const x = new Date(d); const day = x.getDay(); const offset = weekStartsOn === "monday" ? (day === 0 ? 6 : day - 1) : day; x.setDate(x.getDate() - offset); x.setHours(0,0,0,0); return x; }
+function endOfWeek(d: Date, weekStartsOn: "sunday" | "monday" = "sunday") { const x = startOfWeek(d, weekStartsOn); x.setDate(x.getDate()+6); x.setHours(23,59,59,999); return x; }
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; event?: string }> }) {
   await ensureDefaultCategories();
   const sp = await searchParams;
+  const settings = await getSettings();
+  const weekStartsOn = settings.system.weekStartsOn;
   const view = sp.view === "week" || sp.view === "day" ? sp.view : "month";
   const base = sp.date ? new Date(`${sp.date}T00:00:00`) : new Date();
-  const from = view === "day" ? new Date(base.getFullYear(),base.getMonth(),base.getDate()) : view === "week" ? startOfWeek(base) : startOfMonth(base);
-  const to = view === "day" ? new Date(base.getFullYear(),base.getMonth(),base.getDate(),23,59,59) : view === "week" ? endOfWeek(base) : endOfMonth(base);
+  const from = view === "day" ? new Date(base.getFullYear(),base.getMonth(),base.getDate()) : view === "week" ? startOfWeek(base, weekStartsOn) : startOfMonth(base);
+  const to = view === "day" ? new Date(base.getFullYear(),base.getMonth(),base.getDate(),23,59,59) : view === "week" ? endOfWeek(base, weekStartsOn) : endOfMonth(base);
   const prev = new Date(base); const next = new Date(base);
   if (view === "month") { prev.setMonth(prev.getMonth()-1); next.setMonth(next.getMonth()+1); }
   else if (view === "week") { prev.setDate(prev.getDate()-7); next.setDate(next.getDate()+7); }
@@ -41,10 +44,10 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   const days: Date[] = [];
   if (view === "month") {
-    const first = startOfMonth(base); const start = startOfWeek(first);
+    const first = startOfMonth(base); const start = startOfWeek(first, weekStartsOn);
     for (let i=0;i<42;i++){ const d=new Date(start); d.setDate(start.getDate()+i); days.push(d); }
   } else if (view === "week") {
-    const start = startOfWeek(base); for (let i=0;i<7;i++){ const d=new Date(start); d.setDate(start.getDate()+i); days.push(d); }
+    const start = startOfWeek(base, weekStartsOn); for (let i=0;i<7;i++){ const d=new Date(start); d.setDate(start.getDate()+i); days.push(d); }
   } else { days.push(from); }
 
   return (

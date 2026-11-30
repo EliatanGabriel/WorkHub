@@ -1,4 +1,80 @@
-import { ModulePlaceholder } from "@/components/shared/module-placeholder";
-export default function SettingsPage() {
-  return <ModulePlaceholder title="Configurações" description="Preferências do sistema e conta." items={["Perfil e preferências de tema","Configurações de backup/exportação","Parâmetros do sistema"]} />;
+import Link from "next/link";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ProfileForm } from "@/components/settings/profile-form";
+import { PreferencesForm } from "@/components/settings/preferences-form";
+import { SystemForm } from "@/components/settings/system-form";
+import { savePreferencesAction, saveProfileAction, saveSystemAction } from "@/modules/settings/actions";
+import { getSettings } from "@/modules/settings/service";
+
+const exports = [
+  ["Visão geral", "/api/reports/export?report=overview"],
+  ["Projetos", "/api/reports/export?report=projects"],
+  ["Demandas", "/api/reports/export?report=demands"],
+  ["QA", "/api/reports/export?report=qa"],
+  ["Produtividade", "/api/reports/export?report=productivity"],
+] as const;
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
+  const [{ error, saved }, values] = await Promise.all([searchParams, getSettings()]);
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
+        <p className="text-sm text-muted-foreground">Preferências, exportações e parâmetros com persistência real.</p>
+      </div>
+      {error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p> : null}
+      {saved ? <p role="status" className="rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">{saved}</p> : null}
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Perfil e preferências de tema</CardTitle>
+          <CardDescription>Perfil exibido no cabeçalho e tema aplicado ao WorkHub.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-8 lg:grid-cols-2">
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold">Perfil</h2>
+            <ProfileForm action={saveProfileAction} values={values.profile} />
+          </div>
+          <div className="space-y-4">
+            <h2 className="text-sm font-semibold">Preferências</h2>
+            <PreferencesForm action={savePreferencesAction} values={values.preferences} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Configurações de backup/exportação</CardTitle>
+          <CardDescription>Exportações de dados em CSV, preferências em JSON e comandos de backup completo.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold">Exportar dados</h2>
+            <div className="flex flex-wrap gap-2">
+              {exports.map(([label, href]) => (
+                <Link key={href} href={href} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">{label} (CSV)</Link>
+              ))}
+              <Link href="/api/settings/export" className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Preferências (JSON)</Link>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <h2 className="text-sm font-semibold">Backup completo</h2>
+            <p className="text-sm text-muted-foreground">O snapshot do banco e dos anexos permanece via CLI para não expor dados sensíveis na interface.</p>
+            <pre className="overflow-x-auto rounded-md border bg-muted p-3 text-xs"><code>npm run db:backup -- backups --origin=local</code></pre>
+            <p className="text-sm text-muted-foreground">Planejamento de restauração: <code>npm run db:restore -- backups/&lt;backup&gt; --dry-run</code></p>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Parâmetros do sistema</CardTitle>
+          <CardDescription>Padrões aplicados nas telas de tarefas e calendário.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SystemForm action={saveSystemAction} values={values.system} />
+        </CardContent>
+      </Card>
+    </div>
+  );
 }

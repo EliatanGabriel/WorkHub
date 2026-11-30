@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listTasks } from "@/modules/tasks/service";
+import { getSettings } from "@/modules/settings/service";
 import { ensureDefaultCategories, listCategories } from "@/modules/categories/service";
 import { deleteTaskAction, setTaskStatusAction } from "@/modules/tasks/actions";
 import { archiveCategoryAction, createCategoryAction, updateCategoryAction } from "@/modules/categories/actions";
@@ -16,7 +17,8 @@ function isOverdue(due: Date | null, status: string) { if (!due) return false; c
 export default async function TasksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await ensureDefaultCategories();
   const sp = await searchParams;
-  const [rows, categories] = await Promise.all([listTasks({ status: sp.status, priority: sp.priority, type: sp.type, categoryId: sp.categoryId, projectId: sp.projectId, q: sp.q, view: sp.view as any, sort: (sp.sort as any) || "due_asc" }), listCategories({ includeArchived: true })]); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const settings = await getSettings();
+  const [rows, categories] = await Promise.all([listTasks({ status: sp.status, priority: sp.priority, type: sp.type, categoryId: sp.categoryId, projectId: sp.projectId, q: sp.q, view: sp.view as any, sort: (sp.sort as any) || settings.system.defaultTaskSort }), listCategories({ includeArchived: true })]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const views = [["all","Todas"],["today","Hoje"],["upcoming","Próximas"],["overdue","Atrasadas"],["completed","Concluídas"]] as const;
   return (
     <div className="space-y-6">
@@ -30,7 +32,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <select name="type" defaultValue={sp.type ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Tipo</option><option value="PROFISSIONAL">Profissional</option><option value="PESSOAL">Pessoal</option><option value="ACADEMICO">Acadêmico</option><option value="OUTRO">Outro</option></select>
         <select name="priority" defaultValue={sp.priority ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Prioridade</option><option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="CRITICA">Crítica</option></select>
         <select name="status" defaultValue={sp.status ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Status</option><option value="A_FAZER">A fazer</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option></select>
-        <select name="sort" defaultValue={sp.sort ?? "due_asc"} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="due_asc">Prazo ↑</option><option value="due_desc">Prazo ↓</option><option value="priority_desc">Prioridade</option><option value="created_desc">Criação</option></select>
+        <select name="sort" defaultValue={sp.sort ?? settings.system.defaultTaskSort} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="due_asc">Prazo ↑</option><option value="due_desc">Prazo ↓</option><option value="priority_desc">Prioridade</option><option value="created_desc">Criação</option></select>
         <Button type="submit" variant="secondary">Filtrar</Button>
       </form></CardContent></Card>
 
