@@ -143,19 +143,27 @@ export async function uploadAttachment(input: { entityType: string; entityId: st
   }
 
   try {
-    await db.insert(attachments).values({
-      id: attachmentId,
-      entityType,
-      entityId: input.entityId,
-      fileName: stored.fileName,
-      originalName: file.name,
-      mimeType: file.type,
-      size: file.size,
-      storagePath: stored.storagePath,
-      uploadedById: null,
-      createdAt: new Date(),
+    await db.transaction(async (tx) => {
+      await tx.insert(attachments).values({
+        id: attachmentId,
+        entityType,
+        entityId: input.entityId,
+        fileName: stored.fileName,
+        originalName: file.name,
+        mimeType: file.type,
+        size: file.size,
+        storagePath: stored.storagePath,
+        uploadedById: null,
+        createdAt: new Date(),
+      });
+      await tx.update(storageOperations).set({
+        status: "COMPLETED",
+        attachmentId,
+        details: { originalName: file.name, mimeType: file.type, size: file.size, phase: "completed" },
+        completedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(storageOperations.id, operationId));
     });
-    await updateStorageOperation(operationId, { status: "COMPLETED", completedAt: new Date(), attachmentId, details: { originalName: file.name, mimeType: file.type, size: file.size, phase: "completed" } });
   } catch (err) {
     const dbError = safeErrorMessage(err);
     try {
@@ -186,9 +194,14 @@ export async function uploadAttachment(input: { entityType: string; entityId: st
 
 export type AttachmentDeleteResult = { deleted: boolean; reason?: "not_found"; storagePath?: string; operationId?: string };
 
-export async function deleteAttachment(id: string): Promise<AttachmentDeleteResult> {
+export async function deleteAttachment(
+  id: string,
+  expected?: { entityType: AttachmentEntityType; entityId: string },
+): Promise<AttachmentDeleteResult> {
   const [row] = await db.select().from(attachments).where(eq(attachments.id, id)).limit(1);
-  if (!row) return { deleted: false, reason: "not_found" };
+  if (!row || (expected && (row.entityType !== expected.entityType || row.entityId !== expected.entityId))) {
+    return { deleted: false, reason: "not_found" };
+  }
   const storage = getStorageProvider();
   const provider = storage.constructor.name;
   const operationId = crypto.randomUUID();
@@ -203,20 +216,27 @@ export async function deleteAttachment(id: string): Promise<AttachmentDeleteResu
     provider,
     details: { originalName: row.originalName },
   });
-  await db.delete(attachments).where(eq(attachments.id, id));
   try {
     await storage.delete(row.storagePath);
-    await updateStorageOperation(operationId, { status: "COMPLETED", completedAt: new Date() });
+    await db.transaction(async (tx) => {
+      const deleted = await tx.delete(attachments).where(eq(attachments.id, id)).returning({ id: attachments.id });
+      if (!deleted.length) throw new Error("Anexo não encontrado ao concluir a exclusão");
+      await tx.update(storageOperations).set({
+        status: "COMPLETED",
+        completedAt: new Date(),
+        updatedAt: new Date(),
+      }).where(eq(storageOperations.id, operationId));
+    });
   } catch (err) {
     const errorMessage = safeErrorMessage(err);
-    console.error("[attachments] storage delete failed after metadata removal", { id, storagePath: row.storagePath, errorMessage });
+    console.error("[attachments] delete failed; metadata was kept", { id, storagePath: row.storagePath, errorMessage });
     await updateStorageOperation(operationId, {
       status: "FAILED",
       errorMessage,
-      details: { originalName: row.originalName, phase: "storage_delete_after_metadata_removed" },
+      details: { originalName: row.originalName, phase: "storage_delete_or_metadata_delete" },
       completedAt: new Date(),
     }).catch(() => undefined);
-    throw new Error("Metadados removidos, mas falha ao remover arquivo do storage. A exclusão precisa ser conciliada.");
+    throw new Error("Falha ao excluir anexo; metadados mantidos e operação registrada como FAILED.");
   }
   return { deleted: true, storagePath: row.storagePath, operationId };
 }

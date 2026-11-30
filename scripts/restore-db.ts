@@ -26,7 +26,7 @@ async function main() {
     const manifest = safeValidateBackupManifest(JSON.parse(readFileSync(input, "utf8")));
     if (!manifest.success) throw new Error(`Invalid manifest: ${manifest.error.message}`);
     const dbFile = manifest.data.database.backupFile;
-    if (!dbFile) throw new Error("Manifest has no database backup file");
+    if (!dbFile) throw new Error("Manifest has no database backup file; use the logical export/Turso rehydration procedure instead");
     backupPath = path.resolve(path.dirname(input), dbFile.path);
     expectedSha256 = dbFile.sha256;
   }

@@ -53,7 +53,7 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
     appVersion: getAppVersion(cwd),
     gitCommit: getGitCommit(cwd),
     origin: opts.origin,
-    backupType: "full",
+    backupType: opts.origin === "turso" ? "db" : "full",
     scope: opts.copyAttachmentBlobs ? "db_and_attachments" : "db_only",
     includesAttachmentBlobs: opts.copyAttachmentBlobs ?? false,
     migrationJournalHash: journal.hash,
@@ -87,31 +87,34 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
     errors,
   };
 
-  try {
-    if (opts.origin !== "local") {
-      throw new Error("Turso backup is not implemented in this phase. Use local SQLite backup or external validated procedure.");
+  if (opts.origin === "local") {
+    try {
+      const dbResult = await backupSqliteDatabase({
+        sourceDatabaseUrl: opts.databaseUrl,
+        outputDir: path.join(backupDir, "db"),
+        fileName: "database.db",
+        cwd,
+        allowPersonalDbSource: opts.allowPersonalDbSource ?? false,
+      });
+      manifest.database.backupFile = {
+        path: path.relative(backupDir, dbResult.backupDbPath).replace(/\\/g, "/"),
+        sha256: dbResult.sha256,
+        sizeBytes: dbResult.sizeBytes,
+        kind: "database",
+      };
+      manifest.database.integrityCheck = dbResult.integrityCheck.ok ? "ok" : "failed";
+      manifest.database.foreignKeysEnabled = dbResult.foreignKeysEnabled;
+      files.push(manifest.database.backupFile);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : String(err));
+      manifest.database.integrityCheck = "failed";
+      status = "failed";
+      consistency = "failed";
     }
-    const dbResult = await backupSqliteDatabase({
-      sourceDatabaseUrl: opts.databaseUrl,
-      outputDir: path.join(backupDir, "db"),
-      fileName: "database.db",
-      cwd,
-      allowPersonalDbSource: opts.allowPersonalDbSource ?? false,
-    });
-    manifest.database.backupFile = {
-      path: path.relative(backupDir, dbResult.backupDbPath).replace(/\\/g, "/"),
-      sha256: dbResult.sha256,
-      sizeBytes: dbResult.sizeBytes,
-      kind: "database",
-    };
-    manifest.database.integrityCheck = dbResult.integrityCheck.ok ? "ok" : "failed";
-    manifest.database.foreignKeysEnabled = dbResult.foreignKeysEnabled;
-    files.push(manifest.database.backupFile);
-  } catch (err) {
-    errors.push(err instanceof Error ? err.message : String(err));
-    manifest.database.integrityCheck = "failed";
-    status = "failed";
-    consistency = "failed";
+  } else {
+    warnings.push("Turso origin does not provide a binary SQLite snapshot; this manifest contains a logical export only and cannot be used for binary restore.");
+    status = "partial";
+    consistency = "incomplete";
   }
 
   if (status !== "failed" && opts.includeLogicalExport !== false) {
@@ -198,7 +201,7 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
   manifest.errors = errors;
 
   // Final guard: never declare complete if critical problems.
-  if (manifest.database.integrityCheck !== "ok" || errors.length > 0) {
+  if (manifest.database.integrityCheck === "failed" || errors.length > 0) {
     manifest.status = "failed";
     manifest.consistency = "failed";
   }

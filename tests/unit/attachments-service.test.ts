@@ -26,6 +26,7 @@ const dbMock = {
     })),
   })),
   delete: vi.fn(() => ({ where: vi.fn(async (w: unknown) => { deletes.push(w); }) })),
+  transaction: vi.fn(async (fn: (tx: typeof dbMock) => Promise<unknown>) => fn(dbMock)),
 };
 
 let storage = {
@@ -124,13 +125,21 @@ describe("attachment service compensation/idempotency", () => {
     expect(deletes).toHaveLength(0);
   });
 
-  it("delete reports storage failure after metadata removal and records FAILED with storagePath", async () => {
+  it("delete keeps metadata on storage failure and records FAILED with storagePath", async () => {
     dbMock.select.mockImplementationOnce(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: "a1", entityType: "project", entityId: "p1", storagePath: "project/p1/file.txt", originalName: "a.txt" }]), orderBy: vi.fn(async () => []) })) })) }) as unknown as ReturnType<typeof dbMock.select>);
     storage.delete.mockRejectedValueOnce(new Error("storage fail"));
     const { deleteAttachment } = await import("@/modules/attachments/service");
-    await expect(deleteAttachment("a1")).rejects.toThrow(/Metadados removidos/);
-    expect(deletes).toHaveLength(1);
+    await expect(deleteAttachment("a1")).rejects.toThrow(/metadados mantidos/);
+    expect(deletes).toHaveLength(0);
     expect(insertedOps[0]).toMatchObject({ operationType: "DELETE", status: "PENDING_DELETE", storagePath: "project/p1/file.txt" });
     expect(updates.some((u) => (u as {v: {status?: string}}).v.status === "FAILED")).toBe(true);
+  });
+
+  it("delete rejects an attachment from another parent", async () => {
+    dbMock.select.mockImplementationOnce(() => ({ from: vi.fn(() => ({ where: vi.fn(() => ({ limit: vi.fn(async () => [{ id: "a1", entityType: "project", entityId: "p1", storagePath: "project/p1/file.txt", originalName: "a.txt" }]), orderBy: vi.fn(async () => []) })) })) }) as unknown as ReturnType<typeof dbMock.select>);
+    const { deleteAttachment } = await import("@/modules/attachments/service");
+    await expect(deleteAttachment("a1", { entityType: "project", entityId: "other" })).resolves.toEqual({ deleted: false, reason: "not_found" });
+    expect(storage.delete).not.toHaveBeenCalled();
+    expect(deletes).toHaveLength(0);
   });
 });

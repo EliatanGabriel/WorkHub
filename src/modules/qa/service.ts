@@ -141,23 +141,26 @@ export async function createBugFromExecution(executionId: string, input: { title
   if (!row || !row.case) throw new Error("Execução não encontrada");
   if (row.execution.result !== "REPROVADO") throw new Error("Apenas execuções reprovadas podem gerar bug");
   if (row.execution.demandId) return { demandId: row.execution.demandId, duplicate: true };
+  const qaCase = row.case;
   const now = new Date();
   const demandId = uid();
-  await db.insert(demands).values({
-    id: demandId,
-    title: input.title,
-    description: input.description || null,
-    type: "BUG",
-    projectId: row.case.projectId,
-    priority: input.priority,
-    status: "BACKLOG",
-    acceptanceCriteria: null,
-    technicalNotes: `Origem QA: case ${row.case.code}, execution ${executionId}`,
-    createdById: null,
-    createdAt: now,
-    updatedAt: now,
+  await db.transaction(async (tx) => {
+    await tx.insert(demands).values({
+      id: demandId,
+      title: input.title,
+      description: input.description || null,
+      type: "BUG",
+      projectId: qaCase.projectId,
+      priority: input.priority,
+      status: "BACKLOG",
+      acceptanceCriteria: null,
+      technicalNotes: `Origem QA: case ${qaCase.code}, execution ${executionId}`,
+      createdById: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.update(qaExecutions).set({ demandId }).where(eq(qaExecutions.id, executionId));
   });
-  await db.update(qaExecutions).set({ demandId }).where(eq(qaExecutions.id, executionId));
   return { demandId, duplicate: false };
 }
 

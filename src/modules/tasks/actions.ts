@@ -24,6 +24,6 @@ export async function deleteTaskAction(id: string) {
 export async function addTaskChecklistAction(taskId: string, fd: FormData) {
   await assertAccess(); const title = s(fd,"title").trim(); if (title) await addTaskChecklist(taskId, title); revalidateAll(taskId); }
 export async function toggleTaskChecklistAction(taskId: string, id: string, done: boolean) {
-  await assertAccess(); await toggleTaskChecklist(id, done); revalidateAll(taskId); }
+  await assertAccess();   await toggleTaskChecklist(taskId, id, done); revalidateAll(taskId); }
 export async function deleteTaskChecklistAction(taskId: string, id: string) {
-  await assertAccess(); await deleteTaskChecklist(id); revalidateAll(taskId); }
+  await assertAccess();   await deleteTaskChecklist(taskId, id); revalidateAll(taskId); }

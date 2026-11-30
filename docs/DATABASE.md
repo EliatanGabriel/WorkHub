@@ -27,8 +27,10 @@
 - Não é transacional com o storage remoto; registra estado para conciliação. **Limitação documentada**.
 
 ## Backup/restore (Fase 7.4.2)
-- `db:backup`: snapshot SQLite seguro via `VACUUM INTO`, validação de integridade, SHA-256, diretório exclusivo, manifesto. Bloqueia origem `data/workhub.db`. **Implementado/Testado localmente**.
+- `db:backup`: usa o orquestrador e gera manifesto `BackupManifest v1` válido (DB + export lógico + inventário). Para origem local, usa `VACUUM INTO`, validação de integridade, SHA-256 e diretório exclusivo. Bloqueia `data/workhub.db` por padrão. **Implementado/Testado localmente**.
 - `db:restore`: dry-run padrão, `--execute --confirm=RESTORE` obrigatório, checksum quando manifesto, integridade, backup pré-restore, bloqueio de `data/workhub.db`, tratamento WAL/SHM. **Implementado/Testado localmente**.
 - `db:export`: export lógico versionado (`formatVersion=1`) com todas as tabelas do schema, metadados de migration/journal, contagens e SHA-256. Não substitui backup de binários. **Implementado/Testado localmente**.
 - Orquestrador/manifesto/planner: `src/lib/backup/*`, manifesto Zod v1, inventário de anexos por `storagePath`, detecção de órfãos/ausentes/pendências. **Implementado/Testado localmente**.
-- Turso/Blob produção: snapshot/export nativo Turso, listagem/cópia/restore real Blob e consistência distribuída. **Dependente de validação externa**.
+- Turso produção: `db:backup --origin=turso` gera export lógico remoto com manifesto `partial`; não há restore binário direto. Use procedimento oficial Turso para DR completo. **Dependente de validação externa**.
+- Tabelas multi-escrita (anexos, QA→bug, demandas, checklists) usam transações Drizzle/libSQL para manter metadados/histórico atômicos. **Implementado**.
+- `instrumentation.ts` registra falha de inicialização do DB e permite que o servidor continue; erros de DB continuam sendo reportados nas rotas que dependem dele. **Implementado**.

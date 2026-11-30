@@ -52,12 +52,12 @@ export async function addChecklistItemAction(demandId: string, formData: FormDat
 
 export async function toggleChecklistItemAction(demandId: string, id: string, done: boolean) {
   await assertAccess();
-  await toggleChecklistItem(id, done);
+  await toggleChecklistItem(demandId, id, done);
   revalidatePath(`/demands/${demandId}`);
 }
 
 export async function deleteChecklistItemAction(demandId: string, id: string) {
   await assertAccess();
-  await deleteChecklistItem(id);
+  await deleteChecklistItem(demandId, id);
   revalidatePath(`/demands/${demandId}`);
 }

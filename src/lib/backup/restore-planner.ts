@@ -85,6 +85,7 @@ export async function planRestoreFromManifest(opts: {
     }
   } else {
     checks.push({ name: "database_backup", ok: false, detail: "Manifest has no database backup file" });
+    actions.push("Manifest has no binary database snapshot. For Turso, rehydrate an isolated libSQL database from the logical export and migration journal; this planner cannot restore it directly.");
   }
 
   const schemaOk = opts.expectedMigrationJournalHash

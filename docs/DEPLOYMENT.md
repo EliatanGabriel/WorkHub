@@ -32,6 +32,7 @@ Vercel + Turso/libSQL + Vercel Blob + Upstash Redis (rate limit). Sem auth próp
 | `RATE_LIMIT_TRUST_PROXY_MODE` | opcional | `vercel` padrão em Vercel |
 
 ## Limitações
+- Se `DATABASE_URL`/`DATABASE_AUTH_TOKEN` estiverem ausentes ou inválidos, `instrumentation.ts` registra o erro e mantém o servidor no ar; rotas que dependem do DB continuarão falhando até a configuração ser corrigida.
 - Upstash não provisionado/validado aqui. **Dependente de validação externa**.
 - Rate limit em `/access` apenas; exports/downloads não limitados nesta fase. **Pendente**.
 - Blob público + URL direta: risco conhecido. **Pendente**.

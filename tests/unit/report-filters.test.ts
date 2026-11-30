@@ -10,6 +10,13 @@ describe("report filters", () => {
     expect(hasReportFilters(f)).toBe(true);
   });
 
+  it("parses the upper bound as the end of the local day", () => {
+    const f = parseReportFilters({ to: "2026-01-31" });
+    expect(f.to?.getHours()).toBe(23);
+    expect(f.to?.getMinutes()).toBe(59);
+    expect(f.to?.getSeconds()).toBe(59);
+  });
+
   it("detects empty filters", () => {
     expect(hasReportFilters(parseReportFilters({}))).toBe(false);
   });

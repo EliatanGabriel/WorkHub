@@ -11,14 +11,14 @@ vi.mock("@/lib/db/client", () => {
     };
     return q;
   };
-  return {
-    db: {
-      select: () => makeSelect((selectQueue.shift() as unknown[]) ?? []),
-      insert: () => ({ values: async (v: unknown) => { inserts.push(v); } }),
-      update: () => ({ set: (v: unknown) => ({ where: async () => { updates.push(v); } }) }),
-      delete: () => ({ where: async () => {} }),
-    },
+  const db: any = { // eslint-disable-line @typescript-eslint/no-explicit-any
+    select: () => makeSelect((selectQueue.shift() as unknown[]) ?? []),
+    insert: () => ({ values: async (v: unknown) => { inserts.push(v); } }),
+    update: () => ({ set: (v: unknown) => ({ where: async () => { updates.push(v); } }) }),
+    delete: () => ({ where: async () => {} }),
   };
+  db.transaction = async (fn: (tx: typeof db) => Promise<unknown>) => fn(db);
+  return { db };
 });
 vi.mock("drizzle-orm", async (o) => { const a = await o() as Record<string, unknown>; return { ...a, eq:()=>true, like:()=>true, and:()=>true, desc:(v:unknown)=>v, gte:()=>true, lte:()=>true, sql:()=>0 }; });
 let idn = 0; vi.mock("node:crypto", () => ({ randomUUID: () => `id-${++idn}` }));

@@ -28,6 +28,6 @@ export async function uploadAttachmentAction(entityType: AttachmentEntityType, e
 
 export async function deleteAttachmentAction(entityType: AttachmentEntityType, entityId: string, attachmentId: string) {
   await assertAccess();
-  await deleteAttachment(attachmentId);
+  await deleteAttachment(attachmentId, { entityType, entityId });
   revalidateEntity(entityType, entityId);
 }

@@ -12,4 +12,14 @@ describe("csv export", () => {
     expect(csv).toContain('"Proj, ""A"""');
     expect(csv).toContain('"linha1\nlinha2"');
   });
+
+  it("neutralizes spreadsheet formula prefixes", () => {
+    const csv = toCsv([{ value: "=SUM(A1:A9)" }, { value: "@cmd" }, { value: "+1+1" }, { value: "-2" }], [
+      { key: "value", header: "Valor" },
+    ]);
+    expect(csv).toContain("'=SUM(A1:A9)");
+    expect(csv).toContain("'@cmd");
+    expect(csv).toContain("'+1+1");
+    expect(csv).toContain("'-2");
+  });
 });

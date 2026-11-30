@@ -1,17 +1,24 @@
-export function toDateInputValue(date?: Date | null): string {
+export function toDateKey(date?: Date | null): string {
   if (!date) return "";
   const d = new Date(date);
-  const off = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - off * 60_000);
-  return local.toISOString().slice(0, 10);
+  if (Number.isNaN(d.getTime())) return "";
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function toDateInputValue(date?: Date | null): string {
+  return toDateKey(date);
 }
 
 export function toDateTimeInputValue(date?: Date | null): string {
   if (!date) return "";
   const d = new Date(date);
-  const off = d.getTimezoneOffset();
-  const local = new Date(d.getTime() - off * 60_000);
-  return local.toISOString().slice(0, 16);
+  if (Number.isNaN(d.getTime())) return "";
+  const hours = String(d.getHours()).padStart(2, "0");
+  const minutes = String(d.getMinutes()).padStart(2, "0");
+  return `${toDateKey(d)}T${hours}:${minutes}`;
 }
 
 export function parseDateInput(value?: string | null): Date | null {

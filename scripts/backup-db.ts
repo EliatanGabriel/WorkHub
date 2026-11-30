@@ -1,43 +1,39 @@
 #!/usr/bin/env tsx
 import path from "node:path";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { backupSqliteDatabase } from "../src/lib/backup/sqlite";
-import { sha256Buffer } from "../src/lib/backup/checksum";
-import { getAppVersion, getGitCommit, safeBackupId, utcNowIso } from "../src/lib/backup/utils";
+import { orchestrateBackup } from "../src/lib/backup/orchestrator";
+import { LocalStorageProvider } from "../src/lib/storage/local";
+
+function argValue(name: string): string | undefined {
+  const prefix = `--${name}=`;
+  return process.argv.find((a) => a.startsWith(prefix))?.slice(prefix.length);
+}
+function hasFlag(name: string): boolean {
+  return process.argv.includes(`--${name}`);
+}
 
 async function main() {
-  const databaseUrl = process.env.DATABASE_URL ?? "file:./data/workhub.db";
-  const outRoot = path.resolve(process.argv[2] ?? "./backups");
-  const backupId = safeBackupId();
-  const dir = path.join(outRoot, backupId);
-  mkdirSync(dir, { recursive: true });
-  const result = await backupSqliteDatabase({
-    sourceDatabaseUrl: databaseUrl,
-    outputDir: dir,
-    fileName: "database.db",
+  const originArg = argValue("origin") ?? "local";
+  if (originArg !== "local" && originArg !== "turso") throw new Error("Invalid --origin; use local or turso");
+  const databaseUrl = argValue("database-url") ?? process.env.DATABASE_URL ?? "file:./data/workhub.db";
+  const outRoot = path.resolve(argValue("out") ?? process.argv[2] ?? "./backups");
+  const storageRoot = argValue("storage-root");
+  const provider = storageRoot ? new LocalStorageProvider(path.resolve(storageRoot)) : undefined;
+  const res = await orchestrateBackup({
+    databaseUrl,
+    origin: originArg,
+    outputRootDir: outRoot,
+    provider,
+    includeLogicalExport: !hasFlag("no-export"),
+    copyAttachmentBlobs: hasFlag("copy-blobs"),
+    allowPersonalDbSource: hasFlag("allow-personal-db-source"),
   });
-  const manifest = {
-    manifestVersion: "1",
-    backupId,
-    createdAtUtc: utcNowIso(),
-    appVersion: getAppVersion(),
-    gitCommit: getGitCommit(),
-    origin: "local",
-    backupType: "db",
-    scope: "db_only",
-    database: {
-      engine: "sqlite",
-      source: databaseUrl.startsWith("file:") ? databaseUrl : "[REDACTED_REMOTE_URL]",
-      backupFile: { path: "database.db", sha256: result.sha256, sizeBytes: result.sizeBytes, kind: "database" },
-      integrityCheck: result.integrityCheck.ok ? "ok" : "failed",
-      foreignKeysEnabled: result.foreignKeysEnabled,
-    },
-    status: result.integrityCheck.ok ? "completed" : "failed",
-    consistency: result.integrityCheck.ok ? "consistent_best_effort" : "failed",
-  };
-  const json = JSON.stringify(manifest, null, 2);
-  writeFileSync(path.join(dir, "manifest.json"), json, "utf8");
-  console.log(JSON.stringify({ backupDir: dir, db: result.backupDbPath, sha256: result.sha256, manifestSha256: sha256Buffer(json) }));
+  console.log(JSON.stringify({
+    manifestPath: res.manifestPath,
+    backupId: res.manifest.backupId,
+    status: res.manifest.status,
+    consistency: res.manifest.consistency,
+    warnings: res.manifest.warnings,
+  }, null, 2));
 }
 
 main().catch((e) => { console.error(e instanceof Error ? e.message : String(e)); process.exit(1); });

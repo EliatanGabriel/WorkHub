@@ -1,3 +1,5 @@
+import { parseDateInput } from "@/lib/dates";
+
 export type ReportFilters = {
   from?: Date;
   to?: Date;
@@ -8,11 +10,12 @@ export type ReportFilters = {
 };
 
 export function parseReportFilters(sp: Record<string, string | undefined>): ReportFilters {
-  const from = sp.from ? new Date(`${sp.from}T00:00:00`) : undefined;
-  const to = sp.to ? new Date(`${sp.to}T23:59:59.999`) : undefined;
+  const from = parseDateInput(sp.from) ?? undefined;
+  const toDate = parseDateInput(sp.to);
+  if (toDate) toDate.setHours(23, 59, 59, 999);
   return {
-    from: from && !Number.isNaN(from.getTime()) ? from : undefined,
-    to: to && !Number.isNaN(to.getTime()) ? to : undefined,
+    from,
+    to: toDate ?? undefined,
     projectId: sp.projectId || undefined,
     status: sp.status || undefined,
     priority: sp.priority || undefined,

@@ -2,13 +2,13 @@ import { NextRequest } from "next/server";
 import { parseReportFilters } from "@/modules/reports/filters";
 import { getDemandsReport, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
 import { csvResponse, toCsv } from "@/lib/csv";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, toDateInputValue } from "@/lib/dates";
 
 export async function GET(req: NextRequest) {
   const sp = Object.fromEntries(req.nextUrl.searchParams.entries());
   const filters = parseReportFilters(sp);
   const report = sp.report ?? "overview";
-  const stamp = new Date().toISOString().slice(0,10);
+  const stamp = toDateInputValue(new Date());
 
   if (report === "projects") {
     const r = await getProjectsReport(filters);

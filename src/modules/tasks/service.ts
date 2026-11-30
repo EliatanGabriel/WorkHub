@@ -75,11 +75,23 @@ export async function setTaskStatus(id: string, status: "A_FAZER" | "EM_ANDAMENT
 export async function deleteTask(id: string) { await db.delete(tasks).where(eq(tasks.id, id)); }
 
 export async function addTaskChecklist(taskId: string, title: string) {
-  const [row] = await db.select({ max: sql<number>`coalesce(max(${taskChecklists.position}), -1)` }).from(taskChecklists).where(eq(taskChecklists.taskId, taskId));
-  await db.insert(taskChecklists).values({ id: crypto.randomUUID(), taskId, title, done: false, position: Number(row?.max ?? -1) + 1, createdAt: new Date(), updatedAt: new Date() });
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select({ max: sql<number>`coalesce(max(${taskChecklists.position}), -1)` }).from(taskChecklists).where(eq(taskChecklists.taskId, taskId));
+    await tx.insert(taskChecklists).values({ id: crypto.randomUUID(), taskId, title, done: false, position: Number(row?.max ?? -1) + 1, createdAt: new Date(), updatedAt: new Date() });
+  });
 }
-export async function toggleTaskChecklist(id: string, done: boolean) { await db.update(taskChecklists).set({ done, updatedAt: new Date() }).where(eq(taskChecklists.id, id)); }
-export async function deleteTaskChecklist(id: string) { await db.delete(taskChecklists).where(eq(taskChecklists.id, id)); }
+export async function toggleTaskChecklist(taskId: string, id: string, done: boolean) {
+  const updated = await db.update(taskChecklists).set({ done, updatedAt: new Date() })
+    .where(and(eq(taskChecklists.id, id), eq(taskChecklists.taskId, taskId)))
+    .returning({ id: taskChecklists.id });
+  if (!updated.length) throw new Error("Item de checklist não encontrado para esta tarefa");
+}
+export async function deleteTaskChecklist(taskId: string, id: string) {
+  const deleted = await db.delete(taskChecklists)
+    .where(and(eq(taskChecklists.id, id), eq(taskChecklists.taskId, taskId)))
+    .returning({ id: taskChecklists.id });
+  if (!deleted.length) throw new Error("Item de checklist não encontrado para esta tarefa");
+}
 
 export async function getTaskSummary() {
   const now = new Date(); const todayStart = startOfDay(now).getTime();

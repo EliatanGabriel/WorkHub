@@ -1,3 +1,4 @@
+import { toDateKey } from "@/lib/dates";
 import type { ReportFilters } from "./filters";
 
 export function inDateRange(date: Date | null | undefined, f: Pick<ReportFilters, "from" | "to">) {
@@ -27,7 +28,7 @@ export function groupByDay<T>(rows: T[], getDate: (r: T) => Date | null | undefi
   for (const r of rows) {
     const d = getDate(r);
     if (!d || !inDateRange(d, f)) continue;
-    const k = d.toISOString().slice(0, 10);
+    const k = toDateKey(d);
     m.set(k, (m.get(k) ?? 0) + 1);
   }
   return [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, count]) => ({ date, count }));
