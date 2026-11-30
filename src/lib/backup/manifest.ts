@@ -49,7 +49,7 @@ export const attachmentInventoryItemSchema = z.object({
   existsInStorage: z.boolean(),
   backupObjectPath: z.string().nullable(),
   checksumSha256: z.string().regex(/^[a-f0-9]{64}$/).nullable(),
-  status: z.enum(["present", "missing_file", "copied", "copy_failed", "not_backed_up", "not_copied"]),
+  status: z.enum(["present", "missing_file", "copied", "copy_failed", "not_backed_up", "not_copied", "storage_unavailable"]),
   error: z.string().nullable(),
 });
 export type AttachmentInventoryItem = z.infer<typeof attachmentInventoryItemSchema>;

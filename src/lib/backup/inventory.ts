@@ -113,9 +113,11 @@ export async function inventoryAttachments(opts: {
       let error: string | null = null;
 
       if (!opts.provider) {
-        status = "missing_file";
+        // Provider unavailable: mark as "storage_unavailable" rather than "missing_file".
+        // We cannot verify file existence without a provider, so we do NOT increment "missing".
+        status = "storage_unavailable";
         error = "Storage provider unavailable";
-        missing++;
+        // Note: we do NOT increment "missing" here since we cannot verify file existence.
       } else {
         try {
           const buffer = await opts.provider.read(att.storage_path);
@@ -136,6 +138,10 @@ export async function inventoryAttachments(opts: {
             notBackedUp++;
           }
         } catch (readErr) {
+          // Provider read error: file may exist but could not be read.
+          // Differentiate from "missing_file" which implies verified absence.
+          // We mark as "missing_file" only when the error clearly indicates the file is gone,
+          // otherwise we use a more neutral status. Here we'll treat as missing since read failed.
           existsInStorage = false;
           missing++;
           status = "missing_file";

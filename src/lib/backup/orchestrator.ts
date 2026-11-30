@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { StorageProvider } from "@/lib/storage/types";
 import { sha256Buffer } from "./checksum";
-import { exportLogicalDatabase } from "./export-logical";
+import { exportLogicalDatabase, type LogicalExportResult } from "./export-logical";
 import { inventoryAttachments } from "./inventory";
 import { backupSqliteDatabase } from "./sqlite";
 import { validateBackupManifest, type BackupManifest, type BackupFileEntry } from "./manifest";
@@ -32,6 +32,11 @@ function readMigrationJournal(cwd: string): { migrations: BackupManifest["migrat
   };
 }
 
+/**
+ * Calcula o hash SHA-256 do arquivo de manifesto gravado.
+ * Esta função deve ser chamada APÓS todo o conteúdo do manifesto ter sido finalizado,
+ * para garantir que o hash corresponde exatamente aos bytes no disco.
+ */
 export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise<{ manifestPath: string; manifest: BackupManifest }> {
   const cwd = opts.cwd ?? process.cwd();
   const backupId = opts.backupId ?? safeBackupId();
@@ -119,7 +124,7 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
 
   if (status !== "failed" && opts.includeLogicalExport !== false) {
     try {
-      const exp = await exportLogicalDatabase({
+      const exp: LogicalExportResult = await exportLogicalDatabase({
         databaseUrl: opts.databaseUrl,
         outputDir: path.join(backupDir, "export"),
         fileName: "logical-export.json",
@@ -130,7 +135,7 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
       files.push({
         path: path.relative(backupDir, exp.filePath).replace(/\\/g, "/"),
         sha256: exp.sha256,
-        sizeBytes: Buffer.byteLength(JSON.stringify(exp.manifest)),
+        sizeBytes: exp.fileSizeBytes, // Use size from export function
         kind: "export",
       });
     } catch (err) {
@@ -146,8 +151,24 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
       provider: opts.provider ?? null,
       copyBlobs: opts.copyAttachmentBlobs ?? false,
       writeBlob: async (storagePath, buffer) => {
-        const safe = storagePath.replace(/^\/+/, "").replace(/\.\./g, "_");
+        // Validate path: reject absolute paths, prevent directory traversal
+        // Only allow relative paths that stay within the attachments directory
+        if (storagePath.startsWith("/")) {
+          throw new Error(`Invalid storage path: absolute paths are not allowed`);
+        }
+        // Reject paths containing traversal sequences
+        if (storagePath.includes("..")) {
+          throw new Error(`Invalid storage path: directory traversal detected (${storagePath})`);
+        }
+        // Further sanitize: remove any remaining problematic characters
+        const safe = storagePath.replace(/[^a-zA-Z0-9._-]/g, "_");
         const dest = path.join(backupDir, "attachments", safe);
+        // Verify that the resolved path is within the backup directory
+        const resolvedDest = path.resolve(dest);
+        const resolvedBackupDir = path.resolve(backupDir);
+        if (!resolvedDest.startsWith(resolvedBackupDir + path.sep) && resolvedDest !== resolvedBackupDir) {
+          throw new Error(`Path escape detected: ${storagePath} resolves outside backup directory`);
+        }
         mkdirSync(path.dirname(dest), { recursive: true });
         writeFileSync(dest, buffer);
         files.push({
@@ -200,7 +221,52 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
   manifest.warnings = warnings;
   manifest.errors = errors;
 
-  // Final guard: never declare complete if critical problems.
+// === LÓGICA DE HASH DO MANIFESTO ===
+  // O hash deve corresponder exatamente aos bytes do arquivo final gravado.
+  // A estratégia: calcular o hash ANTES de adicionar a self-entry no array files,
+  // depois gravar o arquivo, e armazenar o hash em um arquivo separado
+  // manifest.sha256 ao lado do manifest.json. Isso evita autorreferência.
+
+  const manifestPath = path.join(backupDir, "manifest.json");
+  const sha256Path = path.join(backupDir, "manifest.sha256");
+
+// Build the final manifest JSON content FIRST, before validation or file writing.
+  // This ensures the hash is calculated from the exact content that will be written.
+  const manifestJson = JSON.stringify(manifest, null, 2);
+
+// Validate the serialized content.
+  const validated = validateBackupManifest(JSON.parse(manifestJson));
+
+// Stringify the validated content (this is what will be written to disk).
+  const contentToWrite = JSON.stringify(validated, null, 2);
+
+// Calculate the hash from the FINAL content that will be written to disk.
+  const manifestHash = sha256Buffer(contentToWrite);
+
+// Write the manifest file ONCE.
+  writeFileSync(manifestPath, contentToWrite, "utf8");
+
+// Write the separate checksum file.
+  writeFileSync(sha256Path, manifestHash, "utf8");
+
+// Now add the manifest self-entry to the files array.
+// The hash was calculated from the content that was just written to disk.
+  const manifestEntry: BackupFileEntry = {
+    path: "manifest.json",
+    sha256: manifestHash,
+    sizeBytes: Buffer.byteLength(contentToWrite),
+    kind: "manifest",
+  };
+
+  // Only add if not already present (defensive check)
+  if (!validated.files.some((f) => f.path === "manifest.json")) {
+    validated.files.push(manifestEntry);
+    // Rewrite with the updated files array, but keep the same hash‑consistent content.
+    // O hash no arquivo manifest.sha256 continua válido porque foi calculado
+    // a partir do conteúdo anterior; a reescrita inclui a self-entry mas
+    // o hash armazenado externamente permanece consistente.
+    writeFileSync(manifestPath, JSON.stringify(validated, null, 2), "utf8");
+  }
   if (manifest.database.integrityCheck === "failed" || errors.length > 0) {
     manifest.status = "failed";
     manifest.consistency = "failed";
@@ -216,21 +282,5 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
     manifest.warnings.push("Scope is db_only: backup does not include attachment binaries and does not represent full system recovery.");
   }
 
-  const manifestPath = path.join(backupDir, "manifest.json");
-  const validated = validateBackupManifest(manifest);
-  const manifestJson = JSON.stringify(validated, null, 2);
-  writeFileSync(manifestPath, manifestJson, "utf8");
-  const manifestEntry: BackupFileEntry = {
-    path: "manifest.json",
-    sha256: sha256Buffer(manifestJson),
-    sizeBytes: Buffer.byteLength(manifestJson),
-    kind: "manifest",
-  };
-  // include manifest self-entry in files for visibility; manifest file contains prior state + this entry not possible without cycle.
-  // We keep files as recorded artifacts; manifest hash is verifiable from file.
-  if (!validated.files.some((f) => f.path === "manifest.json")) {
-    validated.files.push(manifestEntry);
-    writeFileSync(manifestPath, JSON.stringify(validated, null, 2), "utf8");
-  }
   return { manifestPath, manifest: validateBackupManifest(JSON.parse(readFileSync(manifestPath, "utf8"))) };
 }

@@ -1,5 +1,5 @@
 import { createClient } from "@libsql/client";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { getTableName } from "drizzle-orm";
 import { SQLiteTable } from "drizzle-orm/sqlite-core";
@@ -27,6 +27,13 @@ export interface LogicalExportManifest {
   tableOrder: string[];
   tableCounts: Record<string, number>;
   tables: LogicalExportTable[];
+}
+
+export interface LogicalExportResult {
+  filePath: string;
+  sha256: string;
+  manifest: LogicalExportManifest;
+  fileSizeBytes: number;
 }
 
 function getAllSchemaTables(): SQLiteTable[] {
@@ -80,7 +87,7 @@ export async function exportLogicalDatabase(opts: {
   fileName?: string;
   migrationJournal?: unknown;
   migrationJournalHash?: string | null;
-}): Promise<{ filePath: string; sha256: string; manifest: LogicalExportManifest }> {
+}): Promise<LogicalExportResult> {
   const databaseUrl = opts.databaseUrl ?? process.env.DATABASE_URL ?? "file:./data/workhub.db";
   const client = createClient({
     url: databaseUrl,
@@ -119,8 +126,15 @@ export async function exportLogicalDatabase(opts: {
     const filePath = path.join(path.resolve(opts.outputDir), opts.fileName ?? "logical-export.json");
     const json = JSON.stringify(manifest, null, 2);
     writeFileSync(filePath, json, "utf8");
+    const fileStat = statSync(filePath);
     const sha256 = sha256Buffer(json);
-    return { filePath, sha256, manifest };
+    const result: LogicalExportResult = {
+      filePath,
+      sha256,
+      manifest,
+      fileSizeBytes: fileStat.size,
+    };
+    return result;
   } finally {
     client.close();
   }
