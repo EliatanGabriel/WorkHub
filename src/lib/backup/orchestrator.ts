@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
 import type { StorageProvider } from "@/lib/storage/types";
 import { sha256Buffer } from "./checksum";
@@ -170,14 +170,23 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
           throw new Error(`Path escape detected: ${storagePath} resolves outside backup directory`);
         }
         mkdirSync(path.dirname(dest), { recursive: true });
-        writeFileSync(dest, buffer);
-        files.push({
-          path: path.relative(backupDir, dest).replace(/\\/g, "/"),
-          sha256: sha256Buffer(buffer),
-          sizeBytes: buffer.byteLength,
-          kind: "attachment",
-        });
-        return path.relative(backupDir, dest).replace(/\\/g, "/");
+        // Gravação atômica: escrever em arquivo temporário primeiro, depois renomear
+        const tempDest = dest + ".tmp";
+        try {
+          writeFileSync(tempDest, buffer);
+          renameSync(tempDest, dest);
+          files.push({
+            path: path.relative(backupDir, dest).replace(/\\/g, "/"),
+            sha256: sha256Buffer(buffer),
+            sizeBytes: buffer.byteLength,
+            kind: "attachment",
+          });
+          return path.relative(backupDir, dest).replace(/\\/g, "/");
+        } catch (err) {
+          // Limpar arquivo temporário em caso de falha
+          try { rmSync(tempDest, { force: true }); } catch {}
+          throw err;
+        }
       },
     });
     manifest.attachments = {
@@ -243,11 +252,25 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
 // Calculate the hash from the FINAL content that will be written to disk.
   const manifestHash = sha256Buffer(contentToWrite);
 
-// Write the manifest file ONCE.
-  writeFileSync(manifestPath, contentToWrite, "utf8");
+// Write the manifest file atomically (temp + rename).
+  const manifestTempPath = manifestPath + ".tmp";
+  try {
+    writeFileSync(manifestTempPath, contentToWrite, "utf8");
+    renameSync(manifestTempPath, manifestPath);
+  } catch (err) {
+    try { rmSync(manifestTempPath, { force: true }); } catch {}
+    throw err;
+  }
 
-// Write the separate checksum file.
-  writeFileSync(sha256Path, manifestHash, "utf8");
+// Write the separate checksum file atomically (temp + rename).
+  const sha256TempPath = sha256Path + ".tmp";
+  try {
+    writeFileSync(sha256TempPath, manifestHash, "utf8");
+    renameSync(sha256TempPath, sha256Path);
+  } catch (err) {
+    try { rmSync(sha256TempPath, { force: true }); } catch {}
+    throw err;
+  }
 
 // Now add the manifest self-entry to the files array.
 // The hash was calculated from the content that was just written to disk.

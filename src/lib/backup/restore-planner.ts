@@ -18,6 +18,8 @@ export interface RestorePlan {
   orphanAttachments: string[];
   pendingOperations: string[];
   schemaCompatibility: { ok: boolean; detail: string };
+  warnings: string[];
+  scope: "db_only" | "db_and_attachments" | "attachments_only";
 }
 
 export async function planRestoreFromManifest(opts: {
@@ -35,12 +37,16 @@ export async function planRestoreFromManifest(opts: {
   const pendingOperations: string[] = [];
 
   if (!existsSync(manifestPath)) {
+    const scope = "db_only";
+    const warnings: string[] = ["Provide a valid manifest.json path."];
     return {
       manifestPath, manifest: null, recoverability: "not_recoverable",
       checks: [{ name: "manifest_exists", ok: false, detail: "Manifest not found" }],
-      actions: ["Provide a valid manifest.json path."],
+      actions: warnings,
       missingFiles: [manifestPath], missingAttachments: [], notBackedUpAttachments: [], orphanAttachments: [], pendingOperations: [],
       schemaCompatibility: { ok: false, detail: "Manifest missing" },
+      warnings,
+      scope,
     };
   }
 
@@ -49,12 +55,16 @@ export async function planRestoreFromManifest(opts: {
     manifest = validateBackupManifest(JSON.parse(readFileSync(manifestPath, "utf8")));
     checks.push({ name: "manifest_valid", ok: true, detail: "Manifest schema valid" });
   } catch (err) {
+    const scope = "db_only";
+    const warnings: string[] = ["Fix or regenerate manifest."];
     return {
       manifestPath, manifest: null, recoverability: "not_recoverable",
       checks: [{ name: "manifest_valid", ok: false, detail: err instanceof Error ? err.message : String(err) }],
-      actions: ["Fix or regenerate manifest."],
+      actions: warnings,
       missingFiles: [], missingAttachments: [], notBackedUpAttachments: [], orphanAttachments: [], pendingOperations: [],
       schemaCompatibility: { ok: false, detail: "Invalid manifest" },
+      warnings,
+      scope,
     };
   }
 
@@ -136,6 +146,21 @@ export async function planRestoreFromManifest(opts: {
     actions.push("Scope is db_only: restore only database; attachment binaries must be recovered separately.");
   }
 
+  const scope = manifest?.scope ?? "db_only";
+  const warnings: string[] = [];
+  if (manifest?.attachments?.missing > 0) {
+    warnings.push(`${manifest.attachments.missing} attachment(s) missing from storage`);
+  }
+  if (manifest?.attachments?.notBackedUp > 0) {
+    warnings.push(`${manifest.attachments.notBackedUp} attachment(s) present but not included in backup`);
+  }
+  if (manifest.status === "partial") {
+    warnings.push("Backup is marked as partial; not all data may be recoverable");
+  }
+  if (manifest.scope === "db_only") {
+    warnings.push("Scope is db_only: backup does not include attachment binaries");
+  }
+
   return {
     manifestPath,
     manifest,
@@ -148,5 +173,7 @@ export async function planRestoreFromManifest(opts: {
     orphanAttachments,
     pendingOperations,
     schemaCompatibility,
+    warnings,
+    scope,
   };
 }

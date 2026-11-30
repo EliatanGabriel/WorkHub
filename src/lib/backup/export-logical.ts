@@ -14,6 +14,12 @@ export interface LogicalExportTable {
   table: string;
   rowCount: number;
   rows: Record<string, unknown>[];
+  note?: string; // Problema ou observação sobre esta tabela durante exportação (opcional)
+}
+
+export interface LogicalExportConsistency {
+  level: "consistent_strict" | "consistent_best_effort" | "incomplete" | "failed";
+  notes: string[]; // Problemas detectados por tabela
 }
 
 export interface LogicalExportManifest {
@@ -27,6 +33,7 @@ export interface LogicalExportManifest {
   tableOrder: string[];
   tableCounts: Record<string, number>;
   tables: LogicalExportTable[];
+  consistency: LogicalExportConsistency;
 }
 
 export interface LogicalExportResult {
@@ -87,6 +94,7 @@ export async function exportLogicalDatabase(opts: {
   fileName?: string;
   migrationJournal?: unknown;
   migrationJournalHash?: string | null;
+  batchSize?: number; // Number of rows per table to process at once (for large tables)
 }): Promise<LogicalExportResult> {
   const databaseUrl = opts.databaseUrl ?? process.env.DATABASE_URL ?? "file:./data/workhub.db";
   const client = createClient({
@@ -97,17 +105,66 @@ export async function exportLogicalDatabase(opts: {
     const tableOrder = getLogicalExportTableOrder();
     const tables: LogicalExportTable[] = [];
     const tableCounts: Record<string, number> = {};
+    const notes: string[] = [];
+
     for (const table of tableOrder) {
-      // table names come from trusted schema list
-      const res = await client.execute(`SELECT * FROM "${table.replace(/"/g, '""')}"`);
-      const rows = res.rows.map((row) => {
-        const obj: Record<string, unknown> = {};
-        for (const col of res.columns) obj[col] = normalizeValue(row[col]);
-        return obj;
-      });
-      tables.push({ table, rowCount: rows.length, rows });
-      tableCounts[table] = rows.length;
+      try {
+        const rows: Record<string, unknown>[] = [];
+        let remainingCount: number | null = null;
+        let offset = 0;
+
+        // Process table in batches if batchSize is specified
+        if (opts.batchSize && opts.batchSize > 0) {
+          // First, get the total count
+          const countRes = await client.execute(
+            `SELECT COUNT(*) FROM "${table.replace(/"/g, '""')}"`
+          );
+          remainingCount = Number(countRes.rows[0][0]);
+          // Process in batches
+          while (remainingCount > 0) {
+            const limit = Math.min(opts.batchSize, remainingCount);
+            const batchRes = await client.execute(
+              `SELECT * FROM "${table.replace(/"/g, '""')}" LIMIT ${limit} OFFSET ${offset}`
+            );
+            for (const row of batchRes.rows) {
+              const obj: Record<string, unknown> = {};
+              for (const col of batchRes.columns) obj[col] = normalizeValue(row[col]);
+              rows.push(obj);
+            }
+            offset += limit;
+            remainingCount -= limit;
+          }
+        } else {
+          // Original behavior: fetch all rows at once
+          const res = await client.execute(`SELECT * FROM "${table.replace(/"/g, '""')}"`);
+          if (res.rows.length === 0) {
+            notes.push(`Table "${table}" is empty`);
+          }
+          for (const row of res.rows) {
+            const obj: Record<string, unknown> = {};
+            for (const col of res.columns) obj[col] = normalizeValue(row[col]);
+            rows.push(obj);
+          }
+          // Store the total count for the batch-less mode
+          // We can't easily get the total without a separate count query,
+          // so we just set tableCounts later
+        }
+
+        tables.push({ table: table, rowCount: rows.length, rows });
+        tableCounts[table] = rows.length;
+      } catch (err) {
+        const errorMsg = err instanceof Error ? err.message : String(err);
+        tables.push({ table, rowCount: 0, rows: [], note: errorMsg });
+        tableCounts[table] = 0;
+        notes.push(`Table "${table}" failed: ${errorMsg}`);
+      }
     }
+
+    const consistencyLevel: LogicalExportConsistency["level"] = notes.length > 0 ? "incomplete" : "consistent_best_effort";
+    const consistency: LogicalExportConsistency = {
+      level: consistencyLevel,
+      notes,
+    };
 
     const manifest: LogicalExportManifest = {
       formatVersion: LOGICAL_EXPORT_VERSION,
@@ -120,6 +177,7 @@ export async function exportLogicalDatabase(opts: {
       tableOrder,
       tableCounts,
       tables,
+      consistency,
     };
 
     mkdirSync(path.resolve(opts.outputDir), { recursive: true });
