@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProfileForm } from "@/components/settings/profile-form";
 import { PreferencesForm } from "@/components/settings/preferences-form";
@@ -8,6 +9,8 @@ import { runAutomationAction, toggleAutomationAction } from "@/modules/automatio
 import { listAutomationRuns, listAutomations } from "@/modules/automations/service";
 import { savePreferencesAction, saveProfileAction, saveSystemAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
+import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
+import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
 
 const exports = [
   ["Visão geral", "/api/reports/export?report=overview"],
@@ -18,11 +21,12 @@ const exports = [
 ] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const [{ error, saved }, values, automationRows, runRows] = await Promise.all([
+  const [{ error, saved }, values, automationRows, runRows, dashboardSettings] = await Promise.all([
     searchParams,
     getSettings(),
     listAutomations(),
     listAutomationRuns({ limit: 20 }),
+    getDashboardSettings(),
   ]);
   const automations = automationRows.map((automation) => ({
     id: automation.id,
@@ -93,6 +97,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-muted-foreground">Planejamento de restauração: <code>npm run db:restore -- backups/&lt;backup&gt; --dry-run</code></p>
           </div>
         </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Widgets do dashboard</CardTitle>
+          <CardDescription>Escolha os painéis exibidos na página inicial.</CardDescription>
+        </CardHeader>
+        <CardContent><form action={saveDashboardWidgetsAction} className="space-y-2">
+          <div className="flex flex-wrap gap-4">{dashboardWidgetKeys.map((key) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name="widgets" value={key} defaultChecked={dashboardSettings.widgets.includes(key)} />{({ metrics: "Indicadores", priorityChart: "Gráfico de prioridades", qaChart: "Resultados QA", activity: "Atividades recentes", events: "Próximos compromissos" } as Record<string, string>)[key]}</label>)}</div>
+          <Button type="submit" size="sm">Salvar widgets</Button>
+        </form></CardContent>
       </Card>
 
       <Card>

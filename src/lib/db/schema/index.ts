@@ -7,3 +7,4 @@ export * from "./qa";
 export * from "./organization";
 export * from "./dependencies";
 export * from "./automations";
+export * from "./workhub2";

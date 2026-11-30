@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 
 export const activityLogs = sqliteTable("activity_logs", {
@@ -12,7 +12,7 @@ export const activityLogs = sqliteTable("activity_logs", {
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),
-});
+}, (t) => [index("activity_logs_created_idx").on(t.createdAt), index("activity_logs_entity_idx").on(t.entityType, t.entityId)]);
 
 export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),

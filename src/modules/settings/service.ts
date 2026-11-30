@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { settings } from "@/lib/db/schema";
 import { preferencesSchema, profileSchema, systemSchema, type SettingsValues } from "@/lib/validations/settings";
@@ -28,7 +29,20 @@ export async function getSettings(): Promise<SettingsValues> {
   };
 }
 
+/** Lê uma seção arbitrária de configuração sem exigir que ela faça parte de SettingsValues. */
+export async function getSettingsSection(key: string): Promise<unknown> {
+  const [row] = await db.select().from(settings).where(eq(settings.key, key)).limit(1);
+  return row?.value ?? null;
+}
+
 export async function setSettingsSection<K extends keyof SettingsValues>(key: K, value: SettingsValues[K]) {
+  const updatedAt = new Date();
+  await db.insert(settings).values({ key, value, updatedAt })
+    .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt } });
+}
+
+/** Grava uma seção arbitrária de configuração (ex.: notifications, dashboard). */
+export async function setRawSettingsSection(key: string, value: unknown) {
   const updatedAt = new Date();
   await db.insert(settings).values({ key, value, updatedAt })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt } });

@@ -3,6 +3,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 
 export const projectStatusValues = ["active", "paused", "completed", "archived"] as const;
+export const releaseStatusValues = ["PLANNED", "IN_PROGRESS", "RELEASED", "CANCELLED"] as const;
 export const milestoneKindValues = ["MILESTONE", "SPRINT"] as const;
 export const milestoneStatusValues = ["PLANEJADA", "ATIVA", "CONCLUIDA", "CANCELADA"] as const;
 export type ProjectStatus = (typeof projectStatusValues)[number];
@@ -29,6 +30,12 @@ export const projectVersions = sqliteTable("project_versions", {
   projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   description: text("description"),
+  number: text("number"),
+  status: text("status", { enum: releaseStatusValues }).notNull().default("PLANNED"),
+  targetDate: integer("target_date", { mode: "timestamp_ms" }),
+  releasedAt: integer("released_at", { mode: "timestamp_ms" }),
+  changelog: text("changelog"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 });
 

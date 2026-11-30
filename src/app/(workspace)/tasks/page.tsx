@@ -14,6 +14,7 @@ import { ensureDefaultCategories, listCategories } from "@/modules/categories/se
 import { deleteTaskAction, setTaskStatusAction } from "@/modules/tasks/actions";
 import { archiveCategoryAction, createCategoryAction, updateCategoryAction } from "@/modules/categories/actions";
 import { formatDate } from "@/lib/dates";
+import { generateOccurrencesAction } from "@/modules/recurrence/actions";
 
 function isOverdue(due: Date | null, status: string) { if (!due) return false; const t = new Date(); t.setHours(0,0,0,0); return due.getTime() < t.getTime() && status !== "CONCLUIDA" && status !== "CANCELADA"; }
 
@@ -34,7 +35,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">Tarefas</h1><p className="text-sm text-muted-foreground">Organização pessoal e profissional com persistência real.</p></div><Button render={<Link href="/tasks/new" />}><Plus className="size-4" />Nova tarefa</Button></div>
 
-      <div className="flex flex-wrap gap-2">{views.map(([v,l]) => <Button key={v} variant={(sp.view ?? "all")===v?"default":"outline"} size="sm" render={<Link href={`/tasks?view=${v}`} />}>{l}</Button>)}</div>
+      <div className="flex flex-wrap items-center gap-2">{views.map(([v,l]) => <Button key={v} variant={(sp.view ?? "all")===v?"default":"outline"} size="sm" render={<Link href={`/tasks?view=${v}`} />}>{l}</Button>)}<form action={generateOccurrencesAction}><Button type="submit" size="sm" variant="secondary">Gerar recorrências</Button></form></div>
 
       <Card><CardContent className="pt-6"><form className="flex flex-wrap gap-3 items-end">
         <Input name="q" placeholder="Buscar título/descrição" defaultValue={sp.q ?? ""} className="w-56" />

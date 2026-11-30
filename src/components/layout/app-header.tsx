@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Plus, Search } from "lucide-react";
+import { Bell, Plus } from "lucide-react";
+import { GlobalSearch } from "@/components/search/global-search";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -13,7 +15,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 const labels: Record<string, string> = {
@@ -24,6 +25,17 @@ const labels: Record<string, string> = {
   tasks: "Tarefas",
   calendar: "Calendário",
   knowledge: "Base de conhecimento",
+  inbox: "Caixa de entrada",
+  time: "Registro de tempo",
+  notifications: "Notificações",
+  releases: "Versões",
+  bugs: "Bugs",
+  workflows: "Workflows",
+  gantt: "Cronograma",
+  goals: "Metas",
+  templates: "Modelos",
+  activity: "Atividades",
+  assistant: "Assistente",
   reports: "Relatórios",
   settings: "Configurações",
 };
@@ -34,7 +46,7 @@ function initialsFor(name?: string) {
   return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : normalized.slice(0, 2)).toUpperCase();
 }
 
-export function AppHeader({ profileName }: { profileName?: string }) {
+export function AppHeader({ profileName, unreadNotifications = 0 }: { profileName?: string; unreadNotifications?: number }) {
   const pathname = usePathname();
   const segments = pathname.split("/").filter(Boolean);
   const current = segments[segments.length - 1] ?? "dashboard";
@@ -56,16 +68,14 @@ export function AppHeader({ profileName }: { profileName?: string }) {
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
-        <div className="relative hidden lg:block">
-          <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-          <Input placeholder="Buscar..." className="w-56 pl-8" disabled />
-        </div>
-        <Button variant="outline" size="sm" disabled>
+        <GlobalSearch />
+        <Button variant="outline" size="sm" render={<Link href="/inbox" />} aria-label="Criar item na caixa de entrada">
           <Plus className="size-4" />
           <span className="hidden sm:inline">Criar</span>
         </Button>
-        <Button variant="ghost" size="icon" disabled aria-label="Notificações">
+        <Button variant="ghost" size="icon" className="relative" render={<Link href="/notifications" />} aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} não lidas` : ""}`} data-testid="notifications-trigger">
           <Bell className="size-4" />
+          {unreadNotifications > 0 && <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}
         </Button>
         <Avatar size="sm">
           <AvatarFallback>{initialsFor(profileName)}</AvatarFallback>

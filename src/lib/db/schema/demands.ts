@@ -1,11 +1,12 @@
 import { relations, sql } from "drizzle-orm";
 import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
-import { milestones, projects } from "./projects";
+import { milestones, projectVersions, projects } from "./projects";
 
 export const demandTypeValues = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
 export const demandPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
 export const demandStatusValues = ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"] as const;
+export const bugSeverityValues = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 
 export type DemandType = (typeof demandTypeValues)[number];
 export type DemandPriority = (typeof demandPriorityValues)[number];
@@ -22,6 +23,11 @@ export const demands = sqliteTable("demands", {
   dueDate: integer("due_date", { mode: "timestamp_ms" }),
   acceptanceCriteria: text("acceptance_criteria"),
   technicalNotes: text("technical_notes"),
+  severity: text("severity", { enum: bugSeverityValues }),
+  versionId: text("version_id").references(() => projectVersions.id, { onDelete: "set null" }),
+  resolvedAt: integer("resolved_at", { mode: "timestamp_ms" }),
+  reopenedCount: integer("reopened_count").notNull().default(0),
+  resolutionNotes: text("resolution_notes"),
   completedAt: integer("completed_at", { mode: "timestamp_ms" }),
   createdById: text("created_by_id").references(() => users.id, { onDelete: "set null" }),
   assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),

@@ -21,16 +21,20 @@ import { uploadAttachmentAction, deleteAttachmentAction } from "@/modules/attach
 import { AttachmentsPanel } from "@/components/shared/attachments-panel";
 import { TaskPlanningPanel } from "@/components/tasks/task-planning-panel";
 import { formatDate } from "@/lib/dates";
+import { RecurrencePanel } from "@/components/tasks/recurrence-panel";
+import { getRecurrenceForTask, listOccurrences } from "@/modules/recurrence/service";
 
 export default async function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await getTaskById(id);
   if (!data) notFound();
   const { task, project, category, assignee, milestone, demand, checklists, subtasks } = data;
-  const [dependencies, taskAttachments, taskOptions] = await Promise.all([
+  const [dependencies, taskAttachments, taskOptions, recurrence, occurrences] = await Promise.all([
     listTaskDependencies({ taskId: task.id }),
     listAttachments("task", task.id),
     listTasks({ sort: "created_desc" }),
+    getRecurrenceForTask(task.id),
+    listOccurrences(task.id),
   ]);
   const overdue = task.dueDate && new Date(task.dueDate).setHours(0,0,0,0) < new Date().setHours(0,0,0,0) && task.status !== "CONCLUIDA" && task.status !== "CANCELADA";
   const add = addTaskChecklistAction.bind(null, task.id);
@@ -67,6 +71,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         deleteDependencyAction={deleteTaskDependencyAction}
         createSubtaskAction={createSubtaskAction.bind(null, task.id)}
       />
+      <RecurrencePanel taskId={task.id} rule={recurrence} occurrences={occurrences} />
       <AttachmentsPanel entityType="task" entityId={task.id} attachments={taskAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
     </div>
   );
