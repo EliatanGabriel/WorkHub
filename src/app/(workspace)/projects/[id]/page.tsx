@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getProjectById, getProjectDemandSummary } from "@/modules/projects/service";
+import { getProjectById } from "@/modules/projects/service";
 import { archiveProjectAction } from "@/modules/projects/actions";
 import { listDemands } from "@/modules/demands/service";
 import { listTasks } from "@/modules/tasks/service";
@@ -19,13 +19,18 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const project = await getProjectById(id);
   if (!project) notFound();
-  const [projectAttachments, relatedDemands, demandSummary, relatedTasks, relatedNotes] = await Promise.all([
+  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
-    getProjectDemandSummary(project.id),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listKnowledgeNotes({ projectId: project.id }),
   ]);
+  const demandSummary = relatedDemands.reduce((acc, { demand }) => {
+    acc.total += 1;
+    if (!["CONCLUIDA", "CANCELADA"].includes(demand.status)) acc.open += 1;
+    if (demand.status in acc) (acc as Record<string, number>)[demand.status] += 1;
+    return acc;
+  }, { BACKLOG: 0, A_FAZER: 0, EM_ANDAMENTO: 0, EM_REVISAO: 0, CONCLUIDA: 0, CANCELADA: 0, total: 0, open: 0 });
   const archive = archiveProjectAction.bind(null, project.id);
 
   return (

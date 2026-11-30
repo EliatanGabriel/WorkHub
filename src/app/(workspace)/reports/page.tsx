@@ -1,9 +1,9 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReportFilters } from "@/components/reports/report-filters";
-import { CountBarChart, DistributionPie } from "@/components/reports/report-charts";
+import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { ReportTable } from "@/components/reports/report-table";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { getDashboardData, getProjectsReport, getDemandsReport } from "@/modules/reports/service";
+import { getDashboardData } from "@/modules/reports/service";
 import { listProjects } from "@/modules/projects/service";
 import { formatDateTime } from "@/lib/dates";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import Link from "next/link";
 export default async function ReportsOverviewPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const filters = parseReportFilters(sp);
-  const [data, projects, pReport, dReport] = await Promise.all([getDashboardData(filters), listProjects(), getProjectsReport(filters), getDemandsReport(filters)]);
+  const [data, projects] = await Promise.all([getDashboardData(filters), listProjects()]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   const exportHref = `/api/reports/export?report=overview${qs ? `&${qs}` : ""}`;
   return (
@@ -25,8 +25,8 @@ export default async function ReportsOverviewPage({ searchParams }: { searchPara
         <Metric title="Tarefas atrasadas" value={data.organization.overdue} note={`${data.organization.pending} pendentes`} />
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
-        <CountBarChart title="Projetos por status" data={pReport.byStatus} />
-        <CountBarChart title="Demandas por status" data={dReport.byStatus} />
+        <CountBarChart title="Projetos por status" data={data.projects.byStatus} />
+        <CountBarChart title="Demandas por status" data={data.demands.byStatus} />
         <DistributionPie title="Demandas por prioridade" data={data.demands.byPriority} />
         <CountBarChart title="Resultados QA" data={data.qa.byResult} />
       </div>

@@ -4,7 +4,7 @@ import { categories, projects, taskChecklists, tasks } from "@/lib/db/schema";
 import { parseDateInput } from "@/lib/dates";
 import { taskFormSchema, type TaskFormValues } from "@/lib/validations/organization";
 
-export type TaskFilters = { status?: string; priority?: string; type?: string; categoryId?: string; projectId?: string; q?: string; view?: "today" | "upcoming" | "overdue" | "completed" | "all"; sort?: "due_asc" | "due_desc" | "priority_desc" | "created_desc" };
+export type TaskFilters = { status?: string; priority?: string; type?: string; categoryId?: string; projectId?: string; q?: string; view?: "today" | "upcoming" | "overdue" | "completed" | "all"; sort?: "due_asc" | "due_desc" | "priority_desc" | "created_desc"; dueFrom?: Date; dueTo?: Date };
 
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0,0,0,0); return x; }
 function endOfDay(d: Date) { const x = new Date(d); x.setHours(23,59,59,999); return x; }
@@ -17,6 +17,8 @@ export async function listTasks(filters?: TaskFilters) {
   if (filters?.categoryId) cond.push(eq(tasks.categoryId, filters.categoryId));
   if (filters?.projectId) cond.push(eq(tasks.projectId, filters.projectId));
   if (filters?.q) cond.push(or(like(tasks.title, `%${filters.q}%`), like(tasks.description, `%${filters.q}%`)));
+  if (filters?.dueFrom) cond.push(sql`${tasks.dueDate} >= ${filters.dueFrom.getTime()}`);
+  if (filters?.dueTo) cond.push(sql`${tasks.dueDate} <= ${filters.dueTo.getTime()}`);
   const now = new Date();
   if (filters?.view === "today") cond.push(and(sql`${tasks.dueDate} >= ${startOfDay(now).getTime()}`, sql`${tasks.dueDate} <= ${endOfDay(now).getTime()}`));
   if (filters?.view === "upcoming") cond.push(and(sql`${tasks.dueDate} >= ${now.getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA")));

@@ -33,16 +33,19 @@ export function parseDateTimeInput(value?: string | null): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+const dateFormatter = new Intl.DateTimeFormat("pt-BR");
+const dateTimeFormatter = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" });
+
 export function formatDate(date?: Date | number | string | null): string {
   if (!date) return "—";
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR").format(d);
+  return dateFormatter.format(d);
 }
 
 export function formatDateTime(date?: Date | number | string | null): string {
   if (!date) return "—";
   const d = new Date(date);
   if (Number.isNaN(d.getTime())) return "—";
-  return new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short" }).format(d);
+  return dateTimeFormatter.format(d);
 }

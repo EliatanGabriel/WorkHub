@@ -15,9 +15,9 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<{
     listProjects(),
     getQaDashboard({ projectId: sp.projectId, from, to }),
     listQaPlans({ projectId: sp.projectId }),
-    listQaExecutions({ projectId: sp.projectId }),
+    listQaExecutions({ projectId: sp.projectId, from, to, limit: 8 }),
   ]);
-  const recent = executions.slice(0, 8);
+  const recent = executions;
   const cards = [["Casos", dash.totalCases], ["Aprovados", dash.APROVADO], ["Reprovados", dash.REPROVADO], ["Bloqueados", dash.BLOQUEADO], ["Não executados", dash.NAO_EXECUTADO], ["Execuções", dash.totalExecutions], ["Aprovação", `${dash.approvalRate}%`], ["Bugs de testes", dash.bugsFromTests]] as const;
 
   return (

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ReportFilters } from "@/components/reports/report-filters";
-import { CountBarChart, DistributionPie } from "@/components/reports/report-charts";
+import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { ReportTable } from "@/components/reports/report-table";
 import { parseReportFilters } from "@/modules/reports/filters";
 import { getDemandsReport } from "@/modules/reports/service";

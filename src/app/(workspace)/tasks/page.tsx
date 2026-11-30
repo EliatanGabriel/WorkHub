@@ -6,7 +6,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listTasks } from "@/modules/tasks/service";
-import { listProjects } from "@/modules/projects/service";
 import { ensureDefaultCategories, listCategories } from "@/modules/categories/service";
 import { deleteTaskAction, setTaskStatusAction } from "@/modules/tasks/actions";
 import { archiveCategoryAction, createCategoryAction, updateCategoryAction } from "@/modules/categories/actions";
@@ -17,7 +16,7 @@ function isOverdue(due: Date | null, status: string) { if (!due) return false; c
 export default async function TasksPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   await ensureDefaultCategories();
   const sp = await searchParams;
-  const [rows, , categories] = await Promise.all([listTasks({ status: sp.status, priority: sp.priority, type: sp.type, categoryId: sp.categoryId, projectId: sp.projectId, q: sp.q, view: sp.view as any, sort: (sp.sort as any) || "due_asc" }), listProjects(), listCategories({ includeArchived: true })]); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [rows, categories] = await Promise.all([listTasks({ status: sp.status, priority: sp.priority, type: sp.type, categoryId: sp.categoryId, projectId: sp.projectId, q: sp.q, view: sp.view as any, sort: (sp.sort as any) || "due_asc" }), listCategories({ includeArchived: true })]); // eslint-disable-line @typescript-eslint/no-explicit-any
   const views = [["all","Todas"],["today","Hoje"],["upcoming","Próximas"],["overdue","Atrasadas"],["completed","Concluídas"]] as const;
   return (
     <div className="space-y-6">

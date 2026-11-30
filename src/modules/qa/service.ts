@@ -120,17 +120,20 @@ export async function getQaExecutionById(id: string) {
   return row ?? null;
 }
 
-export async function listQaExecutions(filters?: { caseId?: string; planId?: string; projectId?: string }) {
+export async function listQaExecutions(filters?: { caseId?: string; planId?: string; projectId?: string; from?: Date; to?: Date; limit?: number }) {
   const cond = [];
   if (filters?.caseId) cond.push(eq(qaExecutions.caseId, filters.caseId));
   if (filters?.planId) cond.push(eq(qaExecutions.planId, filters.planId));
   if (filters?.projectId) cond.push(eq(qaCases.projectId, filters.projectId));
-  return db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, project: projects, demand: demands }).from(qaExecutions)
+  if (filters?.from) cond.push(gte(qaExecutions.executedAt, filters.from));
+  if (filters?.to) cond.push(lte(qaExecutions.executedAt, filters.to));
+  const query = db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, project: projects, demand: demands }).from(qaExecutions)
     .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
     .leftJoin(qaPlans, eq(qaExecutions.planId, qaPlans.id))
     .leftJoin(projects, eq(qaCases.projectId, projects.id))
     .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
     .where(cond.length ? and(...cond) : undefined).orderBy(desc(qaExecutions.executedAt), desc(qaExecutions.createdAt));
+  return filters?.limit ? query.limit(filters.limit) : query;
 }
 
 export async function createBugFromExecution(executionId: string, input: { title: string; description?: string; priority: "BAIXA" | "MEDIA" | "ALTA" | "CRITICA" }) {

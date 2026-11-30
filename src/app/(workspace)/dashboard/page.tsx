@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { FolderKanban, ListTodo, Bug, FlaskConical, CheckCircle2, Clock, AlertTriangle, CalendarDays, BarChart3 } from "lucide-react";
 import { getDashboardData } from "@/modules/reports/service";
 import { formatDateTime } from "@/lib/dates";
-import { CountBarChart, DistributionPie } from "@/components/reports/report-charts";
+import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 
 export default async function DashboardPage() {
   const data = await getDashboardData();

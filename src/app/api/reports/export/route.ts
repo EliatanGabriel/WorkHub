@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { getDemandsReport, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
+import { getDemandsReport, getOverviewSummary, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
 import { csvResponse, toCsv } from "@/lib/csv";
 import { formatDate, formatDateTime, toDateInputValue } from "@/lib/dates";
 
@@ -34,13 +34,13 @@ export async function GET(req: NextRequest) {
       { key:"title", header:"Título" }, { key:"project", header:"Projeto" }, { key:"category", header:"Categoria" }, { key:"priority", header:"Prioridade" }, { key:"status", header:"Status" }, { key:"dueDate", header:"Vencimento" },
     ]), `relatorio-produtividade-${stamp}.csv`);
   }
-  const [p,d,q,t] = await Promise.all([getProjectsReport(filters), getDemandsReport(filters), getQaReport(filters), getProductivityReport(filters)]);
+  const summary = await getOverviewSummary(filters);
   return csvResponse(toCsv([
-    { section:"Projetos", metric:"Total", value:p.table.length },
-    { section:"Demandas", metric:"Total", value:d.table.length },
-    { section:"QA", metric:"Execuções", value:q.totalExecutions },
-    { section:"QA", metric:"Taxa de aprovação (%)", value:q.approvalRate },
-    { section:"Produtividade", metric:"Concluídas", value:t.table.filter(x=>x.status==="CONCLUIDA").length },
-    { section:"Produtividade", metric:"Atrasadas", value:t.overdue },
+    { section:"Projetos", metric:"Total", value:summary.projects },
+    { section:"Demandas", metric:"Total", value:summary.demands },
+    { section:"QA", metric:"Execuções", value:summary.executions },
+    { section:"QA", metric:"Taxa de aprovação (%)", value:summary.approvalRate },
+    { section:"Produtividade", metric:"Concluídas", value:summary.completedTasks },
+    { section:"Produtividade", metric:"Atrasadas", value:summary.overdueTasks },
   ], [{key:"section",header:"Seção"},{key:"metric",header:"Métrica"},{key:"value",header:"Valor"}]), `relatorio-visao-geral-${stamp}.csv`);
 }

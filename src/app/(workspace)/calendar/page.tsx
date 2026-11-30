@@ -6,13 +6,12 @@ import { Badge } from "@/components/ui/badge";
 import { listCalendarEvents } from "@/modules/calendar/service";
 import { listTasks } from "@/modules/tasks/service";
 import { ensureDefaultCategories } from "@/modules/categories/service";
-import { formatDateTime, formatDate } from "@/lib/dates";
+import { formatDateTime, formatDate, toDateKey } from "@/lib/dates";
 
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 function endOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59); }
 function startOfWeek(d: Date) { const x = new Date(d); const day = x.getDay(); x.setDate(x.getDate() - day); x.setHours(0,0,0,0); return x; }
 function endOfWeek(d: Date) { const x = startOfWeek(d); x.setDate(x.getDate()+6); x.setHours(23,59,59,999); return x; }
-function sameDay(a: Date, b: Date) { return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
 
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ view?: string; date?: string; event?: string }> }) {
   await ensureDefaultCategories();
@@ -27,10 +26,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   else { prev.setDate(prev.getDate()-1); next.setDate(next.getDate()+1); }
   const iso = (d: Date) => d.toISOString().slice(0,10);
 
-  const [events, tasks] = await Promise.all([listCalendarEvents({ from, to }), listTasks({ sort: "due_asc" })]);
+  const [events, tasks] = await Promise.all([listCalendarEvents({ from, to }), listTasks({ sort: "due_asc", dueFrom: from, dueTo: to })]);
   const taskItems = tasks.filter(({ task }) => task.dueDate && task.dueDate >= from && task.dueDate <= to).map(({ task, project }) => ({ id: task.id, kind: "task" as const, title: task.title, date: task.dueDate!, href: `/tasks/${task.id}`, meta: project?.name ?? task.status }));
   const eventItems = events.map(({ event, project }) => ({ id: event.id, kind: "event" as const, title: event.title, date: event.startAt, href: `/calendar?view=${view}&date=${iso(base)}&event=${event.id}`, meta: project?.name ?? event.type }));
   const items = [...taskItems, ...eventItems].sort((a,b)=>a.date.getTime()-b.date.getTime());
+  const itemsByDay = new Map<string, typeof items>();
+  for (const item of items) {
+    const key = toDateKey(item.date);
+    const dayItems = itemsByDay.get(key) ?? [];
+    dayItems.push(item);
+    itemsByDay.set(key, dayItems);
+  }
   const selected = sp.event ? events.find((e) => e.event.id === sp.event) : null;
 
   const days: Date[] = [];
@@ -54,7 +60,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
       <div className={`grid gap-4 ${view==="day"?"lg:grid-cols-[1fr_320px]":"lg:grid-cols-[1fr_320px]"}`}>
         <Card><CardHeader><CardTitle className="text-base">{view==="month"?base.toLocaleDateString("pt-BR",{month:"long",year:"numeric"}):view==="week"?`Semana de ${formatDate(from)}`:formatDate(base)}</CardTitle></CardHeader><CardContent>
           <div className={`grid gap-2 ${view==="month"?"grid-cols-7":"grid-cols-1 md:grid-cols-2 xl:grid-cols-3"}`}>
-            {days.map((d) => { const dayItems = items.filter((i)=>sameDay(i.date,d)); return (
+            {days.map((d) => { const dayItems = itemsByDay.get(toDateKey(d)) ?? []; return (
               <div key={d.toISOString()} className="border rounded-md p-2 min-h-28"><div className="text-xs font-medium mb-2">{d.toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:view==="month"?"2-digit":undefined})}</div><div className="space-y-1">
                 {dayItems.map((i)=><Link key={`${i.kind}-${i.id}`} href={i.href} className="block text-xs rounded px-2 py-1 bg-muted hover:bg-muted/80 truncate"><span className="mr-1">{i.kind==="task"?"🗒":"📅"}</span>{i.title}</Link>)}
                 {dayItems.length===0 && <div className="text-xs text-muted-foreground">—</div>}
