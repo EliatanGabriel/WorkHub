@@ -241,10 +241,23 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
 
 // Build the final manifest JSON content FIRST, before validation or file writing.
   // This ensures the hash is calculated from the exact content that will be written.
+  // Adiciona a self-entry do manifesto ao array files ANTES de calcular o hash,
+  // para que o hash corresponda exatamente ao conteúdo gravado em disco.
   const manifestJson = JSON.stringify(manifest, null, 2);
 
 // Validate the serialized content.
   const validated = validateBackupManifest(JSON.parse(manifestJson));
+
+// Adiciona a self-entry do manifesto ao array de files antes do hash final.
+  const manifestEntryPlaceholder: BackupFileEntry = {
+    path: "manifest.json",
+    sha256: "",
+    sizeBytes: 0,
+    kind: "manifest",
+  };
+  if (!validated.files.some((f) => f.path === "manifest.json")) {
+    validated.files.push(manifestEntryPlaceholder);
+  }
 
 // Stringify the validated content (this is what will be written to disk).
   const contentToWrite = JSON.stringify(validated, null, 2);
@@ -252,10 +265,26 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
 // Calculate the hash from the FINAL content that will be written to disk.
   const manifestHash = sha256Buffer(contentToWrite);
 
+// Atualiza a self-entry com o hash e tamanho reais
+  const manifestEntry: BackupFileEntry = {
+    path: "manifest.json",
+    sha256: manifestHash,
+    sizeBytes: Buffer.byteLength(contentToWrite),
+    kind: "manifest",
+  };
+  const manifestIdx = validated.files.findIndex((f) => f.path === "manifest.json");
+  if (manifestIdx >= 0) {
+    validated.files[manifestIdx] = manifestEntry;
+  }
+
+// Conteúdo final com a self-entry completa
+  const finalContent = JSON.stringify(validated, null, 2);
+  const finalHash = sha256Buffer(finalContent);
+
 // Write the manifest file atomically (temp + rename).
   const manifestTempPath = manifestPath + ".tmp";
   try {
-    writeFileSync(manifestTempPath, contentToWrite, "utf8");
+    writeFileSync(manifestTempPath, finalContent, "utf8");
     renameSync(manifestTempPath, manifestPath);
   } catch (err) {
     try { rmSync(manifestTempPath, { force: true }); } catch {}
@@ -265,31 +294,13 @@ export async function orchestrateBackup(opts: OrchestrateBackupOptions): Promise
 // Write the separate checksum file atomically (temp + rename).
   const sha256TempPath = sha256Path + ".tmp";
   try {
-    writeFileSync(sha256TempPath, manifestHash, "utf8");
+    writeFileSync(sha256TempPath, finalHash, "utf8");
     renameSync(sha256TempPath, sha256Path);
   } catch (err) {
     try { rmSync(sha256TempPath, { force: true }); } catch {}
     throw err;
   }
 
-// Now add the manifest self-entry to the files array.
-// The hash was calculated from the content that was just written to disk.
-  const manifestEntry: BackupFileEntry = {
-    path: "manifest.json",
-    sha256: manifestHash,
-    sizeBytes: Buffer.byteLength(contentToWrite),
-    kind: "manifest",
-  };
-
-  // Only add if not already present (defensive check)
-  if (!validated.files.some((f) => f.path === "manifest.json")) {
-    validated.files.push(manifestEntry);
-    // Rewrite with the updated files array, but keep the same hash‑consistent content.
-    // O hash no arquivo manifest.sha256 continua válido porque foi calculado
-    // a partir do conteúdo anterior; a reescrita inclui a self-entry mas
-    // o hash armazenado externamente permanece consistente.
-    writeFileSync(manifestPath, JSON.stringify(validated, null, 2), "utf8");
-  }
   if (manifest.database.integrityCheck === "failed" || errors.length > 0) {
     manifest.status = "failed";
     manifest.consistency = "failed";
