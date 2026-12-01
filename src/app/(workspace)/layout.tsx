@@ -7,7 +7,15 @@ import { countUnread } from "@/modules/notifications/service";
 export const dynamic = "force-dynamic";
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const [settings, unreadNotifications] = await Promise.all([getSettings(), countUnread()]);
+  let settings = { profile: { name: "WorkHub" } };
+  let unreadNotifications = 0;
+  try {
+    const [s, n] = await Promise.all([getSettings(), countUnread()]);
+    settings = s;
+    unreadNotifications = n;
+  } catch {
+    // Database may not be ready; use defaults
+  }
   return (
     <SidebarProvider>
       <AppSidebar />
