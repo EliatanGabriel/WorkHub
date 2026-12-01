@@ -6,7 +6,10 @@
   "routes": [
     { "src": "/(.*)", "dest": "src/app/$1/route.ts" }
   ],
-  "cron": {
-    "backup": "0 6 * * *"
-  }
+  "crons": [
+    {
+      "path": "/api/cron/backup",
+      "schedule": "0 6 * * *"
+    }
+  ]
 }
