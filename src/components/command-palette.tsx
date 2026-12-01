@@ -31,7 +31,12 @@ const navItems = [
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [mounted, setMounted] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const filtered = query
     ? navItems.filter((item) => item.label.toLowerCase().includes(query.toLowerCase()))
@@ -58,7 +63,7 @@ export function CommandPalette() {
     }
   }, [open]);
 
-  if (!open) return null;
+  if (!mounted || !open) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-[20vh]">

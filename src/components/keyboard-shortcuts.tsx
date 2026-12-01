@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const shortcuts: Record<string, string> = {
@@ -15,8 +15,15 @@ const shortcuts: Record<string, string> = {
 
 export function KeyboardShortcuts() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+
     function handleKeyDown(e: KeyboardEvent) {
       // Ignore if typing in input/textarea
       const target = e.target as HTMLElement;
@@ -34,7 +41,7 @@ export function KeyboardShortcuts() {
 
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [router]);
+  }, [router, mounted]);
 
   return null;
 }
