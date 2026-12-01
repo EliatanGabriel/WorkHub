@@ -85,17 +85,21 @@ export const goalFormSchema = z.object({
   type: z.enum(["PAGES", "BOOLEAN"]).default("PAGES"),
   scope: z.enum(["PERSONAL", "PROJECT"]).default("PERSONAL"),
   projectId: optionalId,
+  unit: z.string().trim().max(20).default(""),
   targetValue: z.coerce.number().int().min(1).max(1000000).default(100),
   currentValue: z.coerce.number().int().min(0).max(1000000).default(0),
   startDate: optionalDate,
   dueDate: optionalDate,
 });
 
+export type GoalFormValues = z.infer<typeof goalFormSchema>;
 export const goalProgressSchema = z.object({
   goalId: z.string().uuid(),
   value: z.coerce.number().int().min(0).max(1000000),
   note: z.string().trim().max(1000).optional().or(z.literal("")),
 });
+
+export type GoalProgressInput = z.infer<typeof goalProgressSchema>;
 
 export const templateFormSchema = z.object({
   kind: z.enum(["PROJECT", "DEMAND", "TEST_PLAN", "TEST_CASE", "CHECKLIST"]),
@@ -111,7 +115,6 @@ export type NotificationPreferences = z.infer<typeof notificationPreferencesSche
 export type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
 export type BugUpdateValues = z.infer<typeof bugUpdateSchema>;
 export type WorkflowStageFormValues = z.infer<typeof workflowStageFormSchema>;
-export type GoalFormValues = z.infer<typeof goalFormSchema>;
 export const dashboardWidgetKeys = ["metrics", "priorityChart", "qaChart", "activity", "events"] as const;
 export const dashboardSettingsSchema = z.object({
   widgets: z.array(z.enum(dashboardWidgetKeys)).min(1).max(dashboardWidgetKeys.length).default([...dashboardWidgetKeys]),

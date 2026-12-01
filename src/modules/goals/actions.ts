@@ -14,7 +14,7 @@ function parse(fd: FormData) {
     title: field(fd, "title"), description: field(fd, "description"),
     type: field(fd, "type") || "PAGES",
     scope: field(fd, "scope") || "PERSONAL", projectId: field(fd, "projectId"),
-    targetValue: field(fd, "targetValue") || "100",
+    unit: field(fd, "unit") || "%", targetValue: field(fd, "targetValue") || "100",
     currentValue: field(fd, "currentValue") || "0", startDate: field(fd, "startDate"), dueDate: field(fd, "dueDate"),
   });
 }
