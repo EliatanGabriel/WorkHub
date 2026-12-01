@@ -102,8 +102,9 @@ async function releaseDistributedLock(lockId: string): Promise<void> {
 // ---------------------------------------------------------------------------
 
 export async function POST(request: Request) {
-  // Declarar outputRootDir no escopo da função para estar visível em todos os blocos
+  // Declarar outputRootDir e lockResult no escopo da função para estar visível em todos os blocos
   let outputRootDir: string = "";
+  let lockResult: { acquired: boolean; lockId: string | null } = { acquired: false, lockId: null };
 
   try {
     // 1. Validar autenticação do cron
@@ -132,7 +133,7 @@ export async function POST(request: Request) {
     }
 
     // 3. Adquirir lock distribuído
-    const lockResult = await acquireDistributedLock();
+    lockResult = await acquireDistributedLock();
     if (!lockResult.acquired) {
       return NextResponse.json(
         { error: "Outra execução de backup está em andamento", lockId: lockResult.lockId },
@@ -317,7 +318,10 @@ export async function POST(request: Request) {
         { status: 500 }
       );
     } finally {
-      // Liberar lock - we let the next execution handle lock expiration
+      // Liberar lock distribuído após conclusão
+      if (lockResult.lockId) {
+        await releaseDistributedLock(lockResult.lockId);
+      }
     }
   } catch (error) {
     return NextResponse.json(

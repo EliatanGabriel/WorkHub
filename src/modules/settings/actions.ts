@@ -56,3 +56,20 @@ export async function saveRetentionPolicyAction(formData: FormData) {
   await logActivity({ action: "settings.retentionPolicy.updated", entityType: "settings", entityId: "retentionPolicy" });
   saved();
 }
+
+export async function runBackupAction() {
+  await assertAccess();
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/cron/backup`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+    if (res.ok) {
+      await logActivity({ action: "backup.manual.triggered", entityType: "system", entityId: "manual" });
+    }
+  } catch {
+    // Silently fail - the cron endpoint handles errors internally
+  }
+  revalidatePath("/settings");
+  redirect("/settings?saved=" + encodeURIComponent("Backup solicitado"));
+}

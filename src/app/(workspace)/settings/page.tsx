@@ -7,7 +7,7 @@ import { SystemForm } from "@/components/settings/system-form";
 import { AutomationsPanel } from "@/components/settings/automations-panel";
 import { runAutomationAction, toggleAutomationAction } from "@/modules/automations/actions";
 import { listAutomationRuns, listAutomations } from "@/modules/automations/service";
-import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction } from "@/modules/settings/actions";
+import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction, runBackupAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
@@ -105,6 +105,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <p className="text-sm text-muted-foreground">O snapshot do banco e dos anexos permanece via CLI para não expor dados sensíveis na interface.</p>
             <pre className="overflow-x-auto rounded-md border bg-muted p-3 text-xs"><code>npm run db:backup -- backups --origin=local</code></pre>
             <p className="text-sm text-muted-foreground">Planejamento de restauração: <code>npm run db:restore -- backups/&lt;backup&gt; --dry-run</code></p>
+          </div>
+          <div className="space-y-2 border-t pt-4">
+            <h2 className="text-sm font-semibold">Backup via Cron (API)</h2>
+            <p className="text-sm text-muted-foreground">Execute um backup sob demanda usando o endpoint de cron. O resultado aparece no histórico abaixo.</p>
+            <form action={runBackupAction} className="flex gap-2">
+              <Button type="submit" size="sm" variant="outline">Executar backup agora</Button>
+            </form>
           </div>
         </CardContent>
       </Card>
