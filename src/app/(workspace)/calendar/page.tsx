@@ -9,6 +9,7 @@ import { ensureDefaultCategories } from "@/modules/categories/service";
 import { getSettings } from "@/modules/settings/service";
 import { formatDateTime, formatDate, toDateKey } from "@/lib/dates";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
+import { CalendarGrid } from "@/components/calendar/calendar-grid";
 
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 function endOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59); }
@@ -126,62 +127,21 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {view === "month" && (
-              <div className="grid grid-cols-7 gap-1 mb-2">
-                {weekdays.map((wd) => (
-                  <div key={wd} className="text-center text-xs font-medium text-muted-foreground py-2">
-                    {wd}
-                  </div>
-                ))}
-              </div>
-            )}
-            <div className={`grid gap-1.5 ${view === "month" ? "grid-cols-7" : "grid-cols-1 md:grid-cols-2 xl:grid-cols-3"}`}>
-              {days.map((d) => {
-                const dayItems = itemsByDay.get(toDateKey(d)) ?? [];
-                const isToday = toDateKey(d) === todayKey;
-                const isCurrentMonth = d.getMonth() === base.getMonth();
-                return (
-                  <div
-                    key={d.toISOString()}
-                    className={`relative rounded-xl border p-2 min-h-[100px] transition-all duration-200 hover:shadow-sm ${
-                      isToday
-                        ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                        : isCurrentMonth || view !== "month"
-                        ? "border-border/50 bg-card hover:border-primary/30"
-                        : "border-border/30 bg-muted/30 opacity-50"
-                    }`}
-                  >
-                    <div className={`text-xs font-semibold mb-1.5 flex items-center justify-between ${
-                      isToday ? "text-primary" : "text-muted-foreground"
-                    }`}>
-                      <span>{d.getDate()}</span>
-                      {isToday && (
-                        <span className="size-1.5 rounded-full bg-primary" />
-                      )}
-                    </div>
-                    <div className="space-y-1">
-                      {dayItems.map((i) => (
-                        <Link
-                          key={`${i.kind}-${i.id}`}
-                          href={i.href}
-                          className={`block text-xs rounded-lg px-2 py-1 truncate transition-colors hover:shadow-sm ${
-                            i.kind === "task"
-                              ? "bg-blue-50 text-blue-700 hover:bg-blue-100 dark:bg-blue-950/40 dark:text-blue-300 dark:hover:bg-blue-950/60"
-                              : "bg-primary/10 text-primary hover:bg-primary/20"
-                          }`}
-                        >
-                          <span className="mr-1">{i.kind === "task" ? "🗒" : "📅"}</span>
-                          {i.title}
-                        </Link>
-                      ))}
-                      {dayItems.length === 0 && (
-                        <div className="text-xs text-muted-foreground/40 text-center py-2">—</div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <CalendarGrid
+              days={days.map((d) => ({
+                date: toDateKey(d),
+                isToday: toDateKey(d) === todayKey,
+                isCurrentMonth: d.getMonth() === base.getMonth(),
+                items: (itemsByDay.get(toDateKey(d)) ?? []).map((i) => ({
+                  kind: i.kind,
+                  id: i.id,
+                  title: i.title,
+                  href: i.href,
+                })),
+              }))}
+              view={view}
+              weekStartsOn={weekStartsOn}
+            />
           </CardContent>
         </Card>
 
