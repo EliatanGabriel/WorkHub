@@ -13,6 +13,7 @@ export const timeEntrySourceValues = ["TIMER", "MANUAL"] as const;
 export const workflowEntityValues = ["DEMAND", "TASK"] as const;
 export const goalScopeValues = ["PERSONAL", "PROJECT"] as const;
 export const goalStatusValues = ["ACTIVE", "COMPLETED", "ARCHIVED"] as const;
+export const goalTypeValues = ["NUMERIC", "PAGES", "BOOLEAN", "PERCENTAGE"] as const;
 export const templateKindValues = ["PROJECT", "DEMAND", "TEST_PLAN", "TEST_CASE", "CHECKLIST"] as const;
 
 export const inboxItems = sqliteTable("inbox_items", {
@@ -144,11 +145,13 @@ export const goals = sqliteTable("goals", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
+  type: text("type", { enum: goalTypeValues }).notNull().default("NUMERIC"),
   scope: text("scope", { enum: goalScopeValues }).notNull().default("PERSONAL"),
   projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
   unit: text("unit").notNull().default("%"),
   targetValue: integer("target_value").notNull().default(100),
   currentValue: integer("current_value").notNull().default(0),
+  startDate: integer("start_date", { mode: "timestamp_ms" }),
   dueDate: integer("due_date", { mode: "timestamp_ms" }),
   status: text("status", { enum: goalStatusValues }).notNull().default("ACTIVE"),
   completedAt: integer("completed_at", { mode: "timestamp_ms" }),

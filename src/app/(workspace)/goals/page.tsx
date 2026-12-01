@@ -98,9 +98,15 @@ export default async function GoalsPage() {
         <CardContent>
           <form action={createGoalAction} className="grid gap-3 md:grid-cols-4">
             <Input name="title" placeholder="Título da meta" required className="md:col-span-2" />
+            <select name="type" aria-label="Tipo de meta" className="h-9 rounded-md border bg-background px-3 text-sm">
+              <option value="NUMERIC">Numérica (ex: 10 livros)</option>
+              <option value="PAGES">Páginas (ex: 500 páginas)</option>
+              <option value="BOOLEAN">Sim/Não (ex: terminar projeto)</option>
+              <option value="PERCENTAGE">Percentual (ex: 100%)</option>
+            </select>
             <Input name="targetValue" type="number" min={1} defaultValue={100} placeholder="Meta" aria-label="Valor alvo" />
-            <Input name="unit" defaultValue="%" placeholder="Unidade" aria-label="Unidade" />
-            <div className="md:col-span-4 flex gap-2">
+            <div className="md:col-span-4 flex gap-2 flex-wrap">
+              <Input name="unit" defaultValue="%" placeholder="Unidade" aria-label="Unidade" className="w-24" />
               <select name="scope" aria-label="Escopo" className="h-9 rounded-md border bg-background px-3 text-sm">
                 <option value="PERSONAL">Pessoal</option>
                 <option value="PROJECT">Projeto</option>
@@ -109,6 +115,7 @@ export default async function GoalsPage() {
                 <option value="">Sem projeto</option>
                 {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
+              <Input name="startDate" type="date" aria-label="Início" className="flex-1" />
               <Input name="dueDate" type="date" aria-label="Prazo" className="flex-1" />
               <Button type="submit" className="shrink-0">Criar meta</Button>
             </div>
@@ -128,12 +135,13 @@ export default async function GoalsPage() {
               <CardHeader className="pb-3">
                 <CardTitle className="flex items-center gap-2 text-base">
                   <span className="flex-1 truncate">{goal.title}</span>
+                  <Badge variant="outline" className="text-[10px]">{goal.type === "PAGES" ? "Páginas" : goal.type === "BOOLEAN" ? "Sim/Não" : goal.type === "PERCENTAGE" ? "Percentual" : "Numérica"}</Badge>
                   <Badge variant={isCompleted ? "default" : goal.status === "ARCHIVED" ? "outline" : "secondary"} className="text-xs">
                     {isCompleted ? "Concluída" : goal.status === "ARCHIVED" ? "Arquivada" : "Em andamento"}
                   </Badge>
                 </CardTitle>
                 <p className="text-xs text-muted-foreground">
-                  {project?.name ?? "Pessoal"} · Prazo: {formatDate(goal.dueDate)}
+                  {project?.name ?? "Pessoal"} · {goal.startDate ? `Início: ${formatDate(goal.startDate)} · ` : ""}Prazo: {formatDate(goal.dueDate)}
                 </p>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -180,9 +188,16 @@ export default async function GoalsPage() {
                   </summary>
                   <form action={update} className="mt-2 grid grid-cols-2 gap-2">
                     <Input name="title" defaultValue={goal.title} aria-label="Título" className="col-span-2" />
+                    <select name="type" aria-label="Tipo" defaultValue={goal.type} className="h-9 rounded-md border bg-background px-3 text-sm">
+                      <option value="NUMERIC">Numérica</option>
+                      <option value="PAGES">Páginas</option>
+                      <option value="BOOLEAN">Sim/Não</option>
+                      <option value="PERCENTAGE">Percentual</option>
+                    </select>
                     <Input name="targetValue" type="number" defaultValue={goal.targetValue} aria-label="Meta" />
                     <Input name="unit" defaultValue={goal.unit} aria-label="Unidade" />
-                    <Input name="dueDate" type="date" defaultValue={goal.dueDate ? new Date(goal.dueDate).toISOString().slice(0, 10) : ""} aria-label="Prazo" className="col-span-2" />
+                    <Input name="startDate" type="date" defaultValue={goal.startDate ? new Date(goal.startDate).toISOString().slice(0, 10) : ""} aria-label="Início" />
+                    <Input name="dueDate" type="date" defaultValue={goal.dueDate ? new Date(goal.dueDate).toISOString().slice(0, 10) : ""} aria-label="Prazo" />
                     <Button type="submit" size="sm" variant="secondary">Salvar</Button>
                     <Button type="submit" formAction={deleteGoalAction.bind(null, goal.id)} size="sm" variant="destructive">Excluir</Button>
                   </form>

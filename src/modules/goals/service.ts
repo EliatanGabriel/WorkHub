@@ -20,9 +20,9 @@ export async function createGoal(input: GoalFormValues) {
   const data = goalFormSchema.parse(input);
   const id = crypto.randomUUID();
   await db.insert(goals).values({
-    id, title: data.title, description: data.description || null, scope: data.scope,
-    projectId: data.projectId || null, unit: data.unit, targetValue: data.targetValue,
-    currentValue: data.currentValue, dueDate: parseDateInput(data.dueDate),
+    id, title: data.title, description: data.description || null, type: data.type,
+    scope: data.scope, projectId: data.projectId || null, unit: data.unit, targetValue: data.targetValue,
+    currentValue: data.currentValue, startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate),
     status: "ACTIVE", createdAt: new Date(), updatedAt: new Date(),
   });
   return id;
@@ -31,9 +31,9 @@ export async function createGoal(input: GoalFormValues) {
 export async function updateGoal(id: string, input: GoalFormValues) {
   const data = goalFormSchema.parse(input);
   await db.update(goals).set({
-    title: data.title, description: data.description || null, scope: data.scope,
+    title: data.title, description: data.description || null, type: data.type, scope: data.scope,
     projectId: data.projectId || null, unit: data.unit, targetValue: data.targetValue,
-    dueDate: parseDateInput(data.dueDate), updatedAt: new Date(),
+    startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate), updatedAt: new Date(),
   }).where(eq(goals.id, id));
 }
 
