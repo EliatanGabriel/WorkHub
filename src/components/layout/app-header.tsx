@@ -69,6 +69,9 @@ export function AppHeader({ profileName, unreadNotifications = 0 }: { profileNam
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">
         <GlobalSearch />
+        <kbd className="hidden md:inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/50 px-2 py-1 text-[10px] font-medium text-muted-foreground">
+          <span className="text-xs">⌘</span>K
+        </kbd>
         <Button variant="outline" size="sm" render={<Link href="/inbox" />} aria-label="Criar item na caixa de entrada">
           <Plus className="size-4" />
           <span className="hidden sm:inline">Criar</span>
