@@ -121,7 +121,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   name="retentionDays"
                   min="1"
                   max="365"
-                  value={values.retentionPolicy?.retentionDays ?? 30}
+                  defaultValue={values.retentionPolicy?.retentionDays ?? 30}
                   className="mt-1 block w-full rounded-md border input-bordered"
                 />
               </div>
@@ -131,7 +131,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   type="number"
                   name="minBackups"
                   min="1"
-                  value={values.retentionPolicy?.minBackups ?? 1}
+                  defaultValue={values.retentionPolicy?.minBackups ?? 1}
                   className="mt-1 block w-full rounded-md border input-bordered"
                 />
               </div>
