@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { CalendarDayModal } from "./calendar-day-modal";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +23,7 @@ const WEEKDAYS_MON = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 
 export function CalendarGrid({ days, view, weekStartsOn }: CalendarGridProps) {
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const router = useRouter();
   const weekdays = weekStartsOn === "monday" ? WEEKDAYS_MON : WEEKDAYS;
 
   return (
@@ -82,7 +84,11 @@ export function CalendarGrid({ days, view, weekStartsOn }: CalendarGridProps) {
       </div>
 
       {selectedDay && (
-        <CalendarDayModal date={selectedDay} onClose={() => setSelectedDay(null)} />
+        <CalendarDayModal
+          date={selectedDay}
+          onClose={() => setSelectedDay(null)}
+          onCreated={() => router.refresh()}
+        />
       )}
     </>
   );

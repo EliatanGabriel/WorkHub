@@ -1,19 +1,24 @@
 "use client";
 
-import { useState } from "react";
-import { X, Plus, CalendarDays, CheckSquare, Clock } from "lucide-react";
+import { useState, useTransition } from "react";
+import { X, Plus, CalendarDays, CheckSquare, Clock, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { createCalendarEventInlineAction } from "@/modules/calendar/actions";
+import { createTaskInlineAction } from "@/modules/tasks/actions";
 
 interface CalendarDayModalProps {
   date: string;
   onClose: () => void;
+  onCreated: () => void;
 }
 
-export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
+export function CalendarDayModal({ date, onClose, onCreated }: CalendarDayModalProps) {
   const [mode, setMode] = useState<"choose" | "event" | "task">("choose");
+  const [pending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const formattedDate = new Date(date + "T00:00:00").toLocaleDateString("pt-BR", {
     weekday: "long",
@@ -21,6 +26,42 @@ export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
     month: "long",
     year: "numeric",
   });
+
+  function handleEventSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const fd = new FormData(e.currentTarget);
+    fd.set("startAt", fd.get("startAt")?.toString() || `${date}T09:00`);
+    fd.set("endAt", fd.get("endAt")?.toString() || `${date}T10:00`);
+    startTransition(async () => {
+      try {
+        await createCalendarEventInlineAction(fd);
+        onCreated();
+        onClose();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao criar evento");
+      }
+    });
+  }
+
+  function handleTaskSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    const fd = new FormData(e.currentTarget);
+    fd.set("dueDate", date);
+    fd.set("status", "A_FAZER");
+    fd.set("type", "TAREFA");
+    fd.set("priority", fd.get("priority")?.toString() || "MEDIA");
+    startTransition(async () => {
+      try {
+        await createTaskInlineAction(fd);
+        onCreated();
+        onClose();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao criar tarefa");
+      }
+    });
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
@@ -42,6 +83,12 @@ export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
 
         {/* Content */}
         <div className="p-5">
+          {error && (
+            <div className="mb-3 rounded-lg bg-destructive/10 border border-destructive/20 px-3 py-2 text-sm text-destructive">
+              {error}
+            </div>
+          )}
+
           {mode === "choose" && (
             <div className="grid gap-3">
               <button
@@ -72,8 +119,7 @@ export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
           )}
 
           {mode === "event" && (
-            <form action="/calendar/new" method="get" className="space-y-3">
-              <input type="hidden" name="date" value={date} />
+            <form onSubmit={handleEventSubmit} className="space-y-3">
               <div>
                 <label className="text-sm font-medium">Título</label>
                 <Input name="title" placeholder="Nome do evento" required className="mt-1" />
@@ -101,19 +147,19 @@ export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
                 <Textarea name="description" placeholder="Detalhes (opcional)" className="mt-1" rows={2} />
               </div>
               <div className="flex gap-2 pt-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setMode("choose")}>
+                <Button type="button" variant="outline" size="sm" onClick={() => setMode("choose")} disabled={pending}>
                   Voltar
                 </Button>
-                <Button type="submit" size="sm" className="flex-1">
-                  <Plus className="size-4" /> Criar evento
+                <Button type="submit" size="sm" className="flex-1" disabled={pending}>
+                  {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                  {pending ? "Criando..." : "Criar evento"}
                 </Button>
               </div>
             </form>
           )}
 
           {mode === "task" && (
-            <form action="/tasks/new" method="get" className="space-y-3">
-              <input type="hidden" name="dueDate" value={date} />
+            <form onSubmit={handleTaskSubmit} className="space-y-3">
               <div>
                 <label className="text-sm font-medium">Título</label>
                 <Input name="title" placeholder="Nome da tarefa" required className="mt-1" />
@@ -132,11 +178,12 @@ export function CalendarDayModal({ date, onClose }: CalendarDayModalProps) {
                 <Textarea name="description" placeholder="Detalhes (opcional)" className="mt-1" rows={2} />
               </div>
               <div className="flex gap-2 pt-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setMode("choose")}>
+                <Button type="button" variant="outline" size="sm" onClick={() => setMode("choose")} disabled={pending}>
                   Voltar
                 </Button>
-                <Button type="submit" size="sm" className="flex-1">
-                  <Plus className="size-4" /> Criar tarefa
+                <Button type="submit" size="sm" className="flex-1" disabled={pending}>
+                  {pending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
+                  {pending ? "Criando..." : "Criar tarefa"}
                 </Button>
               </div>
             </form>

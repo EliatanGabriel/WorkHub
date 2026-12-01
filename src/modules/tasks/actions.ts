@@ -30,6 +30,15 @@ function revalidateAll(id?: string) { revalidatePath("/tasks"); revalidatePath("
 
 export async function createTaskAction(fd: FormData) {
   await assertAccess(); const data=parse(fd); const id = await createTask(data); await logActivity({ action:"created", entityType:"task", entityId:id, metadata:{ title:data.title } }); revalidateAll(id); redirect(`/tasks/${id}`); }
+
+export async function createTaskInlineAction(fd: FormData) {
+  await assertAccess();
+  const data = parse(fd);
+  const id = await createTask(data);
+  await logActivity({ action: "created", entityType: "task", entityId: id, metadata: { title: data.title } });
+  revalidateAll(id);
+  return id;
+}
 export async function updateTaskAction(id: string, fd: FormData) {
   await assertAccess(); const data=parse(fd); await updateTask(id, data); await logActivity({ action:"updated", entityType:"task", entityId:id, metadata:{ title:data.title } }); revalidateAll(id); redirect(`/tasks/${id}`); }
 export async function setTaskStatusAction(id: string, status: "A_FAZER"|"EM_ANDAMENTO"|"CONCLUIDA"|"CANCELADA") {

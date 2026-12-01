@@ -11,6 +11,13 @@ function rev() { revalidatePath("/calendar"); revalidatePath("/dashboard"); }
 
 export async function createCalendarEventAction(fd: FormData) {
   await assertAccess(); const id = await createCalendarEvent(parse(fd)); rev(); redirect(`/calendar?event=${id}`); }
+
+export async function createCalendarEventInlineAction(fd: FormData) {
+  await assertAccess();
+  const id = await createCalendarEvent(parse(fd));
+  rev();
+  return id;
+}
 export async function updateCalendarEventAction(id: string, fd: FormData) {
   await assertAccess(); await updateCalendarEvent(id, parse(fd)); rev(); redirect(`/calendar?event=${id}`); }
 export async function deleteCalendarEventAction(id: string) {
