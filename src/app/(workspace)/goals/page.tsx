@@ -104,7 +104,6 @@ export default async function GoalsPage() {
             </select>
             <input type="hidden" name="targetValue" value="100" />
             <div className="md:col-span-4 flex gap-2 flex-wrap">
-              <Input name="unit" defaultValue="%" placeholder="Unidade" aria-label="Unidade" className="w-24" />
               <select name="scope" aria-label="Escopo" className="h-9 rounded-md border bg-background px-3 text-sm">
                 <option value="PERSONAL">Pessoal</option>
                 <option value="PROJECT">Projeto</option>
@@ -148,7 +147,7 @@ export default async function GoalsPage() {
                 {/* Progress bar */}
                 <div>
                   <div className="mb-1.5 flex justify-between text-xs">
-                    <span className="text-muted-foreground">{goal.currentValue} / {goal.targetValue} {goal.unit}</span>
+                    <span className="text-muted-foreground">{goal.currentValue} / {goal.targetValue}</span>
                     <span className="font-semibold">{progress}%</span>
                   </div>
                   <div className="h-2.5 overflow-hidden rounded-full bg-muted">
@@ -191,7 +190,6 @@ export default async function GoalsPage() {
                       <option value="BOOLEAN">Sim/Não</option>
                     </select>
                     <Input name="targetValue" type="number" defaultValue={goal.targetValue} aria-label="Meta" />
-                    <Input name="unit" defaultValue={goal.unit} aria-label="Unidade" />
                     <Input name="startDate" type="date" defaultValue={goal.startDate ? new Date(goal.startDate).toISOString().slice(0, 10) : ""} aria-label="Início" />
                     <Input name="dueDate" type="date" defaultValue={goal.dueDate ? new Date(goal.dueDate).toISOString().slice(0, 10) : ""} aria-label="Prazo" />
                     <Button type="submit" size="sm" variant="secondary">Salvar</Button>

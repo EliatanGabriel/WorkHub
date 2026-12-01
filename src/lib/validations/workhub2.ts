@@ -85,7 +85,6 @@ export const goalFormSchema = z.object({
   type: z.enum(["PAGES", "BOOLEAN"]).default("PAGES"),
   scope: z.enum(["PERSONAL", "PROJECT"]).default("PERSONAL"),
   projectId: optionalId,
-  unit: z.string().trim().min(1).max(20).default("%"),
   targetValue: z.coerce.number().int().min(1).max(1000000).default(100),
   currentValue: z.coerce.number().int().min(0).max(1000000).default(0),
   startDate: optionalDate,
