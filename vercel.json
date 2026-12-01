@@ -1,11 +1,4 @@
 {
-  "version": 2,
-  "builds": [
-    { "src": "src/app/api/[[...route]]/route.ts" }
-  ],
-  "routes": [
-    { "src": "/(.*)", "dest": "src/app/$1/route.ts" }
-  ],
   "crons": [
     {
       "path": "/api/cron/backup",
