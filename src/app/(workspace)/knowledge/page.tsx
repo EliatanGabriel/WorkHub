@@ -10,6 +10,7 @@ import { ensureDefaultCategories, listCategories } from "@/modules/categories/se
 import { listProjects } from "@/modules/projects/service";
 import { archiveKnowledgeNoteAction, toggleKnowledgeFavoriteAction } from "@/modules/knowledge/actions";
 import { formatDate } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 export default async function KnowledgePage({ searchParams }: { searchParams: Promise<Record<string,string|undefined>> }) {
   await ensureDefaultCategories();
@@ -17,6 +18,15 @@ export default async function KnowledgePage({ searchParams }: { searchParams: Pr
   const [rows, categories, projects] = await Promise.all([listKnowledgeNotes({ q: sp.q, categoryId: sp.categoryId, projectId: sp.projectId, favorites: sp.favorites === "1", archived: sp.archived === "1" }), listCategories({ includeArchived: true }), listProjects()]);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="knowledge"
+        title="Como usar Base de Conhecimento"
+        steps={[
+          { title: "Criar nota", description: "Clique em 'Nova nota', escreva em Markdown e vincule a um projeto." },
+          { title: "Buscar", description: "Use a busca e filtros de categoria para encontrar notas." },
+          { title: "Favoritar", description: "Marque notas importantes como favoritas para acesso rápido." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">Base de conhecimento</h1><p className="text-sm text-muted-foreground">Notas e documentação em Markdown.</p></div><Button render={<Link href="/knowledge/new" />}><Plus className="size-4" />Nova nota</Button></div>
       <Card><CardContent className="pt-6"><form className="flex flex-wrap gap-3 items-end">
         <Input name="q" placeholder="Buscar título/conteúdo" defaultValue={sp.q ?? ""} className="w-64" />

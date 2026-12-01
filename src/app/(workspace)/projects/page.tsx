@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { listProjects } from "@/modules/projects/service";
 import { formatDate } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 const statusLabel: Record<string, string> = { active: "Ativo", paused: "Pausado", completed: "Concluído", archived: "Arquivado" };
 
@@ -14,6 +15,15 @@ export default async function ProjectsPage() {
 
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="projects"
+        title="Como usar Projetos"
+        steps={[
+          { title: "Criar projeto", description: "Clique em 'Novo projeto', preencha nome, identificador e categoria." },
+          { title: "Gerenciar", description: "Visualize, edite ou arquive projetos. Acompanhe status e progresso." },
+          { title: "Demandas", description: "Cada projeto pode ter demandas (tarefas, bugs, melhorias) vinculadas." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Projetos</h1>

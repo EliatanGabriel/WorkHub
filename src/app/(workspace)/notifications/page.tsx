@@ -6,11 +6,21 @@ import { Input } from "@/components/ui/input";
 import { listNotifications, getNotificationPreferences, countUnread } from "@/modules/notifications/service";
 import { markNotificationReadAction, markAllNotificationsReadAction, deleteNotificationAction, generateNotificationsAction, saveNotificationPreferencesAction } from "@/modules/notifications/actions";
 import { formatDate } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 export default async function NotificationsPage() {
   const [items, prefs, unread] = await Promise.all([listNotifications(), getNotificationPreferences(), countUnread()]);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="notifications"
+        title="Como usar Notificações"
+        steps={[
+          { title: "Visualizar", description: "Veja alertas de prazos e pendências com deduplicação automática." },
+          { title: "Marcar como lida", description: "Clique em uma notificação para marcá-la como lida." },
+          { title: "Configurar", description: "Ajuste preferências de notificação em Configurações." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Notificações</h1><p className="text-sm text-muted-foreground">Alertas de prazos e pendências, com deduplicação automática.</p></div>
 
       <div className="grid gap-4 lg:grid-cols-3">

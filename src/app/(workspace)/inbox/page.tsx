@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +20,15 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const activeStatus = sp.status ?? "NEW";
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="inbox"
+        title="Como usar Caixa de Entrada"
+        steps={[
+          { title: "Capturar", description: "Digite uma ideia e pressione Enter para capturar rapidamente." },
+          { title: "Converter", description: "Transforme itens capturados em tarefas, demandas ou notas." },
+          { title: "Organizar", description: "Processe a caixa de entrada regularmente para manter a organização." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Caixa de entrada</h1><p className="text-sm text-muted-foreground">Capture ideias rapidamente e converta em tarefas, demandas ou notas.</p></div>
 
       <Card><CardHeader><CardTitle>Captura rápida</CardTitle></CardHeader><CardContent>

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { listProjects } from "@/modules/projects/service";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { listReleases } from "@/modules/releases/service";
 import { addReleaseChecklistAction, createReleaseAction, deleteReleaseAction, deleteReleaseChecklistAction, toggleReleaseChecklistAction } from "@/modules/releases/actions";
 import { formatDate } from "@/lib/dates";
@@ -14,6 +15,15 @@ export default async function ReleasesPage() {
   const [releases, projects] = await Promise.all([listReleases(), listProjects()]);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="releases"
+        title="Como usar Versões"
+        steps={[
+          { title: "Criar versão", description: "Defina nome, projeto, data de lançamento e changelog." },
+          { title: "Checklist", description: "Adicione itens de checklist para validar a release." },
+          { title: "Acompanhar", description: "Monitore o status de cada versão (planejada, em andamento, concluída)." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Versões e releases</h1><p className="text-sm text-muted-foreground">Planeje entregas, acompanhe checklists e registre changelogs.</p></div>
 
       <Card><CardHeader><CardTitle>Nova versão</CardTitle></CardHeader><CardContent><form action={createReleaseAction} className="grid gap-2 md:grid-cols-5">

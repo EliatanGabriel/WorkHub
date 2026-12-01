@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -20,6 +21,15 @@ export default async function TimePage() {
   const taskOptions = tasks.map(({ task }) => task);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="time"
+        title="Como usar Registro de Tempo"
+        steps={[
+          { title: "Cronômetro", description: "Inicie o cronômetro vinculado a uma tarefa ou demanda." },
+          { title: "Manual", description: "Registre apontamentos manuais com data, duração e descrição." },
+          { title: "Relatórios", description: "Visualize o tempo gasto por projeto, demanda e tarefa em Relatórios." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Registro de tempo</h1><p className="text-sm text-muted-foreground">Cronômetro e apontamentos manuais vinculados a tarefas, projetos e demandas.</p></div>
 
       <div className="grid gap-4 md:grid-cols-3">

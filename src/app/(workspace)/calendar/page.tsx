@@ -8,6 +8,7 @@ import { listTasks } from "@/modules/tasks/service";
 import { ensureDefaultCategories } from "@/modules/categories/service";
 import { getSettings } from "@/modules/settings/service";
 import { formatDateTime, formatDate, toDateKey } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 function startOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth(), 1); }
 function endOfMonth(d: Date) { return new Date(d.getFullYear(), d.getMonth() + 1, 0, 23, 59, 59); }
@@ -52,6 +53,15 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="calendar"
+        title="Como usar Calendário"
+        steps={[
+          { title: "Visualizar", description: "Alterne entre visão mensal, semanal e diária." },
+          { title: "Criar evento", description: "Clique em 'Novo evento' para adicionar compromissos." },
+          { title: "Tarefas", description: "Tarefas com prazo aparecem automaticamente no calendário." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">Calendário</h1><p className="text-sm text-muted-foreground">Tarefas com prazo e eventos em um só lugar.</p></div><Button render={<Link href="/calendar/new" />}><Plus className="size-4" />Novo evento</Button></div>
       <div className="flex flex-wrap gap-2 items-center">
         <Button variant={view==="month"?"default":"outline"} size="sm" render={<Link href={`/calendar?view=month&date=${iso(base)}`} />}>Mensal</Button>

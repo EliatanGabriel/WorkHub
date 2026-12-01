@@ -13,6 +13,7 @@ import { getSettings } from "@/modules/settings/service";
 import { ensureDefaultCategories, listCategories } from "@/modules/categories/service";
 import { deleteTaskAction, setTaskStatusAction } from "@/modules/tasks/actions";
 import { archiveCategoryAction, createCategoryAction, updateCategoryAction } from "@/modules/categories/actions";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { formatDate } from "@/lib/dates";
 import { generateOccurrencesAction } from "@/modules/recurrence/actions";
 
@@ -33,6 +34,15 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
   const views = [["all","Todas"],["today","Hoje"],["upcoming","Próximas"],["overdue","Atrasadas"],["completed","Concluídas"]] as const;
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="tasks"
+        title="Como usar Tarefas"
+        steps={[
+          { title: "Criar tarefa", description: "Clique em 'Nova tarefa', defina título, prioridade, categoria e prazo." },
+          { title: "Organizar", description: "Use categorias, prioridades e status para organizar suas tarefas." },
+          { title: "Recorrências", description: "Clique em 'Gerar recorrências' para criar tarefas recorrentes automaticamente." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4"><div><h1 className="text-2xl font-semibold tracking-tight">Tarefas</h1><p className="text-sm text-muted-foreground">Organização pessoal e profissional com persistência real.</p></div><Button render={<Link href="/tasks/new" />}><Plus className="size-4" />Nova tarefa</Button></div>
 
       <div className="flex flex-wrap items-center gap-2">{views.map(([v,l]) => <Button key={v} variant={(sp.view ?? "all")===v?"default":"outline"} size="sm" render={<Link href={`/tasks?view=${v}`} />}>{l}</Button>)}<form action={generateOccurrencesAction}><Button type="submit" size="sm" variant="secondary">Gerar recorrências</Button></form></div>

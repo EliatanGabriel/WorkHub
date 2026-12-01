@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { listProjects } from "@/modules/projects/service";
 import { getQaDashboard, listQaCases, listQaExecutions, listQaPlans, listQaSuites } from "@/modules/qa/service";
 import { formatDateTime } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 type Search = {
   projectId?: string; planId?: string; suiteId?: string;
@@ -37,6 +38,15 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<S
 
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="qa"
+        title="Como usar QA"
+        steps={[
+          { title: "Criar plano", description: "Crie um plano de teste com suítes e casos de teste." },
+          { title: "Executar", description: "Execute os casos e registre resultados (aprovado/reprovado)." },
+          { title: "Bugs", description: "Falhas geram bugs automaticamente vinculados à execução." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4">
         <div><h1 className="text-2xl font-semibold tracking-tight">Central de QA</h1><p className="text-sm text-muted-foreground">Planos, casos, execuções realizadas e indicadores reais.</p></div>
         <div className="flex gap-2"><Button variant="outline" render={<Link href="/qa/plans" />}>Planos</Button><Button variant="outline" render={<Link href="/qa/cases" />}>Casos</Button><Button render={<Link href="/qa/plans/new" />}><Plus className="size-4" />Novo plano</Button></div>

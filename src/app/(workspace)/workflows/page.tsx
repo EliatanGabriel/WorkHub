@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { Input } from "@/components/ui/input";
 import { listProjects } from "@/modules/projects/service";
 import { listAllWorkflowStages, getWorkflowUsage } from "@/modules/workflows/service";
@@ -14,6 +15,15 @@ export default async function WorkflowsPage() {
   await Promise.all(projectIds.map(async (id) => { usageByProject.set(id, await getWorkflowUsage(id)); }));
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="workflows"
+        title="Como usar Workflows"
+        steps={[
+          { title: "Criar etapa", description: "Defina etapas personalizadas por projeto para demandas e tarefas." },
+          { title: "Ordenar", description: "Arraste etapas para reordenar o fluxo de trabalho." },
+          { title: "Vincular", description: "Associe etapas a projetos específicos ou use etapas globais." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Workflows</h1><p className="text-sm text-muted-foreground">Defina etapas personalizadas por projeto para demandas e tarefas.</p></div>
 
       <Card><CardHeader><CardTitle>Nova etapa</CardTitle></CardHeader><CardContent><form action={createWorkflowStageAction} className="grid gap-2 md:grid-cols-5">

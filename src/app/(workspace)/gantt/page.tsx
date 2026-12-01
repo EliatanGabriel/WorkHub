@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listProjects, listMilestoneDetails } from "@/modules/projects/service";
 import { listTasks } from "@/modules/tasks/service";
@@ -46,6 +47,15 @@ export default async function GanttPage({ searchParams }: { searchParams: Promis
   const depCount = dependencies.reduce((acc, list) => acc + list.length, 0);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="gantt"
+        title="Como usar Cronograma"
+        steps={[
+          { title: "Visualizar", description: "Veja milestones, demandas e tarefas em linha do tempo." },
+          { title: "Filtrar", description: "Filtre por projeto para focar em um escopo específico." },
+          { title: "Dependências", description: "Demandas com dependências são exibidas com suas relações." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Cronograma (Gantt)</h1><p className="text-sm text-muted-foreground">Linha do tempo de milestones, demandas e tarefas com dependências.</p></div>
       <Card><CardHeader><CardTitle>Filtro</CardTitle></CardHeader><CardContent><form className="flex flex-wrap gap-2"><select name="projectId" aria-label="Projeto" defaultValue={projectId ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Todos os projetos</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><Button type="submit" size="sm" variant="secondary">Filtrar</Button></form></CardContent></Card>
 
