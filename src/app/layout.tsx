@@ -16,12 +16,22 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "WorkHub",
-  description: "Personal Work Management System",
+  description: "Sistema de gestão pessoal e profissional",
   manifest: "/manifest.json",
+  applicationName: "WorkHub",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
     title: "WorkHub",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  other: {
+    "mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-capable": "yes",
+    "apple-mobile-web-app-status-bar-style": "black-translucent",
+    "apple-mobile-web-app-title": "WorkHub",
   },
 };
 
