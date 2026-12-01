@@ -10,6 +10,7 @@ import { listAutomationRuns, listAutomations } from "@/modules/automations/servi
 import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction, runBackupAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
+import { ThemeCustomizer } from "@/components/theme-customizer";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
 import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
 
@@ -174,6 +175,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className="flex flex-wrap gap-4">{dashboardWidgetKeys.map((key) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name="widgets" value={key} defaultChecked={dashboardSettings.widgets.includes(key)} />{({ metrics: "Indicadores", priorityChart: "Gráfico de prioridades", qaChart: "Resultados QA", activity: "Atividades recentes", events: "Próximos compromissos" } as Record<string, string>)[key]}</label>)}</div>
           <Button type="submit" size="sm">Salvar widgets</Button>
         </form></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Tema personalizado</CardTitle>
+          <CardDescription>Escolha uma paleta de cores para personalizar a aparência do WorkHub.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <ThemeCustomizer />
+        </CardContent>
       </Card>
 
       <Card>
