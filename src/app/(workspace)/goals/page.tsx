@@ -189,6 +189,7 @@ export default async function GoalsPage() {
                 </details>
               </CardContent>
             </Card>
+          );
         })}
       </div>
       {goals.length === 0 && (
