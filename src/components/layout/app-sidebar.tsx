@@ -87,19 +87,20 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="border-b border-sidebar-border">
+      <SidebarHeader className="border-b border-sidebar-border/50 px-3 py-4">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
+              className="rounded-xl hover:bg-sidebar-accent/80 transition-all duration-200"
               render={
                 <Link href="/dashboard">
-                  <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+                  <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm">
                     <Command className="size-4" />
                   </div>
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-semibold">WorkHub</span>
-                    <span className="truncate text-xs text-muted-foreground">Personal Work Management</span>
+                    <span className="truncate font-bold text-base">WorkHub</span>
+                    <span className="truncate text-xs text-muted-foreground/70">Personal Work Management</span>
                   </div>
                 </Link>
               }

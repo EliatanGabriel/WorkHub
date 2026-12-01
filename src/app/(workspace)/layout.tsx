@@ -13,7 +13,9 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       <AppSidebar />
       <SidebarInset>
         <AppHeader profileName={settings.profile.name} unreadNotifications={unreadNotifications} />
-        <div className="flex-1 overflow-auto p-4 md:p-6">{children}</div>
+        <div className="flex-1 overflow-auto bg-background">
+          <div className="mx-auto max-w-[1600px] p-4 md:p-6 lg:p-8">{children}</div>
+        </div>
       </SidebarInset>
     </SidebarProvider>
   );

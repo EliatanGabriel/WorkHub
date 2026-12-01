@@ -53,7 +53,7 @@ export function AppHeader({ profileName, unreadNotifications = 0 }: { profileNam
   const currentLabel = labels[current] ?? current;
 
   return (
-    <header className="flex h-14 shrink-0 items-center gap-2 border-b px-4">
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/40 bg-background/80 backdrop-blur-md px-4 sticky top-0 z-10">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 h-4" />
       <Breadcrumb className="hidden sm:block">
