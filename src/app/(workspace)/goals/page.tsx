@@ -6,13 +6,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { listProjects } from "@/modules/projects/service";
-import { useState, useEffect, useCallback } from "react";
 import { listGoals, createGoal, deleteGoal, updateGoal, updateGoalProgress, getGoalHistory } from "@/modules/goals/service";
 import { createGoalAction, deleteGoalAction, updateGoalAction, updateGoalProgressAction } from "@/modules/goals/actions";
 import { formatDate } from "@/lib/dates";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { Target, TrendingUp, CheckCircle2, Clock, Plus, X } from "lucide-react";
-import type { Goal } from "@/lib/db/schema";
+import { useState, useCallback } from "react";
 
 function renderProgressBar(currentValue: number, targetValue: number, unit: string, isCompleted: boolean) {
   const progress = targetValue > 0 ? Math.min(100, Math.round((currentValue / targetValue) * 100)) : 0;
@@ -51,60 +50,9 @@ function renderBooleanStatus(type: string, isCompleted: boolean) {
   );
 }
 
-export default function GoalsPage() {
-  const [state, setState] = useState<{
-    goals: Array<{ goal: Goal; project: NonNullable<NonNullable<Goal["projectId"]> extends never ? never : Goal["projectId"]> | null }>;
-    projects: Array<{ id: string; name: string; description: string | null; identifier: string; category: string | null; status: "active" | "paused" | "completed" | "archived"; technologies: string[]; repositoryUrl: string | null; ... }>;
-    histories: Array<{ id: string; goalId: string; fromValue: number; toValue: number; note: string | null; createdAt: Date }[]>;
-    loading: boolean;
-  }>({
-    goals: [],
-    projects: [],
-    histories: [],
-    loading: true,
-  });
-
-  // Fetch data on mount
-  useEffect(() => {
-    async function loadData() {
-      try {
-        const [goalsData, projectsData] = await Promise.all([listGoals(), listProjects()]);
-        // goalsData is array of { goal: Goal, project: Project | null }
-        setState(prev => ({
-          ...prev,
-          goals: goalsData.map(({ goal, project }) => ({
-            goal,
-            project: project || null,
-          })),
-          projects: projectsData,
-          loading: false,
-        }));
-        // Then fetch histories
-        const historiesPromise = goalsData.map(({ goal }) => getGoalHistory(goal.id));
-        const historiesData = await Promise.all(historiesPromise);
-        setState(prev => ({
-          ...prev,
-          histories: historiesData,
-        }));
-      } catch (error) {
-        console.error("Failed to load goals:", error);
-        setState(prev => ({ ...prev, loading: false }));
-      }
-    }
-
-    loadData();
-  }, []);
-
-  const { goals, projects, histories, loading } = state;
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Target className="size-6 text-muted-foreground" />
-        <p className="text-sm text-muted-foreground">Carregando metas...</p>
-      </div>
-    );
-  }
+export default async function GoalsPage() {
+  const [goals, projects] = await Promise.all([listGoals(), listProjects()]);
+  const histories = await Promise.all(goals.map(({ goal }) => getGoalHistory(goal.id)));
 
   // Resumo
   const total = goals.length;
@@ -182,20 +130,6 @@ export default function GoalsPage() {
     fd.append("dueDate", formDueDate);
     await createGoalAction(fd);
     handleClose();
-    // Refresh data
-    const [goalsData] = await listGoals();
-    setState(prev => ({
-      ...prev,
-      goals: goalsData.map(({ goal, project }) => ({
-        goal,
-        project: project || null,
-      })),
-    }));
-    const historiesPromise = goalsData.map(({ goal }) => getGoalHistory(goal.id));
-    setState(prev => ({
-      ...prev,
-      histories: await Promise.all(historiesPromise),
-    }));
   };
 
   const handleEdit = async () => {
@@ -212,20 +146,6 @@ export default function GoalsPage() {
       fd.append("dueDate", editDueDate);
       await updateGoalAction(editGoalId, fd);
       handleClose();
-      // Refresh data
-      const [goalsData] = await listGoals();
-      setState(prev => ({
-        ...prev,
-        goals: goalsData.map(({ goal, project }) => ({
-          goal,
-          project: project || null,
-        })),
-      }));
-      const historiesPromise = goalsData.map(({ goal }) => getGoalHistory(goal.id));
-      setState(prev => ({
-        ...prev,
-        histories: await Promise.all(historiesPromise),
-      }));
     }
   };
 
@@ -349,7 +269,7 @@ export default function GoalsPage() {
                     <Input
                       type="number"
                       value={String(formTargetValue)}
-                      onChange={(e) => setFormTargetValue(Math.max(1, Number(e.targetValue)))}
+                      onChange={(e) => setFormTargetValue(Math.max(1, Number(e.target?.value ?? formTargetValue)))}
                       min="1"
                       className="mt-1 flex-1"
                     />
@@ -365,7 +285,7 @@ export default function GoalsPage() {
                       type="number"
                       value={String(formCurrentValue)}
                       onChange={(e) => {
-                        const val = Math.max(0, Math.min(formTargetValue || 100, Number(e.targetValue)));
+                        const val = Math.max(0, Math.min(formTargetValue || 100, Number(e.target?.value ?? formCurrentValue)));
                         setFormCurrentValue(val);
                       }}
                       min="0"
