@@ -6,12 +6,22 @@ import { listProjects } from "@/modules/projects/service";
 import { listGoals, getGoalHistory } from "@/modules/goals/service";
 import { createGoalAction, deleteGoalAction, updateGoalAction, updateGoalProgressAction } from "@/modules/goals/actions";
 import { formatDate } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 export default async function GoalsPage() {
   const [goals, projects] = await Promise.all([listGoals(), listProjects()]);
   const histories = await Promise.all(goals.map(({ goal }) => getGoalHistory(goal.id)));
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="goals"
+        title="Como usar Metas"
+        steps={[
+          { title: "Criar meta", description: "Defina título, escopo (pessoal ou projeto), valor alvo, unidade e prazo." },
+          { title: "Acompanhar progresso", description: "Atualize o progresso da meta conforme avança. O histórico registra cada atualização." },
+          { title: "Gerenciar", description: "Exclua metas concluídas ou que não são mais relevantes." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Metas</h1><p className="text-sm text-muted-foreground">Acompanhe objetivos pessoais e de projeto com progresso e histórico.</p></div>
 
       <Card><CardHeader><CardTitle>Nova meta</CardTitle></CardHeader><CardContent><form action={createGoalAction} className="grid gap-2 md:grid-cols-6">

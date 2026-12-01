@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { listTemplates } from "@/modules/templates/service";
 import { createTemplateAction, deleteTemplateAction, instantiateTemplateAction } from "@/modules/templates/actions";
 import { listProjects } from "@/modules/projects/service";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 const KIND_LABELS: Record<string, string> = { PROJECT: "Projeto", DEMAND: "Demanda", TEST_PLAN: "Plano de teste", TEST_CASE: "Caso de teste", CHECKLIST: "Checklist" };
 
@@ -13,6 +14,15 @@ export default async function TemplatesPage() {
   const [templates, projects] = await Promise.all([listTemplates(), listProjects()]);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="templates"
+        title="Como usar Modelos"
+        steps={[
+          { title: "Criar modelo", description: "Selecione o tipo, dê um nome e preencha o payload JSON com a estrutura desejada." },
+          { title: "Instanciar", description: "Use um modelo existente para criar projetos, demandas ou checklists automaticamente." },
+          { title: "Gerenciar", description: "Exclua modelos que não são mais necessários para manter a organização." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Modelos</h1><p className="text-sm text-muted-foreground">Reutilize estruturas de projetos, demandas, testes e checklists.</p></div>
 
       <Card><CardHeader><CardTitle>Novo modelo</CardTitle></CardHeader><CardContent><form action={createTemplateAction} className="grid gap-2 md:grid-cols-4">

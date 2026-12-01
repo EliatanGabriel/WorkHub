@@ -9,6 +9,7 @@ import { updateBugAction } from "@/modules/bugs/actions";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
 import { formatDate } from "@/lib/dates";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 const SEVERITY_LABELS: Record<string, string> = { LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta", CRITICAL: "Crítica" };
 const STATUS_LABELS: Record<string, string> = { BACKLOG: "Backlog", A_FAZER: "A fazer", EM_ANDAMENTO: "Em andamento", EM_REVISAO: "Em revisão", CONCLUIDA: "Concluída", CANCELADA: "Cancelada" };
@@ -23,6 +24,15 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
   const critical = summary.filter((s) => s.severity === "CRITICAL" && s.status !== "CONCLUIDA").reduce((acc, s) => acc + s.count, 0);
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="bugs"
+        title="Como usar Bugs"
+        steps={[
+          { title: "Registrar bug", description: "Bugs são criados a partir de falhas em execuções de QA. Acesse QA > Executar para registrar." },
+          { title: "Filtrar", description: "Use os filtros de severidade e status para encontrar bugs específicos." },
+          { title: "Acompanhar", description: "Atualize o status do bug conforme ele avança no ciclo de correção." },
+        ]}
+      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Bugs</h1><p className="text-sm text-muted-foreground">Gestão avançada de defeitos com severidade, versionamento e histórico de reabertura.</p></div>
       <div className="grid gap-4 md:grid-cols-2"><Card><CardContent className="pt-6"><p className="text-3xl font-semibold">{open}</p><p className="text-sm text-muted-foreground">bugs abertos</p></CardContent></Card><Card><CardContent className="pt-6"><p className="text-3xl font-semibold">{critical}</p><p className="text-sm text-muted-foreground">críticos em aberto</p></CardContent></Card></div>
 

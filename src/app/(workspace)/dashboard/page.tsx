@@ -6,6 +6,7 @@ import { getDashboardData } from "@/modules/reports/service";
 import { formatDateTime } from "@/lib/dates";
 import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { getDashboardSettings } from "@/modules/dashboard/actions";
+import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 export default async function DashboardPage() {
   const [data, dashboardSettings] = await Promise.all([getDashboardData(), getDashboardSettings()]);
@@ -21,6 +22,15 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
+      <TutorialHint
+        id="dashboard"
+        title="Bem-vindo ao WorkHub"
+        steps={[
+          { title: "Visão geral", description: "Este dashboard mostra métricas em tempo real: projetos, demandas, bugs, QA e tarefas." },
+          { title: "Widgets", description: "Personalize os widgets exibidos em Configurações > Widgets do dashboard." },
+          { title: "Relatórios", description: "Acesse Relatórios para análises detalhadas por projeto, demanda, QA e produtividade." },
+        ]}
+      />
       <div className="flex items-center justify-between gap-4">
         <div><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1><p className="text-sm text-muted-foreground">Visão gerencial com dados reais do WorkHub.</p></div>
         <div className="flex items-center gap-2"><Badge variant="secondary">Fase 5</Badge><Link href="/reports" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"><BarChart3 className="size-4" />Relatórios</Link></div>
