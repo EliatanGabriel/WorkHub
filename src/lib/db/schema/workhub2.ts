@@ -145,7 +145,7 @@ export const goals = sqliteTable("goals", {
   id: text("id").primaryKey(),
   title: text("title").notNull(),
   description: text("description"),
-  type: text("type", { enum: goalTypeValues }).notNull().default("NUMERIC"),
+  type: text("type", { enum: goalTypeValues }).notNull().default("PAGES"),
   scope: text("scope", { enum: goalScopeValues }).notNull().default("PERSONAL"),
   projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
   unit: text("unit").notNull().default("%"),
