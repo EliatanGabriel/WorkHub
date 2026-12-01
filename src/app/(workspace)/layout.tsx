@@ -1,6 +1,7 @@
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/layout/app-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
+import { MobileBottomNav } from "@/components/layout/mobile-bottom-nav";
 import { getSettings } from "@/modules/settings/service";
 import { countUnread } from "@/modules/notifications/service";
 
@@ -21,10 +22,11 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       <AppSidebar />
       <SidebarInset>
         <AppHeader profileName={settings.profile.name} unreadNotifications={unreadNotifications} />
-        <div className="flex-1 overflow-auto bg-background">
+        <div className="flex-1 overflow-auto bg-background pb-16 md:pb-0">
           <div className="mx-auto max-w-[1600px] p-4 md:p-6 lg:p-8">{children}</div>
         </div>
       </SidebarInset>
+      <MobileBottomNav />
     </SidebarProvider>
   );
 }

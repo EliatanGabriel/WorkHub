@@ -121,6 +121,38 @@
   html {
     scroll-behavior: smooth;
   }
+  /* Touch targets mínimos para mobile */
+  @media (max-width: 768px) {
+    button, a, [role="button"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    /* Evitar zoom no iOS */
+    input, select, textarea {
+      font-size: 16px;
+    }
+  }
+  /* Scrollbar mais sutil */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: oklch(0.8 0.01 250);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.6 0.02 260);
+  }
+  .dark ::-webkit-scrollbar-thumb {
+    background: oklch(0.3 0.02 260);
+  }
+  .dark ::-webkit-scrollbar-thumb:hover {
+    background: oklch(0.5 0.02 260);
+  }
 }
 
 @layer utilities {
