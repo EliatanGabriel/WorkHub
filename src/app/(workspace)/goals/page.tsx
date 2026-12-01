@@ -102,7 +102,7 @@ export default async function GoalsPage() {
               <option value="PAGES">Páginas (ex: 500 páginas)</option>
               <option value="BOOLEAN">Sim/Não (ex: terminar projeto)</option>
             </select>
-            <Input name="targetValue" type="number" min={1} defaultValue={100} placeholder="Meta" aria-label="Valor alvo" />
+            <input type="hidden" name="targetValue" value="100" />
             <div className="md:col-span-4 flex gap-2 flex-wrap">
               <Input name="unit" defaultValue="%" placeholder="Unidade" aria-label="Unidade" className="w-24" />
               <select name="scope" aria-label="Escopo" className="h-9 rounded-md border bg-background px-3 text-sm">
