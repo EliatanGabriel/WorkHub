@@ -7,7 +7,7 @@ import { SystemForm } from "@/components/settings/system-form";
 import { AutomationsPanel } from "@/components/settings/automations-panel";
 import { runAutomationAction, toggleAutomationAction } from "@/modules/automations/actions";
 import { listAutomationRuns, listAutomations } from "@/modules/automations/service";
-import { savePreferencesAction, saveProfileAction, saveSystemAction } from "@/modules/settings/actions";
+import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
 import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
@@ -96,6 +96,55 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <pre className="overflow-x-auto rounded-md border bg-muted p-3 text-xs"><code>npm run db:backup -- backups --origin=local</code></pre>
             <p className="text-sm text-muted-foreground">Planejamento de restauração: <code>npm run db:restore -- backups/&lt;backup&gt; --dry-run</code></p>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Política de retenção</CardTitle>
+          <CardDescription>Configura automatica a exclusão de backups antigos. Usa modo simulação (dry-run) por segurança.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <form action={saveRetentionPolicyAction} className="space-y-4">
+            <div className="space-y-2">
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={values.retentionPolicy?.enabled} name="enabled" disabled />
+                <span className="text-muted-foreground">Ativar política de retenção automática</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="block text-sm font-medium">Período de retenção (dias)</label>
+                <input
+                  type="number"
+                  name="retentionDays"
+                  min="1"
+                  max="365"
+                  value={values.retentionPolicy?.retentionDays ?? 30}
+                  className="mt-1 block w-full rounded-md border input-bordered"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium">Mínimo de backups</label>
+                <input
+                  type="number"
+                  name="minBackups"
+                  min="1"
+                  value={values.retentionPolicy?.minBackups ?? 1}
+                  className="mt-1 block w-full rounded-md border input-bordered"
+                />
+              </div>
+            </div>
+
+            <Button type="submit" size="sm" className="w-full">
+              Salvar política de retenção
+            </Button>
+
+            <p className="text-xs text-muted-foreground mt-2">
+              Modo simulação: nenhuma exclusão ocorre sem confirmação explícita. Use o modo de teste primeiro.
+            </p>
+          </form>
         </CardContent>
       </Card>
 

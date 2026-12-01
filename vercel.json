@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "src/app/api/[[...route]]/route.ts", "functions": "*" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "src/app/$1/route.ts" }
+  ],
+  "cron": {
+    "backup": "0 6 * * *"
+  }
+}

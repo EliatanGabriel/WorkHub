@@ -27,6 +27,7 @@ describe("settings service", () => {
       profile: { name: "Eliatan", email: "eliatan@example.com", role: "PO" },
       preferences: { theme: "dark" },
       system: { defaultTaskSort: "priority_desc", weekStartsOn: "monday" },
+      retentionPolicy: { enabled: true, retentionDays: 30, minBackups: 1 },
     });
   });
 

@@ -19,10 +19,23 @@ export const systemSchema = z.object({
   weekStartsOn: z.enum(weekStartValues),
 });
 
+export const retentionPolicyDefaults = {
+  enabled: true,
+  retentionDays: 30,
+  minBackups: 1,
+};
+
+export const retentionPolicySchema = z.object({
+  enabled: z.boolean().default(true),
+  retentionDays: z.number().int().min(1).max(365).default(30),
+  minBackups: z.number().int().min(1).default(1),
+});
+
 export const settingsSchema = z.object({
   profile: profileSchema,
   preferences: preferencesSchema,
   system: systemSchema,
+  retentionPolicy: retentionPolicySchema.optional(),
 });
 
 export type SettingsValues = z.infer<typeof settingsSchema>;

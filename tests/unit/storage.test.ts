@@ -33,6 +33,7 @@ describe("storage provider selection", () => {
     (process.env as Record<string,string>).NODE_ENV = "production";
     process.env.STORAGE_PROVIDER = "vercel-blob";
     delete process.env.BLOB_READ_WRITE_TOKEN;
+    delete process.env.BLOB_STORE_ID;
     expect(() => getStorageProvider()).toThrow(/BLOB_READ_WRITE_TOKEN/);
   });
 

@@ -1,12 +1,18 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { settings } from "@/lib/db/schema";
-import { preferencesSchema, profileSchema, systemSchema, type SettingsValues } from "@/lib/validations/settings";
+import { preferencesSchema, profileSchema, systemSchema, retentionPolicySchema, type SettingsValues } from "@/lib/validations/settings";
+import { z } from "zod";
 
 export const DEFAULT_SETTINGS: SettingsValues = {
   profile: { name: "WorkHub", email: "", role: "" },
   preferences: { theme: "system" },
   system: { defaultTaskSort: "due_asc", weekStartsOn: "sunday" },
+  retentionPolicy: {
+    enabled: true,
+    retentionDays: 30,
+    minBackups: 1,
+  },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -19,13 +25,16 @@ export async function getSettings(): Promise<SettingsValues> {
   const profile = stored.get("profile");
   const preferences = stored.get("preferences");
   const systemValues = stored.get("system");
+  const retentionPolicyValue = stored.get("retentionPolicy");
   const parsedProfile = profileSchema.safeParse({ ...DEFAULT_SETTINGS.profile, ...(isRecord(profile) ? profile : {}) });
   const parsedPreferences = preferencesSchema.safeParse({ ...DEFAULT_SETTINGS.preferences, ...(isRecord(preferences) ? preferences : {}) });
   const parsedSystem = systemSchema.safeParse({ ...DEFAULT_SETTINGS.system, ...(isRecord(systemValues) ? systemValues : {}) });
+  const parsedRetention = retentionPolicySchema.safeParse({ ...DEFAULT_SETTINGS.retentionPolicy, ...(isRecord(retentionPolicyValue) ? retentionPolicyValue : {}) });
   return {
     profile: parsedProfile.success ? parsedProfile.data : DEFAULT_SETTINGS.profile,
     preferences: parsedPreferences.success ? parsedPreferences.data : DEFAULT_SETTINGS.preferences,
     system: parsedSystem.success ? parsedSystem.data : DEFAULT_SETTINGS.system,
+    retentionPolicy: parsedRetention.success ? parsedRetention.data : DEFAULT_SETTINGS.retentionPolicy,
   };
 }
 
@@ -46,4 +55,10 @@ export async function setRawSettingsSection(key: string, value: unknown) {
   const updatedAt = new Date();
   await db.insert(settings).values({ key, value, updatedAt })
     .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt } });
+}
+
+export async function setRetentionPolicy(values: z.infer<typeof retentionPolicySchema>) {
+  const updatedAt = new Date();
+  await db.insert(settings).values({ key: "retentionPolicy", value: JSON.stringify(values), updatedAt })
+    .onConflictDoUpdate({ target: settings.key, set: { value: JSON.stringify(values), updatedAt } });
 }

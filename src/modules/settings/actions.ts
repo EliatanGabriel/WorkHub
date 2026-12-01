@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { logActivity } from "@/lib/activity";
 import { assertAccess } from "@/lib/security/access";
-import { preferencesSchema, profileSchema, systemSchema } from "@/lib/validations/settings";
-import { setSettingsSection } from "./service";
+import { preferencesSchema, profileSchema, systemSchema, retentionPolicySchema } from "@/lib/validations/settings";
+import { setSettingsSection, setRetentionPolicy } from "./service";
 
 function fail(message: string): never {
   redirect(`/settings?error=${encodeURIComponent(message)}`);
@@ -45,5 +45,14 @@ export async function saveSystemAction(formData: FormData) {
   if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Não foi possível salvar os parâmetros.");
   await setSettingsSection("system", parsed.data);
   await logActivity({ action: "settings.system.updated", entityType: "settings", entityId: "system" });
+  saved();
+}
+
+export async function saveRetentionPolicyAction(formData: FormData) {
+  await assertAccess();
+  const parsed = retentionPolicySchema.safeParse(rawForm(formData));
+  if (!parsed.success) fail(parsed.error.issues[0]?.message ?? "Não foi possível salvar a política de retenção.");
+  await setRetentionPolicy(parsed.data);
+  await logActivity({ action: "settings.retentionPolicy.updated", entityType: "settings", entityId: "retentionPolicy" });
   saved();
 }
