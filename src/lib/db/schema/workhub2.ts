@@ -13,7 +13,7 @@ export const timeEntrySourceValues = ["TIMER", "MANUAL"] as const;
 export const workflowEntityValues = ["DEMAND", "TASK"] as const;
 export const goalScopeValues = ["PERSONAL", "PROJECT"] as const;
 export const goalStatusValues = ["ACTIVE", "COMPLETED", "ARCHIVED"] as const;
-export const goalTypeValues = ["NUMERIC", "PAGES", "BOOLEAN", "PERCENTAGE"] as const;
+export const goalTypeValues = ["PAGES", "BOOLEAN"] as const;
 export const templateKindValues = ["PROJECT", "DEMAND", "TEST_PLAN", "TEST_CASE", "CHECKLIST"] as const;
 
 export const inboxItems = sqliteTable("inbox_items", {

@@ -82,7 +82,7 @@ export const workflowStageFormSchema = z.object({
 export const goalFormSchema = z.object({
   title: z.string().trim().min(2).max(200),
   description: z.string().trim().max(5000).optional().or(z.literal("")),
-  type: z.enum(["NUMERIC", "PAGES", "BOOLEAN", "PERCENTAGE"]).default("NUMERIC"),
+  type: z.enum(["PAGES", "BOOLEAN"]).default("PAGES"),
   scope: z.enum(["PERSONAL", "PROJECT"]).default("PERSONAL"),
   projectId: optionalId,
   unit: z.string().trim().min(1).max(20).default("%"),
