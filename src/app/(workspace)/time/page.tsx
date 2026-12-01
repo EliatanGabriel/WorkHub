@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
+import { PomodoroTimer } from "@/components/pomodoro-timer";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,6 +41,8 @@ export default async function TimePage() {
           {timers.filter((t) => t.status === "PAUSED").length > 0 && <div className="space-y-1 text-sm">{timers.filter((t) => t.status === "PAUSED").map((t) => <div key={t.id} className="flex items-center gap-2"><Badge variant="secondary">Pausado</Badge><span className="flex-1">{t.description ?? t.id.slice(0, 8)} · {fmt(t.accumulatedMinutes)}</span><form action={resumeTimerAction.bind(null, t.id)}><Button type="submit" size="sm" variant="outline">Retomar</Button></form><form action={stopTimerAction.bind(null, t.id)}><Button type="submit" size="sm">Finalizar</Button></form></div>)}</div>}
         </CardContent></Card>
       </div>
+
+      <PomodoroTimer />
 
       <Card><CardHeader><CardTitle>Apontamento manual</CardTitle></CardHeader><CardContent>
         <form action={addManualTimeAction} className="grid gap-2 md:grid-cols-6">
