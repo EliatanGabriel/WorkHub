@@ -61,7 +61,8 @@ export async function instantiateTemplate(id: string, overrides: { title?: strin
   const [template] = await db.select().from(templates).where(eq(templates.id, id)).limit(1);
   if (!template) throw new Error("Modelo não encontrado");
   const payload = (template.payload ?? {}) as Record<string, unknown>;
-  const title = overrides.title || String(payload.title ?? template.name);
+  const rawTitle = overrides.title || String(payload.title ?? template.name);
+  const title = rawTitle.trim().length >= 3 ? rawTitle : template.name; // target title min3
   const projectId = overrides.projectId || (typeof payload.projectId === "string" ? payload.projectId : undefined);
   if (template.kind === "PROJECT") {
     // preserve provided identifier if valid; otherwise generate a unique-enough one (projectFormSchema: 2..20, A-Z0-9_-)
