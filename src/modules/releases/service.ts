@@ -16,10 +16,10 @@ export async function listReleases(projectId?: string) {
 }
 
 export async function getRelease(id: string) {
-  const [row] = await db.select().from(projectVersions).where(eq(projectVersions.id, id)).limit(1);
+  const [row] = await db.select({ version: projectVersions, project: projects }).from(projectVersions).leftJoin(projects, eq(projectVersions.projectId, projects.id)).where(eq(projectVersions.id, id)).limit(1);
   if (!row) return null;
   const checklist = await db.select().from(releaseChecklists).where(eq(releaseChecklists.versionId, id)).orderBy(asc(releaseChecklists.position));
-  return { version: row, checklist };
+  return { version: row.version, project: row.project, checklist };
 }
 
 export async function createRelease(input: ReleaseFormValues) {
