@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, lte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   demandChecklists,
@@ -133,6 +133,16 @@ export async function listQaSuites(filters?: { planId?: string }) {
   if (filters?.planId) cond.push(eq(qaSuites.planId, filters.planId));
   return db.select().from(qaSuites)
     .where(cond.length ? and(...cond) : undefined).orderBy(qaSuites.sortOrder, qaSuites.createdAt);
+}
+
+export async function listQaCaseCategories(filters?: QaCaseFilters) {
+  const cond = caseConditions(filters);
+  const rows = await db.selectDistinct({ category: qaCases.category }).from(qaCases)
+    .where(cond.length ? and(...cond) : undefined);
+  return rows
+    .map((row) => row.category)
+    .filter((category): category is string => !!category && category.trim().length > 0)
+    .sort((a, b) => a.localeCompare(b));
 }
 
 export async function listQaDemandOptions() {
@@ -270,14 +280,70 @@ export async function listQaExecutions(filters?: QaExecutionFilters) {
   }
   if (filters?.from) cond.push(gte(qaExecutions.executedAt, filters.from));
   if (filters?.to) cond.push(lte(qaExecutions.executedAt, filters.to));
-  const query = db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, project: projects, demand: demands, version: projectVersions }).from(qaExecutions)
+  const query = db.select({ execution: qaExecutions, case: qaCases, plan: qaPlans, suite: qaSuites, project: projects, demand: demands, version: projectVersions }).from(qaExecutions)
     .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
     .leftJoin(qaPlans, eq(qaExecutions.planId, qaPlans.id))
+    .leftJoin(qaSuites, eq(qaExecutions.suiteId, qaSuites.id))
     .leftJoin(projects, eq(qaCases.projectId, projects.id))
     .leftJoin(demands, eq(qaExecutions.demandId, demands.id))
     .leftJoin(projectVersions, eq(qaExecutions.projectVersionId, projectVersions.id))
     .where(cond.length ? and(...cond) : undefined).orderBy(desc(qaExecutions.executedAt), desc(qaExecutions.createdAt));
   return filters?.limit ? query.limit(filters.limit) : query;
+}
+
+export type QaExecutionListItem = Awaited<ReturnType<typeof listQaExecutions>>[number];
+
+export type QaPlanSummary = {
+  id: string;
+  name: string;
+  status: typeof qaPlans.$inferSelect.status;
+  projectId: string;
+  projectName: string | null;
+  caseCount: number;
+  executedCases: number;
+  progress: number;
+  updatedAt: Date;
+};
+
+/** Planos com contagem de casos e cobertura de execução, em uma única rodada de consultas. */
+export async function listQaPlanSummaries(): Promise<QaPlanSummary[]> {
+  const [plans, caseCounts, executedCounts, lastExecutions] = await Promise.all([
+    db.select({ plan: qaPlans, project: projects }).from(qaPlans)
+      .leftJoin(projects, eq(qaPlans.projectId, projects.id))
+      .orderBy(desc(qaPlans.updatedAt)),
+    db.select({ planId: qaCases.planId, count: sql<number>`count(*)` }).from(qaCases)
+      .groupBy(qaCases.planId),
+    db.select({ planId: qaExecutions.planId, count: sql<number>`count(distinct ${qaExecutions.caseId})` }).from(qaExecutions)
+      .where(ne(qaExecutions.result, "NAO_EXECUTADO"))
+      .groupBy(qaExecutions.planId),
+    db.select({ planId: qaExecutions.planId, last: sql<number | null>`max(${qaExecutions.executedAt})` }).from(qaExecutions)
+      .groupBy(qaExecutions.planId),
+  ]);
+
+  const caseMap = new Map(caseCounts.map((row) => [row.planId, Number(row.count ?? 0)]));
+  const executedMap = new Map(executedCounts.map((row) => [row.planId, Number(row.count ?? 0)]));
+  const lastMap = new Map(lastExecutions.map((row) => [row.planId, row.last ? Number(row.last) : null]));
+
+  return plans
+    .map(({ plan, project }) => {
+      const caseCount = caseMap.get(plan.id) ?? 0;
+      const executedCases = Math.min(executedMap.get(plan.id) ?? 0, caseCount);
+      const lastExecution = lastMap.get(plan.id);
+      const lastExecutionAt = lastExecution ? new Date(lastExecution) : null;
+      const updatedAt = lastExecutionAt && lastExecutionAt > plan.updatedAt ? lastExecutionAt : plan.updatedAt;
+      return {
+        id: plan.id,
+        name: plan.name,
+        status: plan.status,
+        projectId: plan.projectId,
+        projectName: project?.name ?? null,
+        caseCount,
+        executedCases,
+        progress: caseCount ? Math.min(100, Math.round((executedCases / caseCount) * 100)) : 0,
+        updatedAt,
+      };
+    })
+    .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
 }
 
 export async function createQaRun(input: QaRunFormValues) {
@@ -419,3 +485,5 @@ export async function getQaDashboard(filters?: QaDashboardFilters) {
     bugsFromTests: Number(bugs?.count ?? 0),
   };
 }
+
+export type QaDashboardData = Awaited<ReturnType<typeof getQaDashboard>>;
