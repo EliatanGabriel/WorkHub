@@ -39,4 +39,6 @@ export async function updateKnowledgeNote(id: string, input: KnowledgeNoteFormVa
 
 export async function toggleKnowledgeFavorite(id: string, value: boolean) { await db.update(knowledgeNotes).set({ isFavorite: value, updatedAt: new Date() }).where(eq(knowledgeNotes.id, id)); }
 export async function archiveKnowledgeNote(id: string) { await db.update(knowledgeNotes).set({ archivedAt: new Date(), updatedAt: new Date() }).where(eq(knowledgeNotes.id, id)); }
+/** Restore an archived note; preserves all content, tags, category and project links. */
+export async function unarchiveKnowledgeNote(id: string) { await db.update(knowledgeNotes).set({ archivedAt: null, updatedAt: new Date() }).where(eq(knowledgeNotes.id, id)); }
 export async function deleteKnowledgeNote(id: string) { await db.delete(knowledgeNotes).where(eq(knowledgeNotes.id, id)); }
