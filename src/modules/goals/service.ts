@@ -6,34 +6,75 @@ import { parseDateInput } from "@/lib/dates";
 
 export type GoalProgressInput = { goalId: string; value: number; note?: string };
 
-export async function listGoals(filters?: { status?: string; scope?: string }) {
+export async function listGoals(filters?: { status?: string; scope?: string; category?: string }) {
   const conditions = [];
   if (filters?.status) conditions.push(eq(goals.status, filters.status as "ACTIVE"));
   if (filters?.scope) conditions.push(eq(goals.scope, filters.scope as "PERSONAL"));
+  if (filters?.category) conditions.push(eq(goals.category, filters.category));
   return db.select({ goal: goals, project: projects }).from(goals)
     .leftJoin(projects, eq(goals.projectId, projects.id))
     .where(conditions.length ? and(...conditions) : undefined)
     .orderBy(desc(goals.createdAt)).limit(200);
 }
 
+function normalizeGoal(data: GoalFormValues) {
+  const isBoolean = data.type === "BOOLEAN";
+  const targetValue = isBoolean ? 1 : Math.max(1, data.targetValue);
+  const currentValue = isBoolean
+    ? (data.currentValue >= 1 ? 1 : 0)
+    : Math.min(Math.max(0, data.currentValue), targetValue);
+  return {
+    ...data,
+    category: data.category?.trim() || "Geral",
+    unit: isBoolean ? "" : (data.unit?.trim() || "unidades"),
+    targetValue,
+    currentValue,
+    status: currentValue >= targetValue ? "COMPLETED" as const : "ACTIVE" as const,
+    completedAt: currentValue >= targetValue ? new Date() : null,
+  };
+}
+
 export async function createGoal(input: GoalFormValues) {
-  const data = goalFormSchema.parse(input);
+  const data = normalizeGoal(goalFormSchema.parse(input));
   const id = crypto.randomUUID();
   await db.insert(goals).values({
-    id, title: data.title, description: data.description || null, type: data.type,
-    scope: data.scope, projectId: data.projectId || null, unit: data.unit, targetValue: data.targetValue,
-    currentValue: data.currentValue, startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate),
-    status: "ACTIVE", createdAt: new Date(), updatedAt: new Date(),
+    id,
+    title: data.title,
+    description: data.description || null,
+    type: data.type,
+    scope: data.scope,
+    projectId: data.projectId || null,
+    category: data.category,
+    unit: data.unit,
+    targetValue: data.targetValue,
+    currentValue: data.currentValue,
+    startDate: parseDateInput(data.startDate),
+    dueDate: parseDateInput(data.dueDate),
+    status: data.status,
+    completedAt: data.completedAt,
+    createdAt: new Date(),
+    updatedAt: new Date(),
   });
   return id;
 }
 
 export async function updateGoal(id: string, input: GoalFormValues) {
-  const data = goalFormSchema.parse(input);
+  const data = normalizeGoal(goalFormSchema.parse(input));
   await db.update(goals).set({
-    title: data.title, description: data.description || null, type: data.type, scope: data.scope,
-    projectId: data.projectId || null, unit: data.unit, targetValue: data.targetValue,
-    currentValue: data.currentValue, startDate: parseDateInput(data.startDate), dueDate: parseDateInput(data.dueDate), updatedAt: new Date(),
+    title: data.title,
+    description: data.description || null,
+    type: data.type,
+    scope: data.scope,
+    projectId: data.projectId || null,
+    category: data.category,
+    unit: data.unit,
+    targetValue: data.targetValue,
+    currentValue: data.currentValue,
+    startDate: parseDateInput(data.startDate),
+    dueDate: parseDateInput(data.dueDate),
+    status: data.status,
+    completedAt: data.completedAt,
+    updatedAt: new Date(),
   }).where(eq(goals.id, id));
 }
 
@@ -45,16 +86,26 @@ export async function updateGoalProgress(input: GoalProgressInput) {
   const data = goalProgressSchema.parse(input);
   const [goal] = await db.select().from(goals).where(eq(goals.id, data.goalId)).limit(1);
   if (!goal) throw new Error("Meta não encontrada");
-  const completed = data.value >= goal.targetValue;
+  const nextValue = goal.type === "BOOLEAN"
+    ? (data.value >= 1 ? 1 : 0)
+    : Math.min(Math.max(0, data.value), goal.targetValue);
+  const completed = nextValue >= goal.targetValue;
   await db.update(goals).set({
-    currentValue: data.value, status: completed ? "COMPLETED" : "ACTIVE",
-    completedAt: completed ? new Date() : null, updatedAt: new Date(),
+    currentValue: nextValue,
+    status: completed ? "COMPLETED" : "ACTIVE",
+    completedAt: completed ? (goal.completedAt ?? new Date()) : null,
+    updatedAt: new Date(),
   }).where(eq(goals.id, data.goalId));
-  await db.insert(goalHistory).values({
-    id: crypto.randomUUID(), goalId: data.goalId,
-    fromValue: goal.currentValue, toValue: data.value,
-    note: data.note || null, createdAt: new Date(),
-  });
+  if (nextValue !== goal.currentValue) {
+    await db.insert(goalHistory).values({
+      id: crypto.randomUUID(),
+      goalId: data.goalId,
+      fromValue: goal.currentValue,
+      toValue: nextValue,
+      note: data.note || null,
+      createdAt: new Date(),
+    });
+  }
 }
 
 export async function getGoalHistory(goalId: string) {
