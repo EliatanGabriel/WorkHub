@@ -14,8 +14,27 @@ export async function saveDashboardWidgetsAction(fd: FormData) {
   revalidatePath("/settings");
 }
 
+const LEGACY_WIDGET_MAP: Record<string, (typeof dashboardWidgetKeys)[number]> = {
+  priorityChart: "charts",
+  qaChart: "charts",
+  events: "agenda",
+};
+
 export async function getDashboardSettings() {
   const stored = await getSettingsSection("dashboard");
+  if (stored && typeof stored === "object" && "widgets" in (stored as Record<string, unknown>)) {
+    const raw = (stored as { widgets?: unknown }).widgets;
+    if (Array.isArray(raw)) {
+      const mapped = raw.flatMap((item) => {
+        if (typeof item !== "string") return [];
+        if ((dashboardWidgetKeys as readonly string[]).includes(item)) return [item as (typeof dashboardWidgetKeys)[number]];
+        const legacy = LEGACY_WIDGET_MAP[item];
+        return legacy ? [legacy] : [];
+      });
+      const unique = dashboardWidgetKeys.filter((key) => mapped.includes(key));
+      if (unique.length > 0) return { widgets: unique };
+    }
+  }
   const parsed = dashboardSettingsSchema.safeParse(stored ?? {});
   return parsed.success ? parsed.data : dashboardSettingsSchema.parse({});
 }

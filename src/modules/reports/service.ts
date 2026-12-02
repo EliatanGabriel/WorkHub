@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { activityLogs, calendarEvents, categories, demands, knowledgeNotes, projectVersions, projects, qaCases, qaExecutions, qaPlans, qaSuites, tasks } from "@/lib/db/schema";
+import { activityLogs, calendarEvents, categories, demands, goals, knowledgeNotes, projectVersions, projects, qaCases, qaExecutions, qaPlans, qaSuites, tasks } from "@/lib/db/schema";
 import { demandPriorityValues, demandStatusValues, demandTypeValues } from "@/lib/db/schema/demands";
 import { projectStatusValues } from "@/lib/db/schema/projects";
 import { qaPlatformValues } from "@/lib/db/schema/qa";
@@ -340,7 +340,96 @@ export async function getProductivityReport(f: ReportFilters = {}) {
   };
 }
 
-export async function getRecentActivities(limit = 12, f: ReportFilters = {}) {
+export type RecentActivity = {
+  id: string;
+  date: Date;
+  text: string;
+  href?: string;
+  entityType: string;
+  action: string;
+};
+
+const ACTIVITY_PHRASES: Record<string, Record<string, string>> = {
+  project: { created: "Projeto criado", updated: "Projeto atualizado", archived: "Projeto arquivado", deleted: "Projeto excluído" },
+  milestone: { created: "Marco criado", updated: "Marco atualizado", deleted: "Marco excluído" },
+  demand: {
+    created: "Demanda criada",
+    updated: "Demanda atualizada",
+    status_changed: "Status de demanda atualizado",
+    bug_created_from_qa: "Bug registrado a partir de um teste",
+    deleted: "Demanda excluída",
+  },
+  task: {
+    created: "Tarefa criada",
+    updated: "Tarefa atualizada",
+    completed: "Tarefa concluída",
+    status_changed: "Status de tarefa atualizado",
+    deleted: "Tarefa excluída",
+  },
+  task_dependency: { created: "Dependência adicionada", deleted: "Dependência removida" },
+  knowledge_note: { created: "Nota criada", updated: "Nota atualizada", deleted: "Nota excluída" },
+  qa_execution: { qa_executed: "Teste executado" },
+  qa_run: { qa_batch_executed: "Rodada de testes executada" },
+  goal: { created: "Meta criada", updated: "Meta atualizada", deleted: "Meta excluída", progress: "Progresso de meta atualizado" },
+  inbox_item: { created: "Item adicionado à caixa de entrada", converted: "Item da caixa de entrada convertido" },
+  task_recurrence: { configured: "Recorrência configurada" },
+  task_occurrences: { generated: "Tarefas recorrentes geradas" },
+  timer: { started: "Cronômetro iniciado" },
+  time_entry: { created: "Tempo registrado" },
+  release: { created: "Versão criada", updated: "Versão atualizada" },
+  bug: { created: "Bug registrado", updated: "Bug atualizado" },
+  workflow_stage: { created: "Etapa de workflow criada" },
+  template: { created: "Modelo criado", instantiated: "Modelo aplicado" },
+};
+
+const QA_RESULT_PHRASE: Record<string, string> = {
+  APROVADO: "Teste aprovado",
+  REPROVADO: "Teste reprovado",
+  BLOQUEADO: "Teste bloqueado",
+  NAO_EXECUTADO: "Teste não executado",
+};
+
+function readMetadata(metadata: unknown, keys: string[]): string | null {
+  if (!metadata || typeof metadata !== "object") return null;
+  const record = metadata as Record<string, unknown>;
+  for (const key of keys) {
+    const value = record[key];
+    if (typeof value === "string" && value.trim()) return value;
+  }
+  return null;
+}
+
+function describeActivity(log: { action: string; entityType: string; metadata: unknown }, resolvedName: string | null) {
+  const { action, entityType } = log;
+  if (action.startsWith("settings.")) return "Configurações atualizadas.";
+  if (action.startsWith("backup.")) return "Backup iniciado.";
+  if (action === "qa_executed") {
+    const result = readMetadata(log.metadata, ["result"]);
+    const isRetest = log.metadata && typeof log.metadata === "object" && Boolean((log.metadata as Record<string, unknown>).isRetest);
+    return `${isRetest ? "Reteste: " : ""}${QA_RESULT_PHRASE[result ?? ""] ?? "Teste executado."}`;
+  }
+  if (action === "qa_batch_executed") {
+    const total = log.metadata && typeof log.metadata === "object" ? (log.metadata as Record<string, unknown>).totalCases : null;
+    return typeof total === "number" ? `Rodada de testes executada com ${total} caso(s).` : "Rodada de testes executada.";
+  }
+
+  const phrase = ACTIVITY_PHRASES[entityType]?.[action];
+  if (!phrase) {
+    const entity = entityType.replaceAll("_", " ");
+    return `Atividade registrada em ${entity}.`;
+  }
+  const name = readMetadata(log.metadata, ["name", "title"]) ?? resolvedName;
+  return `${phrase}${name ? `: ${name}` : ""}.`;
+}
+
+async function resolveActivityNames(logs: { entityType: string; entityId: string | null }[]) {
+  const goalIds = [...new Set(logs.filter((l) => l.entityType === "goal" && l.entityId).map((l) => l.entityId as string))];
+  if (goalIds.length === 0) return new Map<string, string>();
+  const rows = await db.select({ id: goals.id, title: goals.title }).from(goals).where(inArray(goals.id, goalIds));
+  return new Map(rows.map((r) => [r.id, r.title]));
+}
+
+export async function getRecentActivities(limit = 12, f: ReportFilters = {}): Promise<RecentActivity[]> {
   const logCond: SQL[] = [];
   if (f.from) logCond.push(gte(activityLogs.createdAt, f.from));
   if (f.to) logCond.push(lte(activityLogs.createdAt, f.to));
@@ -359,9 +448,21 @@ export async function getRecentActivities(limit = 12, f: ReportFilters = {}) {
   };
 
   const logs = await db.select().from(activityLogs).where(and(...logCond)).orderBy(desc(activityLogs.createdAt)).limit(Math.max(limit, 12));
-  const items: { id: string; date: Date; text: string; href?: string }[] = [];
-  for (const l of logs) items.push({ id: `log-${l.id}`, date: l.createdAt, text: `${l.action} · ${l.entityType}`, href: hrefFor(l.entityType, l.entityId) });
-  if (items.length === 0) {
+  const items: RecentActivity[] = [];
+  if (logs.length > 0) {
+    const names = await resolveActivityNames(logs);
+    for (const l of logs) {
+      const resolvedName = l.entityId ? names.get(l.entityId) ?? null : null;
+      items.push({
+        id: `log-${l.id}`,
+        date: l.createdAt,
+        text: describeActivity(l, resolvedName),
+        href: l.action === "deleted" ? undefined : hrefFor(l.entityType, l.entityId),
+        entityType: l.entityType,
+        action: l.action,
+      });
+    }
+  } else {
     const [recentProjects, recentDemands, recentExecs, recentTasks, recentNotes] = await Promise.all([
       db.select().from(projects).where(and(f.projectId ? eq(projects.id, f.projectId) : undefined, ...rangeCond(projects.createdAt))).orderBy(desc(projects.createdAt)).limit(10),
       db.select().from(demands).where(and(f.projectId ? eq(demands.projectId, f.projectId) : undefined, ...rangeCond(demands.updatedAt))).orderBy(desc(demands.updatedAt)).limit(10),
@@ -372,11 +473,11 @@ export async function getRecentActivities(limit = 12, f: ReportFilters = {}) {
       db.select().from(tasks).where(and(f.projectId ? eq(tasks.projectId, f.projectId) : undefined, ...rangeCond(tasks.updatedAt))).orderBy(desc(tasks.updatedAt)).limit(10),
       db.select().from(knowledgeNotes).where(and(...rangeCond(knowledgeNotes.createdAt))).orderBy(desc(knowledgeNotes.createdAt)).limit(10),
     ]);
-    for (const p of recentProjects) items.push({ id: `p-${p.id}`, date: p.createdAt, text: `Projeto criado: ${p.name}`, href: `/projects/${p.id}` });
-    for (const d of recentDemands) items.push({ id: `d-${d.id}`, date: d.updatedAt, text: `Demanda atualizada: ${d.title}`, href: `/demands/${d.id}` });
-    for (const e of recentExecs) items.push({ id: `qe-${e.execution.id}`, date: e.execution.executedAt, text: `Execução QA: ${e.case?.code ?? ""} ${e.execution.result}`, href: `/qa/executions/${e.execution.id}` });
-    for (const t of recentTasks) if (t.status === "CONCLUIDA") items.push({ id: `t-${t.id}`, date: t.updatedAt, text: `Tarefa concluída: ${t.title}`, href: `/tasks/${t.id}` });
-    for (const n of recentNotes) items.push({ id: `n-${n.id}`, date: n.createdAt, text: `Nota criada: ${n.title}`, href: `/knowledge/${n.id}` });
+    for (const p of recentProjects) items.push({ id: `p-${p.id}`, date: p.createdAt, text: `Projeto criado: ${p.name}.`, href: `/projects/${p.id}`, entityType: "project", action: "created" });
+    for (const d of recentDemands) items.push({ id: `d-${d.id}`, date: d.updatedAt, text: `Demanda atualizada: ${d.title}.`, href: `/demands/${d.id}`, entityType: "demand", action: "updated" });
+    for (const e of recentExecs) items.push({ id: `qe-${e.execution.id}`, date: e.execution.executedAt, text: QA_RESULT_PHRASE[e.execution.result] ?? "Teste executado.", href: `/qa/executions/${e.execution.id}`, entityType: "qa_execution", action: "qa_executed" });
+    for (const t of recentTasks) if (t.status === "CONCLUIDA") items.push({ id: `t-${t.id}`, date: t.updatedAt, text: `Tarefa concluída: ${t.title}.`, href: `/tasks/${t.id}`, entityType: "task", action: "completed" });
+    for (const n of recentNotes) items.push({ id: `n-${n.id}`, date: n.createdAt, text: `Nota criada: ${n.title}.`, href: `/knowledge/${n.id}`, entityType: "knowledge_note", action: "created" });
   }
   return items.sort((a, b) => b.date.getTime() - a.date.getTime()).slice(0, limit);
 }
@@ -384,9 +485,16 @@ export async function getRecentActivities(limit = 12, f: ReportFilters = {}) {
 function hrefFor(entityType: string, entityId: string | null) {
   if (!entityId) return undefined;
   if (entityType === "project") return `/projects/${entityId}`;
-  if (entityType === "demand") return `/demands/${entityId}`;
+  if (entityType === "demand" || entityType === "bug") return `/demands/${entityId}`;
   if (entityType === "task") return `/tasks/${entityId}`;
   if (entityType === "qa_execution") return `/qa/executions/${entityId}`;
   if (entityType === "knowledge_note") return `/knowledge/${entityId}`;
+  if (entityType === "goal") return `/goals`;
+  if (entityType === "inbox_item") return `/inbox`;
+  if (entityType === "time_entry" || entityType === "timer") return `/time`;
+  if (entityType === "release") return `/releases`;
+  if (entityType === "template") return `/templates`;
+  if (entityType === "qa_run") return `/qa`;
+  if (entityType === "task_occurrences") return `/tasks`;
   return undefined;
 }

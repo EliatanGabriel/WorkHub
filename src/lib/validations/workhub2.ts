@@ -116,7 +116,7 @@ export type NotificationPreferences = z.infer<typeof notificationPreferencesSche
 export type ReleaseFormValues = z.infer<typeof releaseFormSchema>;
 export type BugUpdateValues = z.infer<typeof bugUpdateSchema>;
 export type WorkflowStageFormValues = z.infer<typeof workflowStageFormSchema>;
-export const dashboardWidgetKeys = ["metrics", "priorityChart", "qaChart", "activity", "events"] as const;
+export const dashboardWidgetKeys = ["summary", "metrics", "charts", "activity", "agenda"] as const;
 export const dashboardSettingsSchema = z.object({
   widgets: z.array(z.enum(dashboardWidgetKeys)).min(1).max(dashboardWidgetKeys.length).default([...dashboardWidgetKeys]),
 });

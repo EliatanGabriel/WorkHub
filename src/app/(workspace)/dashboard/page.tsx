@@ -1,58 +1,97 @@
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { FolderKanban, ListTodo, Bug, FlaskConical, CheckCircle2, Clock, AlertTriangle, CalendarDays, BarChart3 } from "lucide-react";
-import { getDashboardData } from "@/modules/reports/service";
-import { formatDateTime } from "@/lib/dates";
-import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
+import { BarChart3, CalendarDays } from "lucide-react";
+import { getDashboardSnapshot } from "@/modules/dashboard/service";
 import { getDashboardSettings } from "@/modules/dashboard/actions";
+import { formatDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
+import {
+  ActivityFeed,
+  DashboardEmptyNote,
+  DaySummary,
+  KpiGroups,
+  UpcomingPanel,
+} from "@/components/dashboard/dashboard-widgets";
+import { TaskFlowChart, WorkMixChart } from "@/components/dashboard/dashboard-charts";
+
+const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long" });
+
+function capitalize(value: string) {
+  return value.charAt(0).toUpperCase() + value.slice(1);
+}
 
 export default async function DashboardPage() {
-  const [data, dashboardSettings] = await Promise.all([getDashboardData(), getDashboardSettings()]);
+  const [snapshot, dashboardSettings] = await Promise.all([
+    getDashboardSnapshot(),
+    getDashboardSettings(),
+  ]);
   const visible = new Set<string>(dashboardSettings.widgets);
-  const metrics = [
-    { title: "Projetos ativos", value: String(data.projects.active), icon: FolderKanban, note: `${data.projects.total} total / ${data.projects.completed} concluídos` },
-    { title: "Demandas abertas", value: String(data.demands.open), icon: ListTodo, note: `${data.demands.inProgress} em andamento / ${data.demands.review} em revisão` },
-    { title: "Bugs registrados", value: String(data.demands.bugs), icon: Bug, note: `${data.demands.total} demandas totais` },
-    { title: "Execuções QA", value: String(data.qa.totalExecutions), icon: FlaskConical, note: `${data.qa.NAO_EXECUTADO} não executados` },
-    { title: "Taxa de aprovação QA", value: `${data.qa.approvalRate}%`, icon: CheckCircle2, note: `${data.qa.APROVADO} aprovados / ${data.qa.REPROVADO} reprovados` },
-    { title: "Tarefas atrasadas", value: String(data.organization.overdue), icon: Clock, note: `${data.organization.pending} pendentes / ${data.organization.completed} concluídas` },
-  ];
+  const showActivity = visible.has("activity");
+  const showAgenda = visible.has("agenda");
+  const dateChip = `${capitalize(WEEKDAY.format(snapshot.today.date))}, ${formatDate(snapshot.today.date)}`;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TutorialHint
         id="dashboard"
         title="Bem-vindo ao WorkHub"
         steps={[
-          { title: "Visão geral", description: "Este dashboard mostra métricas em tempo real: projetos, demandas, bugs, QA e tarefas." },
-          { title: "Widgets", description: "Personalize os widgets exibidos em Configurações > Widgets do dashboard." },
-          { title: "Relatórios", description: "Acesse Relatórios para análises detalhadas por projeto, demanda, QA e produtividade." },
+          { title: "Resumo do dia", description: "Veja o que precisa de atenção hoje: tarefas, prazos, compromissos e atrasos." },
+          { title: "Indicadores", description: "Acompanhe produtividade, projetos, demandas e qualidade em um só lugar." },
+          { title: "Análises e agenda", description: "Entenda seu fluxo de trabalho e consulte as próximas atividades." },
         ]}
       />
-      <div className="flex items-center justify-between gap-4">
-        <div><h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1><p className="text-sm text-muted-foreground">Visão gerencial com dados reais do WorkHub.</p></div>
-        <div className="flex items-center gap-2"><Badge variant="secondary">Fase 5</Badge><Link href="/reports" className="inline-flex items-center gap-2 rounded-md border px-3 py-2 text-sm hover:bg-accent"><BarChart3 className="size-4" />Relatórios</Link></div>
-      </div>
-      {visible.has("metrics") && <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {metrics.map((metric) => (
-          <Card key={metric.title}><CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2"><CardTitle className="text-sm font-medium">{metric.title}</CardTitle><metric.icon className="size-4 text-muted-foreground" /></CardHeader><CardContent><div className="text-2xl font-bold">{metric.value}</div><p className="text-xs text-muted-foreground">{metric.note}</p></CardContent></Card>
-        ))}
-      </div>}
-      <div className="grid gap-4 xl:grid-cols-2">
-        {visible.has("priorityChart") && <DistributionPie title="Demandas por prioridade" data={data.demands.byPriority} />}
-        {visible.has("qaChart") && <CountBarChart title="Resultados QA" data={data.qa.byResult} />}
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {visible.has("activity") && <Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="size-4" />Atividades recentes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
-          {data.recent.length === 0 ? <p className="text-muted-foreground">Nenhuma atividade registrada.</p> : data.recent.map((l) => <div key={l.id} className="border-b pb-2 last:border-0"><div>{l.href ? <Link href={l.href} className="hover:underline">{l.text}</Link> : l.text}</div><div className="text-xs text-muted-foreground">{formatDateTime(l.date)}</div></div>)}
-        </CardContent></Card>}
-        {visible.has("events") && <Card><CardHeader><CardTitle className="flex items-center gap-2"><CalendarDays className="size-4" />Próximos compromissos</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
-          {data.organization.nextEvents.length === 0 ? <p className="text-muted-foreground">Nenhum compromisso futuro.</p> : data.organization.nextEvents.map((e) => <div key={e.id} className="border-b pb-2 last:border-0"><Link href={`/calendar?event=${e.id}`} className="hover:underline font-medium">{e.title}</Link><div className="text-xs text-muted-foreground">{formatDateTime(e.startAt)}{e.project ? ` · ${e.project}` : ""}</div></div>)}
-        </CardContent></Card>}
-      </div>
-      {visible.size === 0 && <Card><CardContent className="py-10 text-center text-sm text-muted-foreground">Nenhum widget selecionado. Escolha widgets em Configurações.</CardContent></Card>}
+
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">Visão geral da sua produtividade.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="hidden items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1.5 text-xs text-muted-foreground sm:inline-flex">
+            <CalendarDays className="size-3.5" />
+            {dateChip}
+          </span>
+          <Link
+            href="/reports"
+            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+          >
+            <BarChart3 className="size-4" />
+            Relatórios
+          </Link>
+        </div>
+      </header>
+
+      {visible.has("summary") && <DaySummary snapshot={snapshot} />}
+      {visible.has("metrics") && <KpiGroups snapshot={snapshot} />}
+
+      {visible.has("charts") && (
+        <div className="grid gap-4 xl:grid-cols-5">
+          <div className="xl:col-span-3">
+            <TaskFlowChart data={snapshot.charts.flow} hasData={snapshot.charts.hasFlowData} />
+          </div>
+          <div className="xl:col-span-2">
+            <WorkMixChart data={snapshot.charts.openItems} hasData={snapshot.charts.hasOpenItems} />
+          </div>
+        </div>
+      )}
+
+      {(showActivity || showAgenda) && (
+        <div className={cn("grid gap-4", showActivity && showAgenda && "lg:grid-cols-2 xl:grid-cols-3")}>
+          {showActivity && (
+            <div className={cn(showAgenda && "xl:col-span-2")}>
+              <ActivityFeed activities={snapshot.recent} />
+            </div>
+          )}
+          {showAgenda && (
+            <div>
+              <UpcomingPanel snapshot={snapshot} />
+            </div>
+          )}
+        </div>
+      )}
+
+      {visible.size === 0 && <DashboardEmptyNote />}
     </div>
   );
 }

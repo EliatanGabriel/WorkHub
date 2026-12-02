@@ -172,7 +172,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <CardDescription>Escolha os painéis exibidos na página inicial.</CardDescription>
         </CardHeader>
         <CardContent><form action={saveDashboardWidgetsAction} className="space-y-2">
-          <div className="flex flex-wrap gap-4">{dashboardWidgetKeys.map((key) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name="widgets" value={key} defaultChecked={dashboardSettings.widgets.includes(key)} />{({ metrics: "Indicadores", priorityChart: "Gráfico de prioridades", qaChart: "Resultados QA", activity: "Atividades recentes", events: "Próximos compromissos" } as Record<string, string>)[key]}</label>)}</div>
+          <div className="flex flex-wrap gap-4">{dashboardWidgetKeys.map((key) => <label key={key} className="flex items-center gap-2 text-sm"><input type="checkbox" name="widgets" value={key} defaultChecked={dashboardSettings.widgets.includes(key)} />{({ summary: "Resumo do dia", metrics: "Indicadores (KPIs)", charts: "Análises e gráficos", activity: "Atividades recentes", agenda: "Agenda e prazos" } as Record<string, string>)[key]}</label>)}</div>
           <Button type="submit" size="sm">Salvar widgets</Button>
         </form></CardContent>
       </Card>
