@@ -39,8 +39,8 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1><Badge variant="secondary">{project.status}</Badge></div>
-          <p className="text-sm text-muted-foreground">{project.identifier} {project.category ? `· ${project.category}` : ""}</p>
+          <div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{project.name}</h1><Badge variant="secondary">{{not_started:"Não iniciado",active:"Em andamento",paused:"Pausado",completed:"Concluído",archived:"Arquivado"}[project.status] ?? project.status}</Badge></div>
+          <p className="text-sm text-muted-foreground">{project.identifier}{project.category ? ` · ${project.category}` : ""}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="outline" render={<Link href={`/projects/${project.id}/edit`} />}><Pencil className="size-4" />Editar</Button>
@@ -50,12 +50,19 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       <div className="grid gap-4 md:grid-cols-2">
         <Card><CardHeader><CardTitle>Detalhes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
           <div><span className="text-muted-foreground">Descrição: </span>{project.description || "—"}</div>
+          <div><span className="text-muted-foreground">Categoria: </span>{project.category || "—"}</div>
           <div><span className="text-muted-foreground">Repositório: </span>{project.repositoryUrl ? <a className="underline" href={project.repositoryUrl} target="_blank">{project.repositoryUrl}</a> : "—"}</div>
           <div><span className="text-muted-foreground">Tecnologias: </span>{(project.technologies as string[] | null)?.join(", ") || "—"}</div>
-          <div><span className="text-muted-foreground">Período: </span>{formatDate(project.startDate)} — {formatDate(project.endDate)}</div>
+          <div><span className="text-muted-foreground">Início: </span>{formatDate(project.startDate)}</div>
+          <div><span className="text-muted-foreground">Prazo: </span>{formatDate(project.endDate)}</div>
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes || "Sem observações."}</CardContent></Card>
+        <Card><CardHeader><CardTitle>Progresso</CardTitle></CardHeader><CardContent className="space-y-3">
+          <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Conclusão</span><span className="font-medium">{project.progress ?? 0}%</span></div>
+          <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${project.progress ?? 0}%` }} /></div>
+          <p className="text-xs text-muted-foreground">Atualize o progresso pela lista de projetos ou no formulário de edição.</p>
+        </CardContent></Card>
       </div>
+      {project.notes ? <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes}</CardContent></Card> : null}
       <AttachmentsPanel entityType="project" entityId={project.id} attachments={projectAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
       <MilestoneManager projectId={project.id} milestones={milestones} createAction={createMilestoneAction} updateAction={updateMilestoneAction} deleteAction={deleteMilestoneAction} />
 

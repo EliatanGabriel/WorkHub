@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { milestoneFormSchema, projectFormSchema } from "@/lib/validations/project";
 import { logActivity } from "@/lib/activity";
-import { archiveProject, createMilestone, createProject, deleteMilestone, updateMilestone, updateProject } from "./service";
+import { archiveProject, createMilestone, createProject, deleteMilestone, deleteProject, updateMilestone, updateProject, updateProjectProgress } from "./service";
 
 function formToProjectInput(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
@@ -14,6 +14,7 @@ function formToProjectInput(formData: FormData) {
     name: String(raw.name ?? ""),
     identifier: String(raw.identifier ?? "").trim().toUpperCase(),
     status: String(raw.status ?? "active"),
+    progress: String(raw.progress ?? "0"),
   });
 }
 
@@ -110,5 +111,55 @@ export async function archiveProjectAction(id: string) {
   await assertAccess();
   await archiveProject(id);
   await logActivity({ action: "archived", entityType: "project", entityId: id });
+  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+}
+
+
+export async function deleteProjectAction(id: string) {
+  await assertAccess();
+  await deleteProject(id);
+  await logActivity({ action: "deleted", entityType: "project", entityId: id });
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  redirect("/projects");
+}
+
+export async function deleteProjectInlineAction(id: string) {
+  await assertAccess();
+  await deleteProject(id);
+  await logActivity({ action: "deleted", entityType: "project", entityId: id });
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+}
+
+export async function createProjectInlineAction(formData: FormData) {
+  await assertAccess();
+  const parsed = formToProjectInput(formData);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  try {
+    const id = await createProject(parsed.data);
+    await logActivity({ action: "created", entityType: "project", entityId: id, metadata: { name: parsed.data.name } });
+  } catch (e) {
+    throw new Error(saveErrorMessage(e));
+  }
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+}
+
+export async function updateProjectInlineAction(id: string, formData: FormData) {
+  await assertAccess();
+  const parsed = formToProjectInput(formData);
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados inválidos");
+  try {
+    await updateProject(id, parsed.data);
+    await logActivity({ action: "updated", entityType: "project", entityId: id, metadata: { name: parsed.data.name } });
+  } catch (e) {
+    throw new Error(saveErrorMessage(e));
+  }
+  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+}
+
+export async function updateProjectProgressAction(id: string, formData: FormData) {
+  await assertAccess();
+  const progress = Number(formData.get("progress") ?? 0);
+  await updateProjectProgress(id, progress);
+  await logActivity({ action: "updated", entityType: "project", entityId: id, metadata: { progress } });
   revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
 }

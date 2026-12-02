@@ -15,6 +15,7 @@ type ProjectData = {
   identifier?: string;
   category?: string | null;
   status?: string;
+  progress?: number;
   technologies?: string[] | null;
   repositoryUrl?: string | null;
   startDate?: Date | null;
@@ -57,12 +58,16 @@ export function ProjectForm({
             <Select name="status" defaultValue={initial?.status ?? "active"}>
               <SelectTrigger aria-label="Status"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="active">Ativo</SelectItem>
+                <SelectItem value="not_started">Não iniciado</SelectItem>
+                <SelectItem value="active">Em andamento</SelectItem>
                 <SelectItem value="paused">Pausado</SelectItem>
                 <SelectItem value="completed">Concluído</SelectItem>
                 <SelectItem value="archived">Arquivado</SelectItem>
               </SelectContent>
             </Select>
+          </FormField>
+          <FormField label="Progresso (%)" htmlFor="progress" hint="0 a 100.">
+            <Input id="progress" name="progress" type="number" min={0} max={100} defaultValue={initial?.progress ?? 0} />
           </FormField>
           <FormField label="Repositório" htmlFor="repositoryUrl" hint="URL completa.">
             <Input id="repositoryUrl" name="repositoryUrl" defaultValue={initial?.repositoryUrl ?? ""} placeholder="https://..." />

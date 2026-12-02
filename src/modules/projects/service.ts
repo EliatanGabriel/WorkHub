@@ -74,8 +74,14 @@ export async function deleteMilestone(id: string) {
   await db.delete(milestones).where(eq(milestones.id, id));
 }
 
+function normalizeProject(data: ProjectFormValues) {
+  const progress = data.status === "completed" ? 100 : Math.max(0, Math.min(100, data.progress ?? 0));
+  const status = progress === 100 && data.status !== "archived" ? "completed" : data.status;
+  return { ...data, progress, status };
+}
+
 export async function createProject(input: ProjectFormValues) {
-  const data = projectFormSchema.parse(input);
+  const data = normalizeProject(projectFormSchema.parse(input));
   const now = new Date();
   const id = crypto.randomUUID();
   await db.insert(projects).values({
@@ -85,6 +91,7 @@ export async function createProject(input: ProjectFormValues) {
     identifier: data.identifier.toUpperCase(),
     category: data.category || null,
     status: data.status,
+    progress: data.progress,
     technologies: parseTechnologies(data.technologies),
     repositoryUrl: data.repositoryUrl || null,
     startDate: parseDateInput(data.startDate),
@@ -98,13 +105,14 @@ export async function createProject(input: ProjectFormValues) {
 }
 
 export async function updateProject(id: string, input: ProjectFormValues) {
-  const data = projectFormSchema.parse(input);
+  const data = normalizeProject(projectFormSchema.parse(input));
   await db.update(projects).set({
     name: data.name,
     description: data.description || null,
     identifier: data.identifier.toUpperCase(),
     category: data.category || null,
     status: data.status,
+    progress: data.progress,
     technologies: parseTechnologies(data.technologies),
     repositoryUrl: data.repositoryUrl || null,
     startDate: parseDateInput(data.startDate),
@@ -114,16 +122,39 @@ export async function updateProject(id: string, input: ProjectFormValues) {
   }).where(eq(projects.id, id));
 }
 
+export async function updateProjectProgress(id: string, progress: number) {
+  const clamped = Math.max(0, Math.min(100, Math.round(progress)));
+  const [row] = await db.select({ status: projects.status }).from(projects).where(eq(projects.id, id)).limit(1);
+  if (!row) throw new Error("Projeto não encontrado");
+  const status = row.status === "archived" ? "archived" : clamped === 100 ? "completed" : row.status === "completed" ? "active" : row.status === "not_started" ? "active" : row.status;
+  await db.update(projects).set({ progress: clamped, status, updatedAt: new Date() }).where(eq(projects.id, id));
+}
+
 export async function archiveProject(id: string) {
   await db.update(projects).set({ status: "archived", updatedAt: new Date() }).where(eq(projects.id, id));
+}
+
+export async function deleteProject(id: string) {
+  await db.delete(projects).where(eq(projects.id, id));
 }
 
 export async function getProjectStats() {
   const [row] = await db.select({
     total: sql<number>`count(*)`,
     active: sql<number>`sum(case when ${projects.status} = 'active' then 1 else 0 end)`,
+    paused: sql<number>`sum(case when ${projects.status} = 'paused' then 1 else 0 end)`,
+    completed: sql<number>`sum(case when ${projects.status} = 'completed' then 1 else 0 end)`,
+    notStarted: sql<number>`sum(case when ${projects.status} = 'not_started' then 1 else 0 end)`,
+    avgProgress: sql<number>`avg(${projects.progress})`,
   }).from(projects);
-  return { total: Number(row?.total ?? 0), active: Number(row?.active ?? 0) };
+  return {
+    total: Number(row?.total ?? 0),
+    active: Number(row?.active ?? 0),
+    paused: Number(row?.paused ?? 0),
+    completed: Number(row?.completed ?? 0),
+    notStarted: Number(row?.notStarted ?? 0),
+    avgProgress: Math.round(Number(row?.avgProgress ?? 0)),
+  };
 }
 
 export async function getProjectDemandSummary(projectId: string) {

@@ -2,7 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 
-export const projectStatusValues = ["active", "paused", "completed", "archived"] as const;
+export const projectStatusValues = ["not_started", "active", "paused", "completed", "archived"] as const;
 export const releaseStatusValues = ["PLANNED", "IN_PROGRESS", "RELEASED", "CANCELLED"] as const;
 export const milestoneKindValues = ["MILESTONE", "SPRINT"] as const;
 export const milestoneStatusValues = ["PLANEJADA", "ATIVA", "CONCLUIDA", "CANCELADA"] as const;
@@ -15,6 +15,7 @@ export const projects = sqliteTable("projects", {
   identifier: text("identifier").notNull().unique(),
   category: text("category"),
   status: text("status", { enum: projectStatusValues }).notNull().default("active"),
+  progress: integer("progress").notNull().default(0),
   technologies: text("technologies", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
   repositoryUrl: text("repository_url"),
   startDate: integer("start_date", { mode: "timestamp_ms" }),
