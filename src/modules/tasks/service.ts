@@ -46,7 +46,7 @@ type TaskParentRow = { id: string; parentTaskId: string | null };
 export type TaskJoinRow = {
   task: typeof tasks.$inferSelect;
   project: { id: string; name: string } | null;
-  category: { id: string; name: string } | null;
+  category: { id: string; name: string; color: string } | null;
   assignee: { id: string; name: string; email: string } | null;
   milestone: { id: string; name: string; kind: string; status: string } | null;
   demand: { id: string; title: string } | null;
@@ -67,7 +67,7 @@ function applyTaskJoins(query: any) { // eslint-disable-line @typescript-eslint/
 function taskJoinFields() {
   return {
     project: { id: projects.id, name: projects.name },
-    category: { id: categories.id, name: categories.name },
+    category: { id: categories.id, name: categories.name, color: categories.color },
     assignee: { id: assigneeUser.id, name: assigneeUser.name, email: assigneeUser.email },
     milestone: { id: milestones.id, name: milestones.name, kind: milestones.kind, status: milestones.status },
     demand: { id: demands.id, title: demands.title },

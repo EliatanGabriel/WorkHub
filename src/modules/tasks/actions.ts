@@ -41,10 +41,16 @@ export async function createTaskInlineAction(fd: FormData) {
 }
 export async function updateTaskAction(id: string, fd: FormData) {
   await assertAccess(); const data=parse(fd); await updateTask(id, data); await logActivity({ action:"updated", entityType:"task", entityId:id, metadata:{ title:data.title } }); revalidateAll(id); redirect(`/tasks/${id}`); }
+
+export async function updateTaskInlineAction(id: string, fd: FormData) {
+  await assertAccess(); const data=parse(fd); await updateTask(id, data); await logActivity({ action:"updated", entityType:"task", entityId:id, metadata:{ title:data.title } }); revalidateAll(id); }
 export async function setTaskStatusAction(id: string, status: "A_FAZER"|"EM_ANDAMENTO"|"CONCLUIDA"|"CANCELADA") {
   await assertAccess(); await setTaskStatus(id, status); await logActivity({ action: status==="CONCLUIDA"?"completed":"status_changed", entityType:"task", entityId:id, metadata:{ status } }); revalidateAll(id); }
 export async function deleteTaskAction(id: string) {
   await assertAccess(); await deleteTask(id); revalidateAll(); redirect("/tasks"); }
+
+export async function deleteTaskInlineAction(id: string) {
+  await assertAccess(); await deleteTask(id); revalidateAll(); }
 export async function addTaskChecklistAction(taskId: string, fd: FormData) {
   await assertAccess(); const title = s(fd,"title").trim(); if (title) await addTaskChecklist(taskId, title); revalidateAll(taskId); }
 export async function toggleTaskChecklistAction(taskId: string, id: string, done: boolean) {

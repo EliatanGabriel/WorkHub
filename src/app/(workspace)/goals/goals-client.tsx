@@ -409,7 +409,7 @@ export function GoalsClient({
   const cats = useMemo(() => ["ALL", ...Array.from(new Set([...categories, ...goals.map((g) => g.category)])).filter(Boolean).sort((a, b) => a.localeCompare(b))], [categories, goals]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" suppressHydrationWarning>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card className="border-border/60"><CardContent className="p-4">
           <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">Total de metas</span><Target className="size-4 text-primary" /></div>
