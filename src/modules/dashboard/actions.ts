@@ -21,7 +21,14 @@ const LEGACY_WIDGET_MAP: Record<string, (typeof dashboardWidgetKeys)[number]> = 
 };
 
 export async function getDashboardSettings() {
-  const stored = await getSettingsSection("dashboard");
+  let stored: unknown = null;
+  try {
+    stored = await getSettingsSection("dashboard");
+  } catch (err) {
+    // Database may not be ready; fall back to default widgets
+    console.warn("getDashboardSettings: failed to read settings", err);
+    return dashboardSettingsSchema.parse({});
+  }
   if (stored && typeof stored === "object" && "widgets" in (stored as Record<string, unknown>)) {
     const raw = (stored as { widgets?: unknown }).widgets;
     if (Array.isArray(raw)) {
