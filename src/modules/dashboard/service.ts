@@ -2,7 +2,7 @@ import { eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import { calendarEvents, categories, demands, goals, knowledgeNotes, projects, qaExecutions, tasks } from "@/lib/db/schema";
 import { toDateKey } from "@/lib/dates";
-import { getRecentActivities } from "@/modules/reports/service";
+import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
 import { getSettings } from "@/modules/settings/service";
 
 const priorityRank: Record<string, number> = { CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
@@ -31,25 +31,26 @@ export async function getDashboardSnapshot() {
   const dayEnd = addDays(dayStart, 1);
   const trendStart = addDays(dayStart, -(TREND_DAYS - 1));
 
-  const [projectRows, demandRows, taskRows, eventRows, qaRows, goalRows, noteCountRows, recent, settings] = await Promise.all([
-    db.select().from(projects),
-    db.select({ demand: demands, project: projects }).from(demands)
-      .leftJoin(projects, eq(demands.projectId, projects.id)),
-    db.select({ task: tasks, category: categories, project: projects }).from(tasks)
-      .leftJoin(categories, eq(tasks.categoryId, categories.id))
-      .leftJoin(projects, eq(tasks.projectId, projects.id)),
-    db.select({ event: calendarEvents, project: projects }).from(calendarEvents)
-      .leftJoin(projects, eq(calendarEvents.projectId, projects.id))
-      .where(gte(calendarEvents.startAt, dayStart))
-      .orderBy(calendarEvents.startAt)
-      .limit(12),
-    db.select({ result: qaExecutions.result, count: sql<number>`count(*)` }).from(qaExecutions)
-      .groupBy(qaExecutions.result),
-    db.select({ id: goals.id, status: goals.status }).from(goals),
-    db.select({ value: sql<number>`count(*)` }).from(knowledgeNotes),
-    getRecentActivities(12),
-    getSettings(),
-  ]);
+  // Try each query independently; if one fails, use empty defaults so the rest of the dashboard still renders
+  let projectRows: any[] = [];
+  let demandRows: any[] = [];
+  let taskRows: any[] = [];
+  let eventRows: any[] = [];
+  let qaRows: any[] = [];
+  let goalRows: any[] = [];
+  let noteCountRows: any[] = [];
+  let recent: any[] = [];
+  let settings: any = {};
+
+  try { projectRows = await db.select().from(projects); } catch (e) { console.warn("Dashboard: failed to fetch projects", e); }
+  try { demandRows = await db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch demands", e); }
+  try { taskRows = await db.select({ task: tasks, category: categories, project: projects }).from(tasks).leftJoin(categories, eq(tasks.categoryId, categories.id)).leftJoin(projects, eq(tasks.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch tasks", e); }
+  try { eventRows = await db.select({ event: calendarEvents, project: projects }).from(calendarEvents).leftJoin(projects, eq(calendarEvents.projectId, projects.id)).where(gte(calendarEvents.startAt, dayStart)).orderBy(calendarEvents.startAt).limit(12); } catch (e) { console.warn("Dashboard: failed to fetch events", e); }
+  try { qaRows = await db.select({ result: qaExecutions.result, count: sql<number>`count(*)` }).from(qaExecutions).groupBy(qaExecutions.result); } catch (e) { console.warn("Dashboard: failed to fetch QA data", e); }
+  try { goalRows = await db.select({ id: goals.id, status: goals.status }).from(goals); } catch (e) { console.warn("Dashboard: failed to fetch goals", e); }
+  try { noteCountRows = await db.select({ value: sql<number>`count(*)` }).from(knowledgeNotes); } catch (e) { console.warn("Dashboard: failed to fetch knowledge notes", e); }
+  try { recent = await getRecentActivities(12); } catch (e) { console.warn("Dashboard: failed to fetch recent activities", e); }
+  try { settings = await getSettings(); } catch (e) { console.warn("Dashboard: failed to fetch settings", e); }
 
   const isOpen = (status: string) => !CLOSED_STATUSES.includes(status);
 
@@ -155,13 +156,13 @@ export async function getDashboardSnapshot() {
     })
     .slice(0, 6);
 
-  const visibleRecent = recent
-    .filter((item) => !["settings", "system"].includes(item.entityType))
+  const visibleRecent = (recent as RecentActivity[])
+    .filter((item: RecentActivity) => !["settings", "system"].includes(item.entityType))
     .slice(0, 8);
 
   return {
     generatedAt: now,
-    profileName: settings.profile.name,
+    profileName: (settings as any).profile?.name ?? "WorkHub",
     today: {
       date: dayStart,
       counts: {
