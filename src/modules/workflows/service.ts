@@ -1,9 +1,54 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, projects, workflowStages } from "@/lib/db/schema";
+import { projects, workflowStages } from "@/lib/db/schema";
 import { workflowStageFormSchema, type WorkflowStageFormValues } from "@/lib/validations/workhub2";
 
-export async function listWorkflowStages(filters?: { projectId?: string; entityType?: "DEMAND" | "TASK" }) {
+type WorkflowEntityType = "DEMAND" | "TASK";
+
+/** Normaliza nomes para comparação (sem acentos, espaços ou pontuação). */
+export function normalizeWorkflowName(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "");
+}
+
+function scopeConditions(projectId: string | null, entityType: WorkflowEntityType) {
+  return [
+    projectId ? eq(workflowStages.projectId, projectId) : isNull(workflowStages.projectId),
+    eq(workflowStages.entityType, entityType),
+  ];
+}
+
+async function assertNameAvailable(input: {
+  projectId: string | null;
+  entityType: WorkflowEntityType;
+  name: string;
+  excludeId?: string;
+}) {
+  const conditions = scopeConditions(input.projectId, input.entityType);
+  if (input.excludeId) conditions.push(ne(workflowStages.id, input.excludeId));
+  const rows = await db
+    .select({ name: workflowStages.name })
+    .from(workflowStages)
+    .where(and(...conditions));
+  const normalized = normalizeWorkflowName(input.name);
+  if (rows.some((row) => normalizeWorkflowName(row.name) === normalized)) {
+    throw new Error("Já existe uma etapa com esse nome neste fluxo.");
+  }
+}
+
+async function nextPosition(projectId: string | null, entityType: WorkflowEntityType) {
+  const [row] = await db
+    .select({ max: sql<number | null>`max(${workflowStages.position})` })
+    .from(workflowStages)
+    .where(and(...scopeConditions(projectId, entityType)));
+  return Number(row?.max ?? -1) + 1;
+}
+
+export async function listWorkflowStages(filters?: { projectId?: string; entityType?: WorkflowEntityType }) {
   const conditions = [];
   if (filters?.projectId) conditions.push(eq(workflowStages.projectId, filters.projectId));
   else conditions.push(isNull(workflowStages.projectId));
@@ -16,25 +61,49 @@ export async function listWorkflowStages(filters?: { projectId?: string; entityT
 export async function listAllWorkflowStages() {
   return db.select({ stage: workflowStages, project: projects })
     .from(workflowStages).leftJoin(projects, eq(workflowStages.projectId, projects.id))
-    .orderBy(asc(workflowStages.projectId), asc(workflowStages.position)).limit(200);
+    .orderBy(asc(workflowStages.projectId), asc(workflowStages.entityType), asc(workflowStages.position));
 }
 
 export async function createWorkflowStage(input: WorkflowStageFormValues) {
   const data = workflowStageFormSchema.parse(input);
+  const projectId = data.projectId || null;
+  await assertNameAvailable({ projectId, entityType: data.entityType, name: data.name });
   const id = crypto.randomUUID();
+  const position = await nextPosition(projectId, data.entityType);
   await db.insert(workflowStages).values({
-    id, projectId: data.projectId || null, entityType: data.entityType,
-    name: data.name, color: data.color, position: 0, isFinal: data.isFinal,
-    createdAt: new Date(), updatedAt: new Date(),
+    id,
+    projectId,
+    entityType: data.entityType,
+    name: data.name,
+    color: data.color,
+    position,
+    isFinal: data.isFinal,
+    createdAt: new Date(),
+    updatedAt: new Date(),
   });
   return id;
 }
 
 export async function updateWorkflowStage(id: string, input: WorkflowStageFormValues) {
   const data = workflowStageFormSchema.parse(input);
+  const projectId = data.projectId || null;
+  const [existing] = await db
+    .select({ projectId: workflowStages.projectId, entityType: workflowStages.entityType, position: workflowStages.position })
+    .from(workflowStages)
+    .where(eq(workflowStages.id, id))
+    .limit(1);
+  if (!existing) throw new Error("Etapa não encontrada.");
+  await assertNameAvailable({ projectId, entityType: data.entityType, name: data.name, excludeId: id });
+  const movedToAnotherFlow = existing.projectId !== projectId || existing.entityType !== data.entityType;
+  const position = movedToAnotherFlow ? await nextPosition(projectId, data.entityType) : existing.position;
   await db.update(workflowStages).set({
-    projectId: data.projectId || null, name: data.name, color: data.color,
-    isFinal: data.isFinal, updatedAt: new Date(),
+    projectId,
+    entityType: data.entityType,
+    name: data.name,
+    color: data.color,
+    position,
+    isFinal: data.isFinal,
+    updatedAt: new Date(),
   }).where(eq(workflowStages.id, id));
 }
 
@@ -43,15 +112,28 @@ export async function deleteWorkflowStage(id: string) {
 }
 
 export async function reorderWorkflowStages(ids: string[]) {
-  for (let i = 0; i < ids.length; i += 1) {
-    await db.update(workflowStages).set({ position: i, updatedAt: new Date() }).where(eq(workflowStages.id, ids[i]));
+  const unique = Array.from(new Set(ids));
+  if (unique.length === 0) return;
+  if (unique.length !== ids.length) throw new Error("Lista de ordenação inválida.");
+
+  const rows = await db
+    .select({ id: workflowStages.id, projectId: workflowStages.projectId, entityType: workflowStages.entityType })
+    .from(workflowStages)
+    .where(inArray(workflowStages.id, unique));
+  if (rows.length !== unique.length) throw new Error("Uma ou mais etapas não foram encontradas.");
+
+  const [first] = rows;
+  if (rows.some((row) => row.projectId !== first.projectId || row.entityType !== first.entityType)) {
+    throw new Error("Todas as etapas devem pertencer ao mesmo fluxo.");
   }
+
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    for (let index = 0; index < unique.length; index += 1) {
+      await tx.update(workflowStages)
+        .set({ position: index, updatedAt: now })
+        .where(eq(workflowStages.id, unique[index]));
+    }
+  });
 }
 
-/** Conta demandas por etapa configurada do projeto. */
-export async function getWorkflowUsage(projectId: string) {
-  const stages = await listWorkflowStages({ projectId, entityType: "DEMAND" });
-  const counts = await db.select({ status: demands.status, count: demands.id })
-    .from(demands).where(eq(demands.projectId, projectId));
-  return stages.map(({ stage }) => ({ stage, count: counts.filter((c) => c.status === stage.name).length }));
-}

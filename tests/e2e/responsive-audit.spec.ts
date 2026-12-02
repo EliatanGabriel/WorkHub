@@ -6,7 +6,7 @@ const viewports = [
   { name: "mobile", width: 390, height: 844 },
 ] as const;
 
-const routes = ["/dashboard", "/projects", "/demands", "/qa", "/tasks", "/calendar", "/knowledge", "/reports"];
+const routes = ["/dashboard", "/projects", "/demands", "/qa", "/tasks", "/calendar", "/knowledge", "/reports", "/workflows"];
 
 for (const vp of viewports) {
   test(`responsive audit ${vp.name}`, async ({ page }) => {

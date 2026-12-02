@@ -1,43 +1,75 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { assertAccess } from "@/lib/security/access";
 import { logActivity } from "@/lib/activity";
-import { workflowStageFormSchema } from "@/lib/validations/workhub2";
+import type { WorkflowStageFormValues } from "@/lib/validations/workhub2";
 import { createWorkflowStage, deleteWorkflowStage, reorderWorkflowStages, updateWorkflowStage } from "./service";
 
-function field(fd: FormData, key: string) { return String(fd.get(key) ?? ""); }
-function refresh() { revalidatePath("/workflows"); revalidatePath("/demands"); }
+export type WorkflowActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
 
-function parse(fd: FormData) {
-  return workflowStageFormSchema.parse({
-    projectId: field(fd, "projectId"), entityType: field(fd, "entityType") || "DEMAND",
-    name: field(fd, "name"), color: field(fd, "color") || "#64748b",
-    isFinal: field(fd, "isFinal") === "true",
-  });
+function refresh() {
+  revalidatePath("/workflows");
+  revalidatePath("/demands");
+  revalidatePath("/tasks");
 }
 
-export async function createWorkflowStageAction(fd: FormData) {
-  await assertAccess();
-  const id = await createWorkflowStage(parse(fd));
-  await logActivity({ action: "created", entityType: "workflow_stage", entityId: id });
-  refresh();
+function failure(error: unknown): WorkflowActionResult {
+  if (error instanceof z.ZodError) {
+    return { ok: false, error: error.issues[0]?.message ?? "Dados inválidos." };
+  }
+  if (error instanceof Error && error.message) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: false, error: "Não foi possível concluir a ação." };
 }
 
-export async function updateWorkflowStageAction(id: string, fd: FormData) {
-  await assertAccess();
-  await updateWorkflowStage(id, parse(fd));
-  refresh();
+export async function createWorkflowStageAction(input: WorkflowStageFormValues): Promise<WorkflowActionResult> {
+  try {
+    await assertAccess();
+    const id = await createWorkflowStage(input);
+    await logActivity({ action: "created", entityType: "workflow_stage", entityId: id, metadata: { name: input.name } });
+    refresh();
+    return { ok: true, id };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
-export async function deleteWorkflowStageAction(id: string) {
-  await assertAccess();
-  await deleteWorkflowStage(id);
-  refresh();
+export async function updateWorkflowStageAction(id: string, input: WorkflowStageFormValues): Promise<WorkflowActionResult> {
+  try {
+    await assertAccess();
+    await updateWorkflowStage(id, input);
+    await logActivity({ action: "updated", entityType: "workflow_stage", entityId: id, metadata: { name: input.name } });
+    refresh();
+    return { ok: true, id };
+  } catch (error) {
+    return failure(error);
+  }
 }
 
-export async function reorderWorkflowStagesAction(ids: string[]) {
-  await assertAccess();
-  await reorderWorkflowStages(ids);
-  refresh();
+export async function deleteWorkflowStageAction(id: string): Promise<WorkflowActionResult> {
+  try {
+    await assertAccess();
+    await deleteWorkflowStage(id);
+    await logActivity({ action: "deleted", entityType: "workflow_stage", entityId: id });
+    refresh();
+    return { ok: true, id };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+export async function reorderWorkflowStagesAction(ids: string[]): Promise<WorkflowActionResult> {
+  try {
+    await assertAccess();
+    await reorderWorkflowStages(ids);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return failure(error);
+  }
 }
