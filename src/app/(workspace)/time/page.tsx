@@ -1,71 +1,146 @@
-import { Button } from "@/components/ui/button";
+import { Clock, ListChecks, CalendarDays } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { PomodoroTimer } from "@/components/pomodoro-timer";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listTasks } from "@/modules/tasks/service";
 import { listProjects } from "@/modules/projects/service";
 import { listDemands } from "@/modules/demands/service";
 import { getRunningTimer, listTimeEntries, listTimers, getTimeSummary } from "@/modules/time/service";
 import { pauseTimerAction, resumeTimerAction, stopTimerAction, startTimerAction, addManualTimeAction, deleteTimeEntryAction } from "@/modules/time/actions";
-import { formatDate } from "@/lib/dates";
+import { MainTimer } from "@/components/time/main-timer";
+import { ManualEntryForm } from "@/components/time/manual-entry-form";
+import { TimeHistory, type TimeHistoryEntry } from "@/components/time/time-history";
+import { PomodoroCountIndicator } from "@/components/time/pomodoro-count-indicator";
+import { fmtMinutes } from "@/components/time/format";
 
-function fmt(minutes: number) { const h = Math.floor(minutes / 60); const m = minutes % 60; return h > 0 ? `${h}h ${m}min` : `${m}min`; }
+function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
 export default async function TimePage() {
-  const [tasks, projects, demands, running, timers, entries, summary] = await Promise.all([
-    listTasks({ sort: "created_desc" }), listProjects(), listDemands(),
-    getRunningTimer(), listTimers(), listTimeEntries(), getTimeSummary(),
+  const todayStart = startOfDay(new Date());
+  const todayEnd = addDays(todayStart, 1);
+
+  const [tasks, projects, demands, running, timers, entries, summary, todaySummary] = await Promise.all([
+    listTasks({ sort: "created_desc" }),
+    listProjects(),
+    listDemands(),
+    getRunningTimer(),
+    listTimers(),
+    listTimeEntries(),
+    getTimeSummary(),
+    getTimeSummary({ from: todayStart, to: todayEnd }),
   ]);
-  const taskOptions = tasks.map(({ task }) => task);
+
+  const taskOptions = tasks.map(({ task }) => ({ id: task.id, title: task.title }));
+  const projectOptions = projects.map((p) => ({ id: p.id, name: p.name }));
+  const demandOptions = demands.map(({ demand }) => ({ id: demand.id, title: demand.title }));
+  const pausedTimers = timers.filter((t) => t.status === "PAUSED");
+
+  const historyEntries: TimeHistoryEntry[] = entries.map(({ entry, task, project }) => ({
+    id: entry.id,
+    startedAt: (entry.startedAt instanceof Date ? entry.startedAt : new Date(entry.startedAt)).toISOString(),
+    description: entry.description ?? null,
+    source: entry.source,
+    durationMinutes: entry.durationMinutes,
+    taskTitle: task?.title ?? null,
+    projectName: project?.name ?? null,
+    projectId: entry.projectId ?? project?.id ?? null,
+  }));
+
+  const runningTimer = running
+    ? {
+        id: running.id,
+        taskId: running.taskId,
+        projectId: running.projectId,
+        description: running.description,
+        status: running.status,
+        startedAt: running.startedAt,
+        accumulatedMinutes: running.accumulatedMinutes,
+      }
+    : null;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <TutorialHint
         id="time"
         title="Como usar Registro de Tempo"
         steps={[
           { title: "Cronômetro", description: "Inicie o cronômetro vinculado a uma tarefa ou demanda." },
+          { title: "Pomodoro", description: "Use sessões de foco e pausas com o temporizador Pomodoro." },
           { title: "Manual", description: "Registre apontamentos manuais com data, duração e descrição." },
           { title: "Relatórios", description: "Visualize o tempo gasto por projeto, demanda e tarefa em Relatórios." },
         ]}
       />
-      <div><h1 className="text-2xl font-semibold tracking-tight">Registro de tempo</h1><p className="text-sm text-muted-foreground">Cronômetro e apontamentos manuais vinculados a tarefas, projetos e demandas.</p></div>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card><CardHeader><CardTitle>Total apontado</CardTitle></CardHeader><CardContent><p className="text-3xl font-semibold">{fmt(summary.totalMinutes)}</p><p className="text-sm text-muted-foreground">{summary.count} apontamentos</p></CardContent></Card>
-        <Card className="md:col-span-2"><CardHeader><CardTitle>Cronômetro</CardTitle></CardHeader><CardContent className="space-y-3">
-          {running ? <div className="flex flex-wrap items-center gap-3"><Badge className="animate-pulse">Em execução</Badge><span className="text-sm">{taskOptions.find((t) => t.id === running.taskId)?.title ?? projects.find((p) => p.id === running.projectId)?.name ?? "Sem vínculo"}</span><form action={pauseTimerAction.bind(null, running.id)}><Button type="submit" size="sm" variant="secondary">Pausar</Button></form><form action={stopTimerAction.bind(null, running.id)}><Button type="submit" size="sm">Finalizar</Button></form></div>
-            : <form action={startTimerAction} className="grid gap-2 md:grid-cols-4"><select name="taskId" aria-label="Tarefa" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Sem tarefa</option>{taskOptions.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select><select name="projectId" aria-label="Projeto" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Sem projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><Input name="description" placeholder="Descrição" /><Button type="submit">Iniciar</Button></form>}
-          {timers.filter((t) => t.status === "PAUSED").length > 0 && <div className="space-y-1 text-sm">{timers.filter((t) => t.status === "PAUSED").map((t) => <div key={t.id} className="flex items-center gap-2"><Badge variant="secondary">Pausado</Badge><span className="flex-1">{t.description ?? t.id.slice(0, 8)} · {fmt(t.accumulatedMinutes)}</span><form action={resumeTimerAction.bind(null, t.id)}><Button type="submit" size="sm" variant="outline">Retomar</Button></form><form action={stopTimerAction.bind(null, t.id)}><Button type="submit" size="sm">Finalizar</Button></form></div>)}</div>}
-        </CardContent></Card>
-      </div>
+      {/* 1. Cabeçalho */}
+      <header className="flex flex-col gap-1">
+        <div className="flex items-center gap-2">
+          <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Clock className="size-5" /></span>
+          <h1 className="text-2xl font-semibold tracking-tight">Registro de tempo</h1>
+        </div>
+        <p className="text-sm text-muted-foreground">Acompanhe seu tempo de trabalho, organize sessões de foco e registre atividades.</p>
+      </header>
 
-      <PomodoroTimer />
+      {/* 2. Indicadores */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Indicadores de produtividade">
+        <Card className="transition-shadow">
+          <CardContent className="flex items-center gap-3 p-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary"><Clock className="size-4" /></span>
+            <div className="min-w-0">
+              <p className="text-2xl font-semibold leading-none tabular-nums">{fmtMinutes(summary.totalMinutes)}</p>
+              <p className="mt-1 truncate text-xs font-medium text-muted-foreground">Tempo total apontado</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="transition-shadow">
+          <CardContent className="flex items-center gap-3 p-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><ListChecks className="size-4" /></span>
+            <div className="min-w-0">
+              <p className="text-2xl font-semibold leading-none tabular-nums">{summary.count}</p>
+              <p className="mt-1 truncate text-xs font-medium text-muted-foreground">Quantidade de apontamentos</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card className="transition-shadow">
+          <CardContent className="flex items-center gap-3 p-4">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><CalendarDays className="size-4" /></span>
+            <div className="min-w-0">
+              <p className="text-2xl font-semibold leading-none tabular-nums">{fmtMinutes(todaySummary.totalMinutes)}</p>
+              <p className="mt-1 truncate text-xs font-medium text-muted-foreground">Tempo registrado hoje</p>
+            </div>
+          </CardContent>
+        </Card>
+        <PomodoroCountIndicator />
+      </section>
 
-      <Card><CardHeader><CardTitle>Apontamento manual</CardTitle></CardHeader><CardContent>
-        <form action={addManualTimeAction} className="grid gap-2 md:grid-cols-6">
-          <select name="taskId" aria-label="Tarefa" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Tarefa</option>{taskOptions.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>
-          <select name="projectId" aria-label="Projeto" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-          <select name="demandId" aria-label="Demanda" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Demanda</option>{demands.map(({ demand }) => <option key={demand.id} value={demand.id}>{demand.title}</option>)}</select>
-          <Input name="date" type="date" required aria-label="Data" defaultValue={new Date().toISOString().slice(0, 10)} />
-          <Input name="startTime" type="time" required aria-label="Início" defaultValue="09:00" />
-          <Input name="endTime" type="time" required aria-label="Fim" defaultValue="10:00" />
-          <Input name="description" placeholder="Descrição" className="md:col-span-5" />
-          <Button type="submit">Adicionar</Button>
-        </form>
-      </CardContent></Card>
+      {/* 3. Controle de tempo: Cronômetro + Pomodoro lado a lado */}
+      <section className="grid gap-4 lg:grid-cols-2" aria-label="Controle de tempo">
+        <div id="main-timer" className="scroll-mt-24">
+          <MainTimer
+            running={runningTimer}
+            pausedTimers={pausedTimers}
+            tasks={taskOptions}
+            projects={projectOptions}
+            startTimerAction={startTimerAction}
+            pauseTimerAction={pauseTimerAction}
+            resumeTimerAction={resumeTimerAction}
+            stopTimerAction={stopTimerAction}
+          />
+        </div>
+        <div id="pomodoro" className="scroll-mt-24">
+          <PomodoroTimer />
+        </div>
+      </section>
 
-      <Card><CardHeader><CardTitle>Apontamentos ({entries.length})</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table>
-        <TableHeader><TableRow><TableHead>Data</TableHead><TableHead>Tarefa</TableHead><TableHead>Projeto</TableHead><TableHead>Descrição</TableHead><TableHead>Origem</TableHead><TableHead>Duração</TableHead><TableHead /></TableRow></TableHeader>
-        <TableBody>{entries.map(({ entry, task, project }) => <TableRow key={entry.id}>
-          <TableCell>{formatDate(entry.startedAt)}</TableCell><TableCell>{task?.title ?? "—"}</TableCell><TableCell>{project?.name ?? "—"}</TableCell><TableCell>{entry.description ?? "—"}</TableCell><TableCell><Badge variant="outline">{entry.source}</Badge></TableCell><TableCell className="font-medium">{fmt(entry.durationMinutes)}</TableCell>
-          <TableCell><form action={deleteTimeEntryAction.bind(null, entry.id)}><Button type="submit" size="sm" variant="ghost">Excluir</Button></form></TableCell>
-        </TableRow>)}
-        {entries.length === 0 && <TableRow><TableCell colSpan={7} className="text-muted-foreground">Nenhum apontamento.</TableCell></TableRow>}
-        </TableBody>
-      </Table></div></CardContent></Card>
+      {/* 4. Apontamento manual */}
+      <section id="manual-entry" className="scroll-mt-24" aria-label="Apontamento manual">
+        <ManualEntryForm tasks={taskOptions} projects={projectOptions} demands={demandOptions} action={addManualTimeAction} />
+      </section>
+
+      {/* 5. Histórico */}
+      <section id="history" className="scroll-mt-24" aria-label="Apontamentos">
+        <TimeHistory entries={historyEntries} deleteTimeEntryAction={deleteTimeEntryAction} />
+      </section>
     </div>
   );
 }

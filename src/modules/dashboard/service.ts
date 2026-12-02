@@ -32,6 +32,7 @@ export async function getDashboardSnapshot() {
   const trendStart = addDays(dayStart, -(TREND_DAYS - 1));
 
   // Try each query independently; if one fails, use empty defaults so the rest of the dashboard still renders
+  /* eslint-disable @typescript-eslint/no-explicit-any */
   let projectRows: any[] = [];
   let demandRows: any[] = [];
   let taskRows: any[] = [];
@@ -41,6 +42,7 @@ export async function getDashboardSnapshot() {
   let noteCountRows: any[] = [];
   let recent: any[] = [];
   let settings: any = {};
+  /* eslint-enable @typescript-eslint/no-explicit-any */
 
   try { projectRows = await db.select().from(projects); } catch (e) { console.warn("Dashboard: failed to fetch projects", e); }
   try { demandRows = await db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch demands", e); }
@@ -162,7 +164,7 @@ export async function getDashboardSnapshot() {
 
   return {
     generatedAt: now,
-    profileName: (settings as any).profile?.name ?? "WorkHub",
+    profileName: (settings as { profile?: { name?: string } } | undefined)?.profile?.name ?? "WorkHub",
     today: {
       date: dayStart,
       counts: {
