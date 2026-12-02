@@ -103,6 +103,14 @@ export async function listTasks(filters?: TaskFilters): Promise<TaskJoinRow[]> {
     .where(where).orderBy(...order);
 }
 
+export async function listTaskChecklistProgress() {
+  return db.select({
+    taskId: taskChecklists.taskId,
+    total: sql<number>`count(*)`,
+    done: sql<number>`coalesce(sum(case when ${taskChecklists.done} = 1 then 1 else 0 end), 0)`,
+  }).from(taskChecklists).groupBy(taskChecklists.taskId);
+}
+
 export async function getTaskById(id: string): Promise<(TaskJoinRow & { checklists: (typeof taskChecklists.$inferSelect)[]; subtasks: TaskJoinRow[] }) | null> {
   const [row] = await applyTaskJoins(db.select({ task: tasks, ...taskJoinFields() }).from(tasks))
     .where(eq(tasks.id, id)).limit(1);

@@ -79,6 +79,14 @@ export async function listDemands(filters?: DemandFilters): Promise<DemandJoinRo
     .where(where).orderBy(...order);
 }
 
+export async function listDemandChecklistProgress() {
+  return db.select({
+    demandId: demandChecklists.demandId,
+    total: sql<number>`count(*)`,
+    done: sql<number>`coalesce(sum(case when ${demandChecklists.done} = 1 then 1 else 0 end), 0)`,
+  }).from(demandChecklists).groupBy(demandChecklists.demandId);
+}
+
 export async function getDemandById(id: string): Promise<(DemandJoinRow & { checklists: (typeof demandChecklists.$inferSelect)[]; history: (typeof demandHistory.$inferSelect)[] }) | null> {
   const [row] = await applyDemandJoins(db.select({ demand: demands, ...demandJoins() }).from(demands))
     .where(eq(demands.id, id)).limit(1);
