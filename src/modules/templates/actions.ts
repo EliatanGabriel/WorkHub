@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertAccess } from "@/lib/security/access";
 import { logActivity } from "@/lib/activity";
 import { templateFormSchema } from "@/lib/validations/workhub2";
-import { createTemplate, deleteTemplate, instantiateTemplate } from "./service";
+import { createTemplate, deleteTemplate, duplicateTemplate, instantiateTemplate, updateTemplate } from "./service";
 
 function field(fd: FormData, key: string) { return String(fd.get(key) ?? ""); }
 
@@ -15,6 +15,24 @@ export async function createTemplateAction(fd: FormData) {
   });
   const id = await createTemplate(data);
   await logActivity({ action: "created", entityType: "template", entityId: id, metadata: { kind: data.kind } });
+  revalidatePath("/templates");
+}
+
+export async function updateTemplateAction(id: string, fd: FormData) {
+  await assertAccess();
+  const data = templateFormSchema.parse({
+    kind: field(fd, "kind"), name: field(fd, "name"), description: field(fd, "description"), payload: field(fd, "payload") || "{}",
+  });
+  await updateTemplate(id, data);
+  await logActivity({ action: "updated", entityType: "template", entityId: id, metadata: { kind: data.kind } });
+  revalidatePath("/templates");
+  revalidatePath(`/templates/${id}`);
+}
+
+export async function duplicateTemplateAction(id: string) {
+  await assertAccess();
+  const newId = await duplicateTemplate(id);
+  await logActivity({ action: "duplicated", entityType: "template", entityId: newId });
   revalidatePath("/templates");
 }
 
