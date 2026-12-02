@@ -16,19 +16,25 @@ import { fmtMinutes } from "@/components/time/format";
 function startOfDay(d: Date) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
 function addDays(d: Date, n: number) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
 
+/** Run a data fetch; on failure log + use a safe default so the page still renders (no schema drift crash). */
+async function safe<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try { return await fn(); } catch (err) { console.warn(`TimePage: failed to fetch ${label}`, err); return fallback; }
+}
+
 export default async function TimePage() {
   const todayStart = startOfDay(new Date());
   const todayEnd = addDays(todayStart, 1);
 
+  const emptySummary = { totalMinutes: 0, count: 0 };
   const [tasks, projects, demands, running, timers, entries, summary, todaySummary] = await Promise.all([
-    listTasks({ sort: "created_desc" }),
-    listProjects(),
-    listDemands(),
-    getRunningTimer(),
-    listTimers(),
-    listTimeEntries(),
-    getTimeSummary(),
-    getTimeSummary({ from: todayStart, to: todayEnd }),
+    safe("tasks", () => listTasks({ sort: "created_desc" }), []),
+    safe("projects", () => listProjects(), []),
+    safe("demands", () => listDemands(), []),
+    safe("running timer", () => getRunningTimer(), null),
+    safe("timers", () => listTimers(), []),
+    safe("time entries", () => listTimeEntries(), []),
+    safe("summary", () => getTimeSummary(), emptySummary),
+    safe("today summary", () => getTimeSummary({ from: todayStart, to: todayEnd }), emptySummary),
   ]);
 
   const taskOptions = tasks.map(({ task }) => ({ id: task.id, title: task.title }));
