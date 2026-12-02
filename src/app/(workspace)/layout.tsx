@@ -17,11 +17,12 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   } catch {
     // Database may not be ready; use defaults
   }
+  const profileName = (settings as { profile?: { name?: string } } | undefined)?.profile?.name ?? "WorkHub";
   return (
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <AppHeader profileName={settings.profile.name} unreadNotifications={unreadNotifications} />
+        <AppHeader profileName={profileName} unreadNotifications={unreadNotifications} />
         <div className="flex-1 overflow-auto bg-background pb-16 md:pb-0">
           <div className="mx-auto max-w-[1600px] p-4 md:p-6 lg:p-8">{children}</div>
         </div>
