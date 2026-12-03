@@ -12,7 +12,6 @@ import {
   BookOpen,
   BarChart3,
   Settings,
-  Command,
   Inbox,
   Timer,
   Bell,
@@ -38,6 +37,7 @@ import {
   SidebarMenuItem,
   SidebarRail,
 } from "@/components/ui/sidebar";
+import { WorkHubMark } from "@/components/brand/workhub-mark";
 
 const navGroups = [
   {
@@ -95,9 +95,7 @@ export function AppSidebar() {
               className="rounded-xl hover:bg-sidebar-accent/80 transition-all duration-200"
               render={
                 <Link href="/dashboard">
-                  <div className="flex aspect-square size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-primary/80 text-primary-foreground shadow-sm">
-                    <Command className="size-4" />
-                  </div>
+                  <WorkHubMark className="size-9 rounded-xl shadow-sm" />
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-bold text-base">WorkHub</span>
                     <span className="truncate text-xs text-muted-foreground/70">Personal Work Management</span>
