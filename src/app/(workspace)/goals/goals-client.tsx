@@ -94,7 +94,6 @@ function GoalForm({
   form: FormState; setForm: (f: FormState) => void; projects: ProjectOpt[]; categories: string[];
   onSubmit: () => void; submitLabel: string; pending: boolean;
 }) {
-  const isBool = form.type === "BOOLEAN";
   return (
     <div className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
