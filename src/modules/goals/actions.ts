@@ -17,7 +17,7 @@ function parse(fd: FormData) {
     scope: field(fd, "scope") || "PERSONAL",
     projectId: field(fd, "projectId"),
     category: field(fd, "category"),
-    targetValue: field(fd, "targetValue") || "100",
+
     startDate: field(fd, "startDate"),
     dueDate: field(fd, "dueDate"),
   });

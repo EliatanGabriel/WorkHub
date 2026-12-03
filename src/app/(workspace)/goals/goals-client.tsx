@@ -25,13 +25,13 @@ export type GoalItem = {
 type ProjectOpt = { id: string; name: string };
 type FormState = {
   title: string; description: string; type: "PAGES" | "BOOLEAN"; scope: "PERSONAL" | "PROJECT";
-  projectId: string; category: string; targetValue: string;
+  projectId: string; category: string;
   startDate: string; dueDate: string;
 };
 
 const emptyForm: FormState = {
   title: "", description: "", type: "PAGES", scope: "PERSONAL", projectId: "",
-  category: "Geral", targetValue: "100", startDate: "", dueDate: "",
+  category: "Geral", startDate: "", dueDate: "",
 };
 
 function toDateInput(iso: string | null) { return iso ? iso.slice(0, 10) : ""; }
@@ -75,7 +75,6 @@ function buildFormData(f: FormState) {
   fd.set("scope", f.scope);
   fd.set("projectId", f.scope === "PROJECT" ? f.projectId : "");
   fd.set("category", f.category.trim() || "Geral");
-  fd.set("targetValue", f.type === "BOOLEAN" ? "1" : String(Math.max(1, Number(f.targetValue) || 1)));
   fd.set("startDate", f.startDate);
   fd.set("dueDate", f.dueDate);
   return fd;
@@ -85,7 +84,6 @@ function formFromGoal(g: GoalItem): FormState {
   return {
     title: g.title, description: g.description ?? "", type: g.type, scope: g.scope,
     projectId: g.projectId ?? "", category: g.category || "Geral",
-    targetValue: String(g.targetValue),
     startDate: toDateInput(g.startDate), dueDate: toDateInput(g.dueDate),
   };
 }
@@ -119,7 +117,7 @@ function GoalForm({
           <span className="text-sm font-medium">Tipo</span>
           <select value={form.type} onChange={(e) => {
             const type = e.target.value as FormState["type"];
-            setForm({ ...form, type, targetValue: type === "BOOLEAN" ? "1" : form.targetValue === "1" ? "100" : form.targetValue });
+            setForm({ ...form, type });
           }} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
             <option value="PAGES">Numérica (progresso)</option>
             <option value="BOOLEAN">Sim/Não</option>
@@ -146,12 +144,7 @@ function GoalForm({
             </select>
           </label>
         )}
-        {!isBool && (
-          <label className="space-y-1.5">
-            <span className="text-sm font-medium">Objetivo *</span>
-            <Input type="number" min={1} value={form.targetValue} onChange={(e) => setForm({ ...form, targetValue: e.target.value })} />
-          </label>
-        )}
+
         <label className="space-y-1.5">
           <span className="text-sm font-medium">Início</span>
           <Input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />

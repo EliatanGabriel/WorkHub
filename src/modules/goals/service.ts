@@ -17,9 +17,9 @@ export async function listGoals(filters?: { status?: string; scope?: string; cat
     .orderBy(desc(goals.createdAt)).limit(200);
 }
 
-function normalizeGoal(data: GoalFormValues, currentValue = 0, completedAt: Date | null = null) {
+function normalizeGoal(data: GoalFormValues, currentValue = 0, completedAt: Date | null = null, existingTarget = 100) {
   const isBoolean = data.type === "BOOLEAN";
-  const targetValue = isBoolean ? 1 : Math.max(1, data.targetValue);
+  const targetValue = isBoolean ? 1 : Math.max(1, existingTarget);
   const nextValue = isBoolean ? (currentValue >= 1 ? 1 : 0) : Math.min(Math.max(0, currentValue), targetValue);
   const completed = nextValue >= targetValue;
   return {
@@ -33,7 +33,7 @@ function normalizeGoal(data: GoalFormValues, currentValue = 0, completedAt: Date
 }
 
 export async function createGoal(input: GoalFormValues) {
-  const data = normalizeGoal(goalFormSchema.parse(input));
+  const data = normalizeGoal(goalFormSchema.parse(input), 0, null, 100);
   const id = crypto.randomUUID();
   await db.insert(goals).values({
     id,
@@ -58,7 +58,7 @@ export async function createGoal(input: GoalFormValues) {
 export async function updateGoal(id: string, input: GoalFormValues) {
   const [existing] = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
   if (!existing) throw new Error("Meta não encontrada");
-  const data = normalizeGoal(goalFormSchema.parse(input), existing.currentValue, existing.completedAt);
+  const data = normalizeGoal(goalFormSchema.parse(input), existing.currentValue, existing.completedAt, existing.targetValue);
   await db.update(goals).set({
     title: data.title,
     description: data.description || null,
