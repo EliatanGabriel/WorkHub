@@ -17,7 +17,7 @@ export type GoalHistoryItem = { id: string; fromValue: number; toValue: number; 
 export type GoalItem = {
   id: string; title: string; description: string | null; type: "PAGES" | "BOOLEAN";
   scope: "PERSONAL" | "PROJECT"; projectId: string | null; projectName: string | null;
-  category: string; unit: string; targetValue: number; currentValue: number;
+  category: string; targetValue: number; currentValue: number;
   startDate: string | null; dueDate: string | null; status: "ACTIVE" | "COMPLETED" | "ARCHIVED";
   completedAt: string | null; isOverdue: boolean; history: GoalHistoryItem[];
 };
@@ -25,13 +25,13 @@ export type GoalItem = {
 type ProjectOpt = { id: string; name: string };
 type FormState = {
   title: string; description: string; type: "PAGES" | "BOOLEAN"; scope: "PERSONAL" | "PROJECT";
-  projectId: string; category: string; unit: string; targetValue: string; currentValue: string;
+  projectId: string; category: string; targetValue: string;
   startDate: string; dueDate: string;
 };
 
 const emptyForm: FormState = {
   title: "", description: "", type: "PAGES", scope: "PERSONAL", projectId: "",
-  category: "Geral", unit: "páginas", targetValue: "100", currentValue: "0", startDate: "", dueDate: "",
+  category: "Geral", targetValue: "100", startDate: "", dueDate: "",
 };
 
 function toDateInput(iso: string | null) { return iso ? iso.slice(0, 10) : ""; }
@@ -75,9 +75,7 @@ function buildFormData(f: FormState) {
   fd.set("scope", f.scope);
   fd.set("projectId", f.scope === "PROJECT" ? f.projectId : "");
   fd.set("category", f.category.trim() || "Geral");
-  fd.set("unit", f.type === "BOOLEAN" ? "" : (f.unit.trim() || "unidades"));
   fd.set("targetValue", f.type === "BOOLEAN" ? "1" : String(Math.max(1, Number(f.targetValue) || 1)));
-  fd.set("currentValue", f.type === "BOOLEAN" ? f.currentValue : String(Math.max(0, Number(f.currentValue) || 0)));
   fd.set("startDate", f.startDate);
   fd.set("dueDate", f.dueDate);
   return fd;
@@ -86,8 +84,8 @@ function buildFormData(f: FormState) {
 function formFromGoal(g: GoalItem): FormState {
   return {
     title: g.title, description: g.description ?? "", type: g.type, scope: g.scope,
-    projectId: g.projectId ?? "", category: g.category || "Geral", unit: g.unit || "páginas",
-    targetValue: String(g.targetValue), currentValue: String(g.currentValue),
+    projectId: g.projectId ?? "", category: g.category || "Geral",
+    targetValue: String(g.targetValue),
     startDate: toDateInput(g.startDate), dueDate: toDateInput(g.dueDate),
   };
 }
@@ -121,7 +119,7 @@ function GoalForm({
           <span className="text-sm font-medium">Tipo</span>
           <select value={form.type} onChange={(e) => {
             const type = e.target.value as FormState["type"];
-            setForm({ ...form, type, targetValue: type === "BOOLEAN" ? "1" : form.targetValue === "1" ? "100" : form.targetValue, currentValue: type === "BOOLEAN" ? (Number(form.currentValue) >= 1 ? "1" : "0") : form.currentValue, unit: type === "BOOLEAN" ? "" : (form.unit || "unidades") });
+            setForm({ ...form, type, targetValue: type === "BOOLEAN" ? "1" : form.targetValue === "1" ? "100" : form.targetValue });
           }} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
             <option value="PAGES">Numérica (progresso)</option>
             <option value="BOOLEAN">Sim/Não</option>
@@ -149,28 +147,9 @@ function GoalForm({
           </label>
         )}
         {!isBool && (
-          <>
-            <label className="space-y-1.5">
-              <span className="text-sm font-medium">Objetivo *</span>
-              <Input type="number" min={1} value={form.targetValue} onChange={(e) => setForm({ ...form, targetValue: e.target.value })} />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-sm font-medium">Unidade</span>
-              <Input value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="páginas, horas..." maxLength={20} />
-            </label>
-            <label className="space-y-1.5">
-              <span className="text-sm font-medium">Progresso atual</span>
-              <Input type="number" min={0} value={form.currentValue} onChange={(e) => setForm({ ...form, currentValue: e.target.value })} />
-            </label>
-          </>
-        )}
-        {isBool && (
           <label className="space-y-1.5">
-            <span className="text-sm font-medium">Status inicial</span>
-            <select value={form.currentValue} onChange={(e) => setForm({ ...form, currentValue: e.target.value })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-              <option value="0">Pendente</option>
-              <option value="1">Concluída</option>
-            </select>
+            <span className="text-sm font-medium">Objetivo *</span>
+            <Input type="number" min={1} value={form.targetValue} onChange={(e) => setForm({ ...form, targetValue: e.target.value })} />
           </label>
         )}
         <label className="space-y-1.5">
@@ -243,7 +222,7 @@ function QuickProgress({ goal }: { goal: GoalItem }) {
       >
         {pending ? "Salvando..." : "Atualizar"}
       </Button>
-      <span className="text-xs text-muted-foreground">de {goal.targetValue} {goal.unit}</span>
+      <span className="text-xs text-muted-foreground">de {goal.targetValue}</span>
     </div>
   );
 }
@@ -296,12 +275,12 @@ function GoalCard({
           {goal.type === "PAGES" ? (
             <>
               <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">{goal.currentValue} / {goal.targetValue} {goal.unit}</span>
+                <span className="text-muted-foreground">{goal.currentValue} / {goal.targetValue}</span>
                 <span className="font-medium">{p}%</span>
               </div>
               <ProgressBar value={p} completed={s === "COMPLETED"} overdue={s === "OVERDUE"} />
               <p className="text-[11px] text-muted-foreground">
-                {s === "COMPLETED" ? "Concluída" : `Faltam ${remaining} ${goal.unit} para atingir o objetivo`}
+                {s === "COMPLETED" ? "Concluída" : `Faltam ${remaining} para atingir o objetivo`}
               </p>
             </>
           ) : (

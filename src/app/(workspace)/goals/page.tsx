@@ -28,7 +28,6 @@ export default async function GoalsPage() {
       projectId: goal.projectId,
       projectName: project?.name ?? null,
       category: goal.category || "Geral",
-      unit: goal.unit,
       targetValue: goal.targetValue,
       currentValue: goal.currentValue,
       startDate: goal.startDate ? goal.startDate.toISOString() : null,

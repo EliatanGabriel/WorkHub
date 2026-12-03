@@ -86,9 +86,7 @@ export const goalFormSchema = z.object({
   scope: z.enum(["PERSONAL", "PROJECT"]).default("PERSONAL"),
   projectId: optionalId,
   category: z.string().trim().max(60).optional().or(z.literal("")),
-  unit: z.string().trim().max(20).optional().or(z.literal("")),
   targetValue: z.coerce.number().int().min(1).max(1000000).default(100),
-  currentValue: z.coerce.number().int().min(0).max(1000000).default(0),
   startDate: optionalDate,
   dueDate: optionalDate,
 });

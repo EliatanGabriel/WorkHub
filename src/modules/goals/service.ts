@@ -17,20 +17,18 @@ export async function listGoals(filters?: { status?: string; scope?: string; cat
     .orderBy(desc(goals.createdAt)).limit(200);
 }
 
-function normalizeGoal(data: GoalFormValues) {
+function normalizeGoal(data: GoalFormValues, currentValue = 0, completedAt: Date | null = null) {
   const isBoolean = data.type === "BOOLEAN";
   const targetValue = isBoolean ? 1 : Math.max(1, data.targetValue);
-  const currentValue = isBoolean
-    ? (data.currentValue >= 1 ? 1 : 0)
-    : Math.min(Math.max(0, data.currentValue), targetValue);
+  const nextValue = isBoolean ? (currentValue >= 1 ? 1 : 0) : Math.min(Math.max(0, currentValue), targetValue);
+  const completed = nextValue >= targetValue;
   return {
     ...data,
     category: data.category?.trim() || "Geral",
-    unit: isBoolean ? "" : (data.unit?.trim() || "unidades"),
     targetValue,
-    currentValue,
-    status: currentValue >= targetValue ? "COMPLETED" as const : "ACTIVE" as const,
-    completedAt: currentValue >= targetValue ? new Date() : null,
+    currentValue: nextValue,
+    status: completed ? "COMPLETED" as const : "ACTIVE" as const,
+    completedAt: completed ? (completedAt ?? new Date()) : null,
   };
 }
 
@@ -45,7 +43,6 @@ export async function createGoal(input: GoalFormValues) {
     scope: data.scope,
     projectId: data.projectId || null,
     category: data.category,
-    unit: data.unit,
     targetValue: data.targetValue,
     currentValue: data.currentValue,
     startDate: parseDateInput(data.startDate),
@@ -59,7 +56,9 @@ export async function createGoal(input: GoalFormValues) {
 }
 
 export async function updateGoal(id: string, input: GoalFormValues) {
-  const data = normalizeGoal(goalFormSchema.parse(input));
+  const [existing] = await db.select().from(goals).where(eq(goals.id, id)).limit(1);
+  if (!existing) throw new Error("Meta não encontrada");
+  const data = normalizeGoal(goalFormSchema.parse(input), existing.currentValue, existing.completedAt);
   await db.update(goals).set({
     title: data.title,
     description: data.description || null,
@@ -67,7 +66,6 @@ export async function updateGoal(id: string, input: GoalFormValues) {
     scope: data.scope,
     projectId: data.projectId || null,
     category: data.category,
-    unit: data.unit,
     targetValue: data.targetValue,
     currentValue: data.currentValue,
     startDate: parseDateInput(data.startDate),
