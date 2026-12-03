@@ -64,6 +64,13 @@
       "when": 1796190000000,
       "tag": "0008_projects_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796262361059,
+      "tag": "0009_dry_speed",
+      "breakpoints": true
     }
   ]
 }
