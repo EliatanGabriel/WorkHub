@@ -6,12 +6,12 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { listBugs, getBugSummary, type BugSort } from "@/modules/bugs/service";
-import { updateBugAction } from "@/modules/bugs/actions";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
 import { formatDate } from "@/lib/dates";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { SeverityBadge, StatusBadge, SEVERITY_LABELS, STATUS_LABELS } from "@/components/bugs/bug-badges";
+import { BugInlineUpdate } from "@/components/bugs/bug-inline-update";
 
 const SORTS: { value: BugSort; label: string }[] = [
   { value: "severity", label: "Maior severidade" },
@@ -122,7 +122,6 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
           <div className="overflow-x-auto rounded-lg border border-border/60"><Table>
             <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="text-xs">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs">Versão</TableHead><TableHead className="text-center text-xs">Reaberturas</TableHead><TableHead className="text-xs">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>
             <TableBody>{bugs.map(({ demand, project, history }) => {
-              const update = updateBugAction.bind(null, demand.id);
               const last = history[0];
               const ver = versionName(demand.versionId) ?? "—";
               return <TableRow key={demand.id}>
@@ -137,7 +136,7 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
                 <TableCell className="text-muted-foreground">{ver}</TableCell>
                 <TableCell className="text-center"><span className={`text-sm font-medium tabular-nums ${demand.reopenedCount > 1 ? "text-red-600 dark:text-red-400" : ""}`}>{demand.reopenedCount}</span></TableCell>
                 <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.updatedAt)}{last && <p className="text-[10px]">{last.action === "REOPENED" ? "reaberto" : last.action === "UPDATED" ? "atualizado" : last.action}</p>}</TableCell>
-                <TableCell className="text-right"><InlineUpdate update={update} demand={demand} releases={releases} /></TableCell>
+                <TableCell className="text-right"><BugInlineUpdate demand={demand} releases={releases} /></TableCell>
               </TableRow>;
             })}</TableBody>
           </Table></div>
@@ -150,21 +149,6 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
 function HiddenFilters({ sp }: { sp: Record<string, string | undefined> }) {
   const keys = ["q", "severity", "status", "projectId", "versionId", "from", "to"];
   return <>{keys.filter((k) => sp[k]).map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />)}</>;
-}
-
-function InlineUpdate({ update, demand, releases }: { update: (fd: FormData) => Promise<void>; demand: { id: string; severity: string | null; status: string; versionId: string | null; resolutionNotes: string | null }; releases: { version: { id: string; name: string } }[] }) {
-  return (
-    <details className="group inline-block text-left">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronDown className="size-3.5" /> Atualizar</summary>
-      <form action={update} className="absolute right-4 z-10 mt-1 grid w-64 gap-1 rounded-lg border border-border/60 bg-card p-2 shadow-md">
-        <label className="text-[10px] text-muted-foreground">Severidade<select name="severity" defaultValue={demand.severity ?? "MEDIUM"} className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs">{Object.entries(SEVERITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="text-[10px] text-muted-foreground">Status<select name="status" defaultValue={demand.status} className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs">{Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-        <label className="text-[10px] text-muted-foreground">Versão<select name="versionId" defaultValue={demand.versionId ?? ""} className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"><option value="">Sem versão</option>{releases.map((r) => <option key={r.version.id} value={r.version.id}>{r.version.name}</option>)}</select></label>
-        <Input name="resolutionNotes" placeholder="Notas de resolução" defaultValue={demand.resolutionNotes ?? ""} className="h-8 text-xs" />
-        <Button type="submit" size="sm" className="h-8">Salvar</Button>
-      </form>
-    </details>
-  );
 }
 
 function Chip({ label }: { label: string }) { return <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5">{label}</span>; }
