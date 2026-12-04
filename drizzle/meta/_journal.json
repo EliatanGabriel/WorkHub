@@ -78,6 +78,13 @@
       "when": 1796342825958,
       "tag": "0010_jittery_black_bolt",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1796346452739,
+      "tag": "0011_lowly_sphinx",
+      "breakpoints": true
     }
   ]
 }

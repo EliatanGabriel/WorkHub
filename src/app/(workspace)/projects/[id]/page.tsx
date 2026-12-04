@@ -11,6 +11,7 @@ import { MilestoneManager } from "@/components/projects/milestone-manager";
 import { listDemands } from "@/modules/demands/service";
 import { listTasks } from "@/modules/tasks/service";
 import { listKnowledgeNotes } from "@/modules/knowledge/service";
+import { listIdeas } from "@/modules/ideas/service";
 import { listAttachments } from "@/modules/attachments/service";
 import { uploadAttachmentAction, deleteAttachmentAction } from "@/modules/attachments/actions";
 import { AttachmentsPanel } from "@/components/shared/attachments-panel";
@@ -20,11 +21,12 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const project = await getProjectById(id);
   if (!project) notFound();
-  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, milestones] = await Promise.all([
+  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, relatedIdeas, milestones] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listKnowledgeNotes({ projectId: project.id }),
+    listIdeas({ projectId: project.id }),
     listMilestoneDetails(project.id),
   ]);
   const demandSummary = relatedDemands.reduce((acc, { demand }) => {
@@ -99,6 +101,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <CardContent><Table><TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Atualizado</TableHead></TableRow></TableHeader><TableBody>
           {relatedNotes.map(({ note }) => <TableRow key={note.id}><TableCell className="font-medium"><Link href={`/knowledge/${note.id}`} className="hover:underline">{note.title}</Link></TableCell><TableCell>{formatDate(note.updatedAt)}</TableCell></TableRow>)}
           {relatedNotes.length === 0 && <TableRow><TableCell colSpan={2} className="text-muted-foreground">Nenhuma nota vinculada.</TableCell></TableRow>}
+        </TableBody></Table></CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Ideias relacionadas</CardTitle><div className="flex gap-2"><Button variant="outline" size="sm" render={<Link href={`/ideas/new?projectId=${project.id}`} />}>Nova ideia</Button><Button variant="outline" size="sm" render={<Link href={`/ideas?projectId=${project.id}`} />}>Ver no módulo</Button></div></CardHeader>
+        <CardContent><Table><TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Status</TableHead><TableHead>Prioridade</TableHead><TableHead>Atualizada</TableHead></TableRow></TableHeader><TableBody>
+          {relatedIdeas.map(({ idea }) => <TableRow key={idea.id}><TableCell className="font-medium"><Link href={`/ideas/${idea.id}`} className="hover:underline">{idea.title}</Link></TableCell><TableCell>{idea.status}</TableCell><TableCell>{idea.priority}</TableCell><TableCell>{formatDate(idea.updatedAt)}</TableCell></TableRow>)}
+          {relatedIdeas.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nenhuma ideia vinculada.</TableCell></TableRow>}
         </TableBody></Table></CardContent>
       </Card>
     </div>

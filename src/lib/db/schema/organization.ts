@@ -11,6 +11,11 @@ export type TaskType = (typeof taskTypeValues)[number];
 export type TaskPriority = (typeof taskPriorityValues)[number];
 export type TaskStatus = (typeof taskStatusValues)[number];
 
+export const projectIdeaStatusValues = ["NOVA", "EM_ANALISE", "APROVADA", "DESCARTADA"] as const;
+export const projectIdeaPriorityValues = ["BAIXA", "MEDIA", "ALTA"] as const;
+export type ProjectIdeaStatus = (typeof projectIdeaStatusValues)[number];
+export type ProjectIdeaPriority = (typeof projectIdeaPriorityValues)[number];
+
 export const categories = sqliteTable("categories", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
@@ -98,6 +103,24 @@ export const knowledgeNotes = sqliteTable("knowledge_notes", {
   index("knowledge_notes_favorite_idx").on(t.isFavorite),
 ]);
 
+export const projectIdeas = sqliteTable("project_ideas", {
+  id: text("id").primaryKey(),
+  title: text("title").notNull(),
+  content: text("content").notNull().default(""),
+  projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }),
+  status: text("status", { enum: projectIdeaStatusValues }).notNull().default("NOVA"),
+  priority: text("priority", { enum: projectIdeaPriorityValues }).notNull().default("MEDIA"),
+  tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  isFavorite: integer("is_favorite", { mode: "boolean" }).notNull().default(false),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [
+  index("project_ideas_project_idx").on(t.projectId),
+  index("project_ideas_status_idx").on(t.status),
+  index("project_ideas_favorite_idx").on(t.isFavorite),
+]);
+
 export const categoriesRelations = relations(categories, ({ many }) => ({ tasks: many(tasks), events: many(calendarEvents), notes: many(knowledgeNotes) }));
 export const tasksRelations = relations(tasks, ({ one, many }) => ({
   category: one(categories, { fields: [tasks.categoryId], references: [categories.id] }),
@@ -112,3 +135,4 @@ export const tasksRelations = relations(tasks, ({ one, many }) => ({
 export const taskChecklistsRelations = relations(taskChecklists, ({ one }) => ({ task: one(tasks, { fields: [taskChecklists.taskId], references: [tasks.id] }) }));
 export const calendarEventsRelations = relations(calendarEvents, ({ one }) => ({ category: one(categories, { fields: [calendarEvents.categoryId], references: [categories.id] }), project: one(projects, { fields: [calendarEvents.projectId], references: [projects.id] }) }));
 export const knowledgeNotesRelations = relations(knowledgeNotes, ({ one }) => ({ category: one(categories, { fields: [knowledgeNotes.categoryId], references: [categories.id] }), project: one(projects, { fields: [knowledgeNotes.projectId], references: [projects.id] }) }));
+export const projectIdeasRelations = relations(projectIdeas, ({ one }) => ({ project: one(projects, { fields: [projectIdeas.projectId], references: [projects.id] }) }));

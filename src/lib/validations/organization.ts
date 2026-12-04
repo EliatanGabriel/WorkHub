@@ -61,7 +61,21 @@ export const knowledgeNoteFormSchema = z.object({
   isFavorite: z.coerce.boolean().optional().default(false),
 });
 
+export const projectIdeaStatusSchema = z.enum(["NOVA", "EM_ANALISE", "APROVADA", "DESCARTADA"]);
+export const projectIdeaPrioritySchema = z.enum(["BAIXA", "MEDIA", "ALTA"]);
+
+export const projectIdeaFormSchema = z.object({
+  title: z.string().trim().min(3).max(200),
+  content: z.string().trim().max(20000).optional().or(z.literal("")),
+  projectId: optionalId,
+  status: projectIdeaStatusSchema.default("NOVA"),
+  priority: projectIdeaPrioritySchema.default("MEDIA"),
+  tags: z.string().trim().max(500).optional().or(z.literal("")),
+  isFavorite: z.coerce.boolean().optional().default(false),
+});
+
 export type CategoryFormValues = z.infer<typeof categoryFormSchema>;
 export type TaskFormValues = z.infer<typeof taskFormSchema>;
 export type CalendarEventFormValues = z.infer<typeof calendarEventFormSchema>;
 export type KnowledgeNoteFormValues = z.infer<typeof knowledgeNoteFormSchema>;
+export type ProjectIdeaFormValues = z.infer<typeof projectIdeaFormSchema>;

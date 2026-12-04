@@ -23,6 +23,7 @@ import {
   LayoutTemplate,
   Activity,
   Sparkles,
+  Lightbulb,
 } from "lucide-react";
 import {
   Sidebar,
@@ -52,6 +53,7 @@ const navGroups = [
     label: "Gestão",
     items: [
       { title: "Projetos", href: "/projects", icon: FolderKanban },
+      { title: "Ideias", href: "/ideas", icon: Lightbulb },
       { title: "Demandas", href: "/demands", icon: ListTodo },
       { title: "QA e testes", href: "/qa", icon: FlaskConical },
       { title: "Versões", href: "/releases", icon: GitBranch },
