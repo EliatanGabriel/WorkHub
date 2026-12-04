@@ -95,7 +95,7 @@ tests/
 
 O projeto está configurado para deploy na Vercel. Os crons rodam na Vercel:
 - `/api/cron/backup` — backup diário às 06:00 UTC
-- `/api/cron/automations` — execução de automações a cada 15 minutos
+- `/api/cron/automations` — execução de automações diária às 07:00 UTC (limite do plano Hobby da Vercel)
 
 Variáveis de ambiente necessárias em produção:
 - `DATABASE_URL` — URL do Turso

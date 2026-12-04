@@ -244,7 +244,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </label>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="canRunInServerlessCron" defaultChecked={automationSettings.canRunInServerlessCron} className="mt-0.5 size-4 rounded border-border" />
-              <span><span className="font-medium">Executar via cron serverless</span><span className="block text-muted-foreground">O endpoint <code>/api/cron/automations</code> roda a cada 15 minutos na Vercel.</span></span>
+              <span><span className="font-medium">Executar via cron serverless</span><span className="block text-muted-foreground">O endpoint <code>/api/cron/automations</code> roda diariamente às 07:00 UTC na Vercel (plano Hobby).</span></span>
             </label>
             <Button type="submit" size="sm">Salvar agendamento</Button>
           </form>
