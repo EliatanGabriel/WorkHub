@@ -69,7 +69,7 @@ export function ReleaseView({
   function clear() { setQuery(""); setStatus(""); setProjectId(""); setFrom(""); setTo(""); }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4" suppressHydrationWarning>
       {/* Pesquisa e filtros */}
       <Card><CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap items-center gap-2">
