@@ -25,6 +25,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import type { DashboardSnapshot } from "@/modules/dashboard/service";
@@ -45,12 +46,6 @@ function plural(count: number, singular: string, pluralForm: string) {
 function joinList(parts: string[]) {
   if (parts.length === 1) return parts[0];
   return `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
-}
-
-function greetingFor(hour: number) {
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
 }
 
 function dayMessage(counts: DashboardSnapshot["today"]["counts"]) {
@@ -114,8 +109,6 @@ const PRIORITY_DOT: Record<string, string> = {
 
 export function DaySummary({ snapshot }: { snapshot: DashboardSnapshot }) {
   const { today, profileName, generatedAt } = snapshot;
-  const name = profileName && profileName !== "WorkHub" ? `, ${profileName}` : "";
-  const greeting = `${greetingFor(generatedAt.getHours())}${name}`;
   const dateLabel = `${capitalize(WEEKDAY.format(today.date))} · ${formatDate(today.date)}`;
 
   const stats: { label: string; value: number; hint: string; href: string; icon: LucideIcon; warn?: boolean }[] = [
@@ -133,7 +126,7 @@ export function DaySummary({ snapshot }: { snapshot: DashboardSnapshot }) {
             <CalendarDays className="size-3.5" />
             {dateLabel}
           </div>
-          <h2 className="text-xl font-semibold tracking-tight md:text-2xl">{greeting}</h2>
+          <DashboardGreeting name={profileName} fallbackHour={generatedAt.getHours()} />
           <p className="max-w-2xl text-sm text-muted-foreground">{dayMessage(today.counts)}</p>
           {today.counts.overdue > 0 && (
             <div className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
