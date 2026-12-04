@@ -28,7 +28,7 @@ export default async function ReportsOverviewPage({ searchParams }: { searchPara
           { title: "Exportar", description: "Clique em 'Exportar CSV' para baixar os dados filtrados." },
         ]}
       />
-      <div className="flex justify-end"><Link href={exportHref} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
+      <div className="flex justify-end gap-2"><Link href={exportHref} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link><Link href="/api/export/pdf?type=overview" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">Exportar PDF</Link></div>
       <ReportFilters {...options} />
       <div className="grid gap-4 md:grid-cols-4">
         <Metric title="Projetos ativos" value={data.projects.active} note={`${data.projects.total} total`} />

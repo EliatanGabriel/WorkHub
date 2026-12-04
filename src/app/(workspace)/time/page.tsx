@@ -5,8 +5,8 @@ import { PomodoroTimer } from "@/components/pomodoro-timer";
 import { listTasks } from "@/modules/tasks/service";
 import { listProjects } from "@/modules/projects/service";
 import { listDemands } from "@/modules/demands/service";
-import { getRunningTimer, listTimeEntries, listTimers, getTimeSummary } from "@/modules/time/service";
-import { pauseTimerAction, resumeTimerAction, stopTimerAction, startTimerAction, addManualTimeAction, deleteTimeEntryAction } from "@/modules/time/actions";
+import { getRunningTimer, listTimeEntries, listTimers, getTimeSummary, getPomodoroStats } from "@/modules/time/service";
+import { pauseTimerAction, resumeTimerAction, stopTimerAction, startTimerAction, addManualTimeAction, deleteTimeEntryAction, logPomodoroSessionAction } from "@/modules/time/actions";
 import { MainTimer } from "@/components/time/main-timer";
 import { ManualEntryForm } from "@/components/time/manual-entry-form";
 import { TimeHistory, type TimeHistoryEntry } from "@/components/time/time-history";
@@ -26,7 +26,7 @@ export default async function TimePage() {
   const todayEnd = addDays(todayStart, 1);
 
   const emptySummary = { totalMinutes: 0, count: 0 };
-  const [tasks, projects, demands, running, timers, entries, summary, todaySummary] = await Promise.all([
+  const [tasks, projects, demands, running, timers, entries, summary, todaySummary, pomodoroStats] = await Promise.all([
     safe("tasks", () => listTasks({ sort: "created_desc" }), []),
     safe("projects", () => listProjects(), []),
     safe("demands", () => listDemands(), []),
@@ -35,6 +35,7 @@ export default async function TimePage() {
     safe("time entries", () => listTimeEntries(), []),
     safe("summary", () => getTimeSummary(), emptySummary),
     safe("today summary", () => getTimeSummary({ from: todayStart, to: todayEnd }), emptySummary),
+    safe("pomodoro stats", () => getPomodoroStats(), { total: 0, minutes: 0 }),
   ]);
 
   const taskOptions = tasks.map(({ task }) => ({ id: task.id, title: task.title }));
@@ -116,7 +117,7 @@ export default async function TimePage() {
             </div>
           </CardContent>
         </Card>
-        <PomodoroCountIndicator />
+        <PomodoroCountIndicator count={pomodoroStats.total} minutes={pomodoroStats.minutes} />
       </section>
 
       {/* 3. Controle de tempo: Cronômetro + Pomodoro lado a lado */}
@@ -134,7 +135,7 @@ export default async function TimePage() {
           />
         </div>
         <div id="pomodoro" className="scroll-mt-24">
-          <PomodoroTimer />
+          <PomodoroTimer initialCompleted={pomodoroStats.total} projects={projectOptions} tasks={taskOptions} logAction={logPomodoroSessionAction} />
         </div>
       </section>
 

@@ -14,7 +14,7 @@ export default async function DemandsReportPage({ searchParams }: { searchParams
   ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   return <div className="space-y-4">
-    <div className="flex justify-end"><Link href={`/api/reports/export?report=demands${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
+    <div className="flex justify-end"><Link href={`/api/reports/export?report=demands${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link><Link href="/api/export/pdf?type=demands" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">Exportar PDF</Link></div>
     <ReportFilters {...options} />
     <div className="grid gap-4 xl:grid-cols-2">
       <CountBarChart title="Demandas por status" data={report.byStatus} />

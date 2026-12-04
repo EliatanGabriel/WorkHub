@@ -5,14 +5,15 @@ import { ProfileForm } from "@/components/settings/profile-form";
 import { PreferencesForm } from "@/components/settings/preferences-form";
 import { SystemForm } from "@/components/settings/system-form";
 import { AutomationsPanel } from "@/components/settings/automations-panel";
-import { runAutomationAction, toggleAutomationAction } from "@/modules/automations/actions";
-import { listAutomationRuns, listAutomations } from "@/modules/automations/service";
+import { runAutomationAction, saveAutomationSettingsAction, toggleAutomationAction } from "@/modules/automations/actions";
+import { getAutomationSettings, listAutomationRuns, listAutomations } from "@/modules/automations/service";
 import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction, runBackupAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { ThemeCustomizer } from "@/components/theme-customizer";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
 import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
+import { isAccessProtectionEnabled } from "@/lib/security/access-cookie";
 
 const exports = [
   ["Visão geral", "/api/reports/export?report=overview"],
@@ -22,13 +23,21 @@ const exports = [
   ["Produtividade", "/api/reports/export?report=productivity"],
 ] as const;
 
+const pdfExports = [
+  ["Visão geral (PDF)", "/api/export/pdf?type=overview"],
+  ["Projetos (PDF)", "/api/export/pdf?type=projects"],
+  ["Demandas (PDF)", "/api/export/pdf?type=demands"],
+  ["Produtividade (PDF)", "/api/export/pdf?type=productivity"],
+] as const;
+
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const [{ error, saved }, values, automationRows, runRows, dashboardSettings] = await Promise.all([
+  const [{ error, saved }, values, automationRows, runRows, dashboardSettings, automationSettings] = await Promise.all([
     searchParams,
     getSettings(),
     listAutomations(),
     listAutomationRuns({ limit: 20 }),
     getDashboardSettings(),
+    getAutomationSettings(),
   ]);
   const automations = automationRows.map((automation) => ({
     id: automation.id,
@@ -100,6 +109,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ))}
               <Link href="/api/settings/export" className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Preferências (JSON)</Link>
             </div>
+            <div className="flex flex-wrap gap-2 pt-2">
+              {pdfExports.map(([label, href]) => (
+                <Link key={href} href={href} className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">{label}</Link>
+              ))}
+            </div>
           </div>
           <div className="space-y-2">
             <h2 className="text-sm font-semibold">Backup completo</h2>
@@ -114,6 +128,26 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <Button type="submit" size="sm" variant="outline">Executar backup agora</Button>
             </form>
           </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Acesso e login</CardTitle>
+          <CardDescription>Proteção por senha e gestão de usuários do WorkHub.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          <p>
+            {isAccessProtectionEnabled()
+              ? "A proteção por senha está ativa. Todas as páginas e APIs exigem o cookie de acesso."
+              : "A proteção por senha está desativada. Defina WORKHUB_ACCESS_PASSWORD para exigir login."}
+          </p>
+          <p className="text-muted-foreground">Usuários cadastrados podem ser gerenciados em <Link href="/users" className="underline">Usuários</Link> e usados na atribuição de demandas e tarefas.</p>
+          {isAccessProtectionEnabled() && (
+            <form action="/api/access/logout" method="post">
+              <Button type="submit" size="sm" variant="outline">Sair / bloquear novamente</Button>
+            </form>
+          )}
         </CardContent>
       </Card>
 
@@ -194,6 +228,30 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardHeader>
         <CardContent>
           <SystemForm action={saveSystemAction} values={values.system} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Agendamento de automações</CardTitle>
+          <CardDescription>Controle se o scheduler em processo e o cron serverless devem executar automações.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form action={saveAutomationSettingsAction} className="space-y-3">
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="enabledByDefault" defaultChecked={automationSettings.enabledByDefault} className="mt-0.5 size-4 rounded border-border" />
+              <span><span className="font-medium">Habilitar automações agendadas</span><span className="block text-muted-foreground">Ativa o scheduler em processo (quando suportado) e permite execuções agendadas.</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="canRunInServerlessCron" defaultChecked={automationSettings.canRunInServerlessCron} className="mt-0.5 size-4 rounded border-border" />
+              <span><span className="font-medium">Executar via cron serverless</span><span className="block text-muted-foreground">O endpoint <code>/api/cron/automations</code> roda a cada 15 minutos na Vercel.</span></span>
+            </label>
+            <Button type="submit" size="sm">Salvar agendamento</Button>
+          </form>
+          <div className="rounded-md border bg-muted/40 p-3 text-xs text-muted-foreground">
+            <p>Variável de ambiente <code>WORKHUB_AUTOMATIONS_ENABLED=true</code> também habilita o scheduler.</p>
+            <p>Configure <code>CRON_SECRET</code> na Vercel para proteger o endpoint de cron.</p>
+          </div>
         </CardContent>
       </Card>
 

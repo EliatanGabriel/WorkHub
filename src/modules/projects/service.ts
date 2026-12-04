@@ -1,8 +1,8 @@
 import { and, desc, eq, like, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, milestones, projects, projectStatusValues, projectVersions } from "@/lib/db/schema";
+import { demands, milestones, projects, projectStatusValues, projectLinks, projectVersions } from "@/lib/db/schema";
 import { parseDateInput } from "@/lib/dates";
-import { milestoneFormSchema, parseTechnologies, projectFormSchema, type MilestoneFormValues, type ProjectFormValues } from "@/lib/validations/project";
+import { milestoneFormSchema, parseTechnologies, projectFormSchema, projectLinkFormSchema, type MilestoneFormValues, type ProjectFormValues, type ProjectLinkFormValues } from "@/lib/validations/project";
 
 export async function listProjects(filters?: { status?: string; category?: string; q?: string }) {
   const conditions = [];
@@ -35,6 +35,74 @@ export async function listMilestones(projectId?: string) {
 export async function listMilestoneDetails(projectId?: string) {
   const where = projectId ? eq(milestones.projectId, projectId) : undefined;
   return db.select().from(milestones).where(where).orderBy(desc(milestones.createdAt));
+}
+
+export async function listProjectLinks(projectId: string) {
+  return db.select().from(projectLinks)
+    .where(eq(projectLinks.projectId, projectId))
+    .orderBy(projectLinks.position, projectLinks.createdAt);
+}
+
+export async function createProjectLink(input: ProjectLinkFormValues) {
+  const data = projectLinkFormSchema.parse(input);
+  const [row] = await db.select({ max: sql<number>`coalesce(max(${projectLinks.position}), -1)` })
+    .from(projectLinks).where(eq(projectLinks.projectId, data.projectId));
+  const id = crypto.randomUUID();
+  const now = new Date();
+  await db.insert(projectLinks).values({
+    id,
+    projectId: data.projectId,
+    type: data.type,
+    label: data.label,
+    url: data.url,
+    position: Number(row?.max ?? -1) + 1,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return id;
+}
+
+export async function deleteProjectLink(id: string) {
+  await db.delete(projectLinks).where(eq(projectLinks.id, id));
+}
+
+/** Cria os links tipados a partir dos campos legados link1/link2/link3, uma única vez. */
+export async function migrateLegacyProjectLinks(projectId: string, legacy: Array<string | null | undefined>) {
+  const existing = await listProjectLinks(projectId);
+  if (existing.length > 0) return existing;
+  const now = new Date();
+  const values = legacy
+    .map((url, index) => ({ url: (url ?? "").trim(), index }))
+    .filter(({ url }) => /^https?:\/\//i.test(url))
+    .map(({ url, index }) => ({
+      id: crypto.randomUUID(),
+      projectId,
+      type: inferProjectLinkType(url),
+      label: inferProjectLinkLabel(url),
+      url,
+      position: index,
+      createdAt: now,
+      updatedAt: now,
+    }));
+  if (values.length) await db.insert(projectLinks).values(values);
+  return listProjectLinks(projectId);
+}
+
+export function inferProjectLinkType(url: string): ProjectLinkFormValues["type"] {
+  const lower = url.toLowerCase();
+  if (/github|gitlab|bitbucket/.test(lower)) return "REPO";
+  if (/vercel|netlify|render|fly\.io|railway/.test(lower)) return "DEPLOY";
+  if (/docs|notion|confluence|readme/.test(lower)) return "DOCS";
+  if (/figma|dribbble|behance/.test(lower)) return "DESIGN";
+  return "OTHER";
+}
+
+function inferProjectLinkLabel(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
 }
 
 export async function createMilestone(input: MilestoneFormValues) {

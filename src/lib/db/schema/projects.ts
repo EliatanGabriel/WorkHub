@@ -27,6 +27,23 @@ export const projects = sqliteTable("projects", {
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 });
 
+export const projectLinkTypeValues = ["REPO", "DEPLOY", "DOCS", "DESIGN", "OTHER"] as const;
+export type ProjectLinkType = (typeof projectLinkTypeValues)[number];
+
+export const projectLinks = sqliteTable("project_links", {
+  id: text("id").primaryKey(),
+  projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  type: text("type", { enum: projectLinkTypeValues }).notNull().default("OTHER"),
+  label: text("label").notNull(),
+  url: text("url").notNull(),
+  position: integer("position").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [
+  index("project_links_project_idx").on(t.projectId),
+  index("project_links_type_idx").on(t.type),
+]);
+
 export const projectVersions = sqliteTable("project_versions", {
   id: text("id").primaryKey(),
   projectId: text("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
@@ -61,6 +78,11 @@ export const projectsRelations = relations(projects, ({ one, many }) => ({
   createdBy: one(users, { fields: [projects.createdById], references: [users.id] }),
   versions: many(projectVersions),
   milestones: many(milestones),
+  links: many(projectLinks),
+}));
+
+export const projectLinksRelations = relations(projectLinks, ({ one }) => ({
+  project: one(projects, { fields: [projectLinks.projectId], references: [projects.id] }),
 }));
 
 export const projectVersionsRelations = relations(projectVersions, ({ one }) => ({

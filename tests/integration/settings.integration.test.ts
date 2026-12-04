@@ -21,11 +21,11 @@ describe("settings service", () => {
 
   it("persists each section independently", async () => {
     await service.setSettingsSection("profile", { name: "Eliatan", email: "eliatan@example.com", role: "PO" });
-    await service.setSettingsSection("preferences", { theme: "dark" });
+    await service.setSettingsSection("preferences", { theme: "dark", locale: "en" });
     await service.setSettingsSection("system", { defaultTaskSort: "priority_desc", weekStartsOn: "monday" });
     expect(await service.getSettings()).toEqual({
       profile: { name: "Eliatan", email: "eliatan@example.com", role: "PO" },
-      preferences: { theme: "dark" },
+      preferences: { theme: "dark", locale: "en" },
       system: { defaultTaskSort: "priority_desc", weekStartsOn: "monday" },
       retentionPolicy: { enabled: true, retentionDays: 30, minBackups: 1 },
     });

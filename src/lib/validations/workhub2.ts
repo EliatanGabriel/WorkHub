@@ -47,7 +47,32 @@ export const notificationPreferencesSchema = z.object({
   pendingTasks: z.coerce.boolean().default(true),
   projectEvents: z.coerce.boolean().default(true),
   daysAhead: z.coerce.number().int().min(0).max(90).default(3),
+  emailEnabled: z.coerce.boolean().default(false),
+  emailTo: z.string().trim().email("E-mail inválido").optional().or(z.literal("")),
+  webhookEnabled: z.coerce.boolean().default(false),
+  webhookUrl: z.string().trim().url("URL inválida").optional().or(z.literal("")),
+  pushEnabled: z.coerce.boolean().default(false),
 });
+
+export const automationSettingsSchema = z.object({
+  enabledByDefault: z.coerce.boolean().default(false),
+  canRunInServerlessCron: z.coerce.boolean().default(true),
+});
+
+export const importPayloadSchema = z.object({
+  type: z.enum(["projects", "demands"]),
+  data: z.array(z.unknown()).min(1).max(5000),
+  dryRun: z.boolean().optional().default(false),
+});
+
+export const userFormSchema = z.object({
+  name: z.string().trim().min(2, "Nome obrigatório").max(120),
+  email: z.string().trim().email("E-mail inválido").max(200),
+  role: z.enum(["ADMIN", "MEMBER", "VIEWER"]).default("MEMBER"),
+  active: z.coerce.boolean().default(true),
+});
+
+export type UserFormValues = z.infer<typeof userFormSchema>;
 
 export const releaseFormSchema = z.object({
   projectId: z.string().uuid(),

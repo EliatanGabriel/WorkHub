@@ -13,7 +13,7 @@ export default async function ProjectsReportPage({ searchParams }: { searchParam
   ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   return <div className="space-y-4">
-    <div className="flex justify-end"><Link href={`/api/reports/export?report=projects${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
+    <div className="flex justify-end"><Link href={`/api/reports/export?report=projects${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link><Link href="/api/export/pdf?type=projects" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">Exportar PDF</Link></div>
     <ReportFilters {...options} />
     <div className="grid gap-4 xl:grid-cols-2">
       <CountBarChart title="Projetos por status" data={report.byStatus} />

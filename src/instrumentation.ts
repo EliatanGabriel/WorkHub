@@ -6,11 +6,14 @@ export async function register() {
   } catch (err) {
     console.warn("[instrumentation] database initialization failed; continuing startup", err instanceof Error ? err.message : String(err));
   }
-  const automationFlag = (process.env.WORKHUB_AUTOMATIONS_ENABLED ?? "").trim().toLowerCase();
-  if (!["1", "true", "yes"].includes(automationFlag)) return;
   try {
-    const { startAutomationScheduler } = await import("./modules/automations/scheduler");
-    startAutomationScheduler();
+    const [{ isAutomationSchedulerEnabled }, { startAutomationScheduler }] = await Promise.all([
+      import("./modules/automations/service"),
+      import("./modules/automations/scheduler"),
+    ]);
+    const enabled = await isAutomationSchedulerEnabled();
+    if (!enabled) return;
+    startAutomationScheduler(true);
   } catch (err) {
     console.warn("[instrumentation] automation scheduler failed; continuing startup", err instanceof Error ? err.message : String(err));
   }

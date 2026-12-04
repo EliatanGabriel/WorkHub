@@ -16,29 +16,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-
-const labels: Record<string, string> = {
-  dashboard: "Dashboard",
-  projects: "Projetos",
-  demands: "Demandas",
-  qa: "QA e testes",
-  tasks: "Tarefas",
-  calendar: "Calendário",
-  knowledge: "Base de conhecimento",
-  inbox: "Caixa de entrada",
-  time: "Registro de tempo",
-  notifications: "Notificações",
-  releases: "Versões",
-  bugs: "Bugs",
-  workflows: "Workflows",
-  gantt: "Cronograma",
-  goals: "Metas",
-  templates: "Modelos",
-  activity: "Atividades",
-  assistant: "Assistente",
-  reports: "Relatórios",
-  settings: "Configurações",
-};
+import { getDictionary } from "@/lib/i18n";
 
 function initialsFor(name?: string) {
   const normalized = (name ?? "").trim() || "WorkHub";
@@ -46,11 +24,12 @@ function initialsFor(name?: string) {
   return (parts.length > 1 ? `${parts[0][0]}${parts[1][0]}` : normalized.slice(0, 2)).toUpperCase();
 }
 
-export function AppHeader({ profileName, unreadNotifications = 0 }: { profileName?: string; unreadNotifications?: number }) {
+export function AppHeader({ profileName, unreadNotifications = 0, locale }: { profileName?: string; unreadNotifications?: number; locale?: string }) {
   const pathname = usePathname();
+  const t = getDictionary(locale);
   const segments = pathname.split("/").filter(Boolean);
   const current = segments[segments.length - 1] ?? "dashboard";
-  const currentLabel = labels[current] ?? current;
+  const currentLabel = t.nav[current] ?? current;
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/40 bg-background/80 backdrop-blur-md px-4 sticky top-0 z-10">
@@ -72,12 +51,12 @@ export function AppHeader({ profileName, unreadNotifications = 0 }: { profileNam
         <kbd className="hidden md:inline-flex items-center gap-1 rounded-md border border-border/50 bg-muted/50 px-2 py-1 text-[10px] font-medium text-muted-foreground">
           <span className="text-xs">⌘</span>K
         </kbd>
-        <Button variant="outline" size="sm" render={<Link href="/inbox" />} aria-label="Criar item na caixa de entrada">
-          <Plus className="size-4" />
-          <span className="hidden sm:inline">Criar</span>
+        <Button variant="outline" size="sm" render={<Link href="/inbox" />} aria-label={t.common.createItem}>
+          <Plus className="size-4" aria-hidden="true" />
+          <span className="hidden sm:inline">{t.common.create}</span>
         </Button>
-        <Button variant="ghost" size="icon" className="relative" render={<Link href="/notifications" />} aria-label={`Notificações${unreadNotifications ? `, ${unreadNotifications} não lidas` : ""}`} data-testid="notifications-trigger">
-          <Bell className="size-4" />
+        <Button variant="ghost" size="icon" className="relative" render={<Link href="/notifications" />} aria-label={`${t.common.openNotifications}${unreadNotifications ? `, ${unreadNotifications}` : ""}`} data-testid="notifications-trigger">
+          <Bell className="size-4" aria-hidden="true" />
           {unreadNotifications > 0 && <span className="absolute right-1 top-1 flex size-4 items-center justify-center rounded-full bg-destructive text-[9px] font-bold text-destructive-foreground">{unreadNotifications > 9 ? "9+" : unreadNotifications}</span>}
         </Button>
         <Avatar size="sm">

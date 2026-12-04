@@ -49,16 +49,35 @@ function writePersisted(p: Persisted) {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(p)); } catch {}
 }
 
-export function PomodoroTimer() {
+export type PomodoroTimerProps = {
+  initialCompleted?: number;
+  projects?: Array<{ id: string; name: string }>;
+  tasks?: Array<{ id: string; title: string }>;
+  logAction?: (input: { minutes: number; projectId?: string; taskId?: string; description?: string }) => Promise<{ ok: boolean }>;
+};
+
+export function PomodoroTimer({ initialCompleted = 0, projects = [], tasks = [], logAction }: PomodoroTimerProps) {
   const [phase, setPhase] = useState<Phase>("work");
   const [timeLeft, setTimeLeft] = useState(DEFAULTS.work);
   const [running, setRunning] = useState(false);
-  const [completed, setCompleted] = useState(0);
+  const [completed, setCompleted] = useState(initialCompleted);
   const [fullscreen, setFullscreen] = useState(false);
   const [settings, setSettings] = useState<PomodoroSettings>({ ...DEFAULTS });
   const [showSettings, setShowSettings] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const [projectId, setProjectId] = useState("");
+  const [taskId, setTaskId] = useState("");
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const persistWorkSession = useCallback(() => {
+    if (!logAction) return;
+    void logAction({
+      minutes: Math.max(1, Math.round(settings.work / 60)),
+      projectId: projectId || undefined,
+      taskId: taskId || undefined,
+      description: "Sessão Pomodoro",
+    }).catch(() => {});
+  }, [logAction, projectId, taskId, settings.work]);
 
   const total = settings[phase];
   const progress = total > 0 ? Math.min(100, Math.max(0, ((total - timeLeft) / total) * 100)) : 0;
@@ -72,7 +91,7 @@ export function PomodoroTimer() {
       safeSettings.cyclesBeforeLongBreak = Math.max(1, Math.floor(safeSettings.cyclesBeforeLongBreak || 4));
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setSettings(safeSettings);
-      setCompleted(Math.max(0, Math.floor(p.completed || 0)));
+      setCompleted(Math.max(initialCompleted, Math.floor(p.completed || 0)));
       setPhase(p.phase === "shortBreak" || p.phase === "longBreak" ? p.phase : "work");
       if (p.running && p.savedAt) {
         const elapsed = Math.max(0, Math.floor((Date.now() - p.savedAt) / 1000));
@@ -91,7 +110,7 @@ export function PomodoroTimer() {
       }
     }
     setHydrated(true);
-  }, []);
+  }, [initialCompleted]);
 
   // --- Persist state changes ---
   useEffect(() => {
@@ -127,6 +146,7 @@ export function PomodoroTimer() {
             playSound();
             const cycles = Math.max(1, Math.floor(settings.cyclesBeforeLongBreak || 4));
             if (phase === "work") {
+              persistWorkSession();
               const newCompleted = completed + 1;
               setCompleted(newCompleted);
               if (newCompleted % cycles === 0) {
@@ -149,7 +169,7 @@ export function PomodoroTimer() {
       clearInterval(intervalRef.current);
     }
     return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [running, phase, completed, settings, playSound]);
+  }, [running, phase, completed, settings, playSound, persistWorkSession]);
 
   function handleStart() {
     if (timeLeft === 0) setTimeLeft(total);
@@ -250,6 +270,29 @@ export function PomodoroTimer() {
           </button>
         ))}
       </div>
+
+      {(projects.length > 0 || tasks.length > 0) && (
+        <div className="mb-3 grid grid-cols-2 gap-2 text-xs">
+          {projects.length > 0 && (
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">Projeto</span>
+              <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs" aria-label="Projeto do pomodoro">
+                <option value="">Sem projeto</option>
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
+          {tasks.length > 0 && (
+            <label className="flex flex-col gap-1">
+              <span className="text-muted-foreground">Tarefa</span>
+              <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs" aria-label="Tarefa do pomodoro">
+                <option value="">Sem tarefa</option>
+                {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
 
       {showSettings && (
         <div className="mb-4 grid grid-cols-2 gap-2 text-xs">

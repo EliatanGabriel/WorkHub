@@ -3,9 +3,9 @@ import { assertAccess } from "@/lib/security/access";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { milestoneFormSchema, projectFormSchema } from "@/lib/validations/project";
+import { milestoneFormSchema, projectFormSchema, projectLinkFormSchema } from "@/lib/validations/project";
 import { logActivity } from "@/lib/activity";
-import { archiveProject, createMilestone, createProject, deleteMilestone, deleteProject, updateMilestone, updateProject } from "./service";
+import { archiveProject, createMilestone, createProject, createProjectLink, deleteMilestone, deleteProject, deleteProjectLink, updateMilestone, updateProject } from "./service";
 
 function formToProjectInput(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
@@ -72,6 +72,28 @@ export async function deleteMilestoneAction(id: string, projectId: string) {
   await deleteMilestone(id);
   await logActivity({ action: "deleted", entityType: "milestone", entityId: id });
   revalidateMilestonePaths(projectId);
+}
+
+export async function createProjectLinkAction(formData: FormData) {
+  await assertAccess();
+  const parsed = projectLinkFormSchema.safeParse({
+    projectId: String(formData.get("projectId") ?? ""),
+    type: String(formData.get("type") ?? "OTHER"),
+    label: String(formData.get("label") ?? ""),
+    url: String(formData.get("url") ?? ""),
+  });
+  if (!parsed.success) redirectWithError(`/projects/${String(formData.get("projectId") ?? "")}`, parsed.error.issues[0]?.message ?? "Link inválido");
+  const data = parsed.data;
+  await createProjectLink(data);
+  await logActivity({ action: "created", entityType: "project_link", entityId: data.projectId, metadata: { label: data.label, type: data.type } });
+  revalidatePath(`/projects/${data.projectId}`);
+}
+
+export async function deleteProjectLinkAction(id: string, projectId: string) {
+  await assertAccess();
+  await deleteProjectLink(id);
+  await logActivity({ action: "deleted", entityType: "project_link", entityId: id });
+  revalidatePath(`/projects/${projectId}`);
 }
 
 export async function createProjectAction(formData: FormData) {

@@ -9,6 +9,8 @@ export const users = sqliteTable("users", {
     .notNull()
     .default(false),
   image: text("image"),
+  role: text("role", { enum: ["ADMIN", "MEMBER", "VIEWER"] }).notNull().default("MEMBER"),
+  active: integer("active", { mode: "boolean" }).notNull().default(true),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .default(sql`(unixepoch() * 1000)`),

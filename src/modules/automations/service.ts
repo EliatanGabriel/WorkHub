@@ -8,6 +8,8 @@ import {
   type AutomationTrigger,
 } from "@/lib/db/schema";
 import { automationHandlers } from "./handlers";
+import { getSettingsSection, setRawSettingsSection } from "@/modules/settings/service";
+import { automationSettingsSchema } from "@/lib/validations/workhub2";
 import {
   buildDedupeKey,
   clampIntervalMinutes,
@@ -28,6 +30,30 @@ export type AutomationSaveInput = {
   config?: AutomationConfig;
   nextRunAt?: Date | null;
 };
+
+export async function getAutomationSettings() {
+  const stored = await getSettingsSection("automations");
+  const parsed = automationSettingsSchema.safeParse(stored ?? {});
+  return parsed.success ? parsed.data : automationSettingsSchema.parse({});
+}
+
+export async function saveAutomationSettings(input: { enabledByDefault: boolean; canRunInServerlessCron: boolean }) {
+  const data = automationSettingsSchema.parse(input);
+  await setRawSettingsSection("automations", data);
+  return data;
+}
+
+/** O scheduler é habilitado por env OU pela configuração persistida. */
+export async function isAutomationSchedulerEnabled() {
+  const flag = (process.env.WORKHUB_AUTOMATIONS_ENABLED ?? "").trim().toLowerCase();
+  if (["1", "true", "yes"].includes(flag)) return true;
+  try {
+    const settings = await getAutomationSettings();
+    return settings.enabledByDefault;
+  } catch {
+    return false;
+  }
+}
 
 export async function listAutomations() {
   const existing = await db.select().from(automations);

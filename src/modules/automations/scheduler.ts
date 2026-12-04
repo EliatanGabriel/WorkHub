@@ -16,8 +16,8 @@ function schedulerIntervalMs(): number {
   return Number.isFinite(parsed) && parsed > 0 ? Math.max(Math.floor(parsed), 1_000) : 60_000;
 }
 
-export function startAutomationScheduler(): boolean {
-  if (globalForScheduler.__workhubAutomationScheduler || !isSchedulerEnabled()) return false;
+export function startAutomationScheduler(forceEnabled = false): boolean {
+  if (globalForScheduler.__workhubAutomationScheduler || (!forceEnabled && !isSchedulerEnabled())) return false;
   const timer = setInterval(() => {
     void runDueAutomations("SCHEDULE").catch((err) => {
       console.warn("[automations] scheduled run failed", err instanceof Error ? err.message : String(err));

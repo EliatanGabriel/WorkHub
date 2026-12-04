@@ -17,6 +17,15 @@ export const projectFormSchema = z.object({
   notes: z.string().trim().max(5000).optional().or(z.literal("")),
 });
 
+export const projectLinkTypeSchema = z.enum(["REPO", "DEPLOY", "DOCS", "DESIGN", "OTHER"]);
+
+export const projectLinkFormSchema = z.object({
+  projectId: z.string().uuid("Projeto obrigatório"),
+  type: projectLinkTypeSchema.default("OTHER"),
+  label: z.string().trim().min(1, "Rótulo obrigatório").max(80),
+  url: z.string().trim().url("URL inválida"),
+});
+
 export const milestoneFormSchema = z.object({
   projectId: z.string().uuid("Projeto obrigatório"),
   name: z.string().trim().min(2, "Nome obrigatório").max(120),
@@ -28,6 +37,7 @@ export const milestoneFormSchema = z.object({
 });
 
 export type ProjectFormValues = z.infer<typeof projectFormSchema>;
+export type ProjectLinkFormValues = z.infer<typeof projectLinkFormSchema>;
 export type MilestoneFormValues = z.infer<typeof milestoneFormSchema>;
 
 export function parseTechnologies(input?: string | null): string[] {

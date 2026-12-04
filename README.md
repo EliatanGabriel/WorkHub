@@ -93,16 +93,23 @@ tests/
 
 ## Deploy (Vercel)
 
-O projeto está configurado para deploy na Vercel. O cron de backup roda diariamente às 06:00 UTC.
+O projeto está configurado para deploy na Vercel. Os crons rodam na Vercel:
+- `/api/cron/backup` — backup diário às 06:00 UTC
+- `/api/cron/automations` — execução de automações a cada 15 minutos
 
 Variáveis de ambiente necessárias em produção:
 - `DATABASE_URL` — URL do Turso
 - `DATABASE_AUTH_TOKEN` — Token do Turso
 - `STORAGE_PROVIDER=vercel-blob`
 - `BLOB_READ_WRITE_TOKEN` ou `BLOB_STORE_ID`
-- `CRON_SECRET` — Segredo para autenticação do cron
+- `CRON_SECRET` — Segredo para autenticação dos crons
 - `RATE_LIMIT_PROVIDER=upstash`
 - `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN`
+- `WORKHUB_AUTOMATIONS_ENABLED=true` — opcional; também pode ser ativado em Configurações → Agendamento de automações
+- `WORKHUB_ACCESS_PASSWORD` — opcional; ativa a tela de login por senha para páginas e APIs
+- `WORKHUB_ACCESS_COOKIE_SECRET` — opcional; segredo do cookie de acesso
+- `RESEND_API_KEY` e `NOTIFICATIONS_FROM_EMAIL` — opcionais; envio de notificações por e-mail
+- `PUSH_WEBHOOK_URL` — opcional; destino de notificações push via webhook
 
 ## Licença
 

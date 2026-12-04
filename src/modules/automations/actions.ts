@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { assertAccess } from "@/lib/security/access";
-import { runAutomationById, toggleAutomation } from "./service";
+import { runAutomationById, saveAutomationSettings, toggleAutomation } from "./service";
 import type { AutomationActionResult } from "./types";
 
 export async function runAutomationAction(id: string): Promise<AutomationActionResult> {
@@ -16,6 +16,15 @@ export async function runAutomationAction(id: string): Promise<AutomationActionR
     revalidatePath("/settings");
     return { ok: false, runId: "", message: err instanceof Error ? err.message : "Falha ao executar automação" };
   }
+}
+
+export async function saveAutomationSettingsAction(formData: FormData): Promise<void> {
+  await assertAccess();
+  await saveAutomationSettings({
+    enabledByDefault: formData.get("enabledByDefault") === "on",
+    canRunInServerlessCron: formData.get("canRunInServerlessCron") === "on",
+  });
+  revalidatePath("/settings");
 }
 
 export async function toggleAutomationAction(id: string, enabled: boolean): Promise<AutomationActionResult> {

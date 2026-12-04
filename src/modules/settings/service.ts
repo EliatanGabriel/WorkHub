@@ -6,7 +6,7 @@ import { z } from "zod";
 
 export const DEFAULT_SETTINGS: SettingsValues = {
   profile: { name: "WorkHub", email: "", role: "" },
-  preferences: { theme: "system" },
+  preferences: { theme: "system", locale: "pt-BR" },
   system: { defaultTaskSort: "due_asc", weekStartsOn: "sunday" },
   retentionPolicy: {
     enabled: true,

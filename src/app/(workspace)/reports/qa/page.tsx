@@ -15,7 +15,7 @@ export default async function QaReportPage({ searchParams }: { searchParams: Pro
   ]);
   const qs = new URLSearchParams(Object.entries(sp).filter(([,v])=>v) as [string,string][]).toString();
   return <div className="space-y-4">
-    <div className="flex justify-end"><Link href={`/api/reports/export?report=qa${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link></div>
+    <div className="flex justify-end"><Link href={`/api/reports/export?report=qa${qs?`&${qs}`:""}`} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link><Link href="/api/export/pdf?type=qa" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">Exportar PDF</Link></div>
     <ReportFilters {...options} />
     <div className="grid gap-4 md:grid-cols-4">
       <Metric title="Taxa de aprovação" value={`${report.approvalRate}%`} note="Aprovados / execuções consideradas" />

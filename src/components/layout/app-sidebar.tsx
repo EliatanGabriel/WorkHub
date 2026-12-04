@@ -24,6 +24,8 @@ import {
   Activity,
   Sparkles,
   Lightbulb,
+  Upload,
+  UsersRound,
 } from "lucide-react";
 import {
   Sidebar,
@@ -39,53 +41,57 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 import { WorkHubMark } from "@/components/brand/workhub-mark";
+import { getDictionary } from "@/lib/i18n";
 
-const navGroups = [
+const NAV_GROUPS = [
   {
-    label: "Visão geral",
+    key: "overview",
     items: [
-      { title: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { title: "Caixa de entrada", href: "/inbox", icon: Inbox },
-      { title: "Notificações", href: "/notifications", icon: Bell },
+      { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { key: "inbox", href: "/inbox", icon: Inbox },
+      { key: "notifications", href: "/notifications", icon: Bell },
+      { key: "users", href: "/users", icon: UsersRound },
     ],
   },
   {
-    label: "Gestão",
+    key: "management",
     items: [
-      { title: "Projetos", href: "/projects", icon: FolderKanban },
-      { title: "Ideias", href: "/ideas", icon: Lightbulb },
-      { title: "Demandas", href: "/demands", icon: ListTodo },
-      { title: "QA e testes", href: "/qa", icon: FlaskConical },
-      { title: "Versões", href: "/releases", icon: GitBranch },
-      { title: "Bugs", href: "/bugs", icon: Bug },
-      { title: "Workflows", href: "/workflows", icon: GitMerge },
-      { title: "Cronograma", href: "/gantt", icon: GanttChartSquare },
+      { key: "projects", href: "/projects", icon: FolderKanban },
+      { key: "ideas", href: "/ideas", icon: Lightbulb },
+      { key: "demands", href: "/demands", icon: ListTodo },
+      { key: "qa", href: "/qa", icon: FlaskConical },
+      { key: "releases", href: "/releases", icon: GitBranch },
+      { key: "bugs", href: "/bugs", icon: Bug },
+      { key: "workflows", href: "/workflows", icon: GitMerge },
+      { key: "gantt", href: "/gantt", icon: GanttChartSquare },
     ],
   },
   {
-    label: "Organização pessoal",
+    key: "personal",
     items: [
-      { title: "Tarefas", href: "/tasks", icon: CheckSquare },
-      { title: "Calendário", href: "/calendar", icon: CalendarDays },
-      { title: "Registro de tempo", href: "/time", icon: Timer },
-      { title: "Metas", href: "/goals", icon: Target },
-      { title: "Modelos", href: "/templates", icon: LayoutTemplate },
-      { title: "Base de conhecimento", href: "/knowledge", icon: BookOpen },
+      { key: "tasks", href: "/tasks", icon: CheckSquare },
+      { key: "calendar", href: "/calendar", icon: CalendarDays },
+      { key: "time", href: "/time", icon: Timer },
+      { key: "goals", href: "/goals", icon: Target },
+      { key: "templates", href: "/templates", icon: LayoutTemplate },
+      { key: "knowledge", href: "/knowledge", icon: BookOpen },
     ],
   },
   {
-    label: "Insights e sistema",
+    key: "insights",
     items: [
-      { title: "Relatórios", href: "/reports", icon: BarChart3 },
-      { title: "Atividades", href: "/activity", icon: Activity },
-      { title: "Assistente", href: "/assistant", icon: Sparkles },
-      { title: "Configurações", href: "/settings", icon: Settings },
+      { key: "reports", href: "/reports", icon: BarChart3 },
+      { key: "activity", href: "/activity", icon: Activity },
+      { key: "assistant", href: "/assistant", icon: Sparkles },
+      { key: "import", href: "/import", icon: Upload },
+      { key: "settings", href: "/settings", icon: Settings },
     ],
   },
-];
+] as const;
 
-export function AppSidebar() {
+export function AppSidebar({ locale }: { locale?: string }) {
   const pathname = usePathname();
+  const t = getDictionary(locale);
 
   return (
     <Sidebar collapsible="icon">
@@ -108,23 +114,24 @@ export function AppSidebar() {
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
-      <SidebarContent>
-        {navGroups.map((group) => (
-          <SidebarGroup key={group.label}>
-            <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+      <SidebarContent aria-label={t.groups.overview}>
+        {NAV_GROUPS.map((group) => (
+          <SidebarGroup key={group.key}>
+            <SidebarGroupLabel>{t.groups[group.key] ?? group.key}</SidebarGroupLabel>
             <SidebarGroupContent>
               <SidebarMenu>
                 {group.items.map((item) => {
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const title = t.nav[item.key] ?? item.key;
                   return (
                     <SidebarMenuItem key={item.href}>
                       <SidebarMenuButton
                         isActive={active}
-                        tooltip={item.title}
+                        tooltip={title}
                         render={
-                          <Link href={item.href}>
-                            <item.icon />
-                            <span>{item.title}</span>
+                          <Link href={item.href} aria-current={active ? "page" : undefined}>
+                            <item.icon aria-hidden="true" />
+                            <span>{title}</span>
                           </Link>
                         }
                       />

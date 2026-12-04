@@ -85,6 +85,13 @@
       "when": 1796346452739,
       "tag": "0011_lowly_sphinx",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1796347040311,
+      "tag": "0012_legal_sumo",
+      "breakpoints": true
     }
   ]
 }

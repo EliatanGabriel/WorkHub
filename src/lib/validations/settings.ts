@@ -10,8 +10,11 @@ export const profileSchema = z.object({
   role: z.string().trim().max(80).optional().or(z.literal("")),
 });
 
+export const localeValues = ["pt-BR", "en"] as const;
+
 export const preferencesSchema = z.object({
   theme: z.enum(themeValues),
+  locale: z.enum(localeValues).default("pt-BR"),
 });
 
 export const systemSchema = z.object({

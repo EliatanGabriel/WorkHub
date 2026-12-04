@@ -127,6 +127,45 @@ export async function getTimeSummary(filters?: { from?: Date; to?: Date }) {
   return row ?? { totalMinutes: 0, count: 0 };
 }
 
+export type PomodoroInput = {
+  minutes: number;
+  projectId?: string;
+  taskId?: string;
+  description?: string;
+};
+
+/** Registra uma sessão de foco do Pomodoro como apontamento de tempo. */
+export async function recordPomodoroSession(input: PomodoroInput) {
+  const minutes = Math.max(1, Math.min(180, Math.round(input.minutes)));
+  const now = new Date();
+  const id = crypto.randomUUID();
+  await db.insert(timeEntries).values({
+    id,
+    taskId: input.taskId || null,
+    projectId: input.projectId || null,
+    demandId: null,
+    description: input.description?.trim() || "Sessão Pomodoro",
+    startedAt: new Date(now.getTime() - minutes * 60_000),
+    endedAt: now,
+    durationMinutes: minutes,
+    source: "POMODORO",
+    timerId: null,
+    createdAt: now,
+  });
+  return id;
+}
+
+export async function getPomodoroStats(filters?: { from?: Date; to?: Date }) {
+  const conditions = [eq(timeEntries.source, "POMODORO")];
+  if (filters?.from) conditions.push(gte(timeEntries.startedAt, filters.from));
+  if (filters?.to) conditions.push(lte(timeEntries.startedAt, filters.to));
+  const [row] = await db.select({
+    total: sql<number>`count(*)`,
+    minutes: sql<number>`coalesce(sum(${timeEntries.durationMinutes}), 0)`,
+  }).from(timeEntries).where(and(...conditions));
+  return { total: Number(row?.total ?? 0), minutes: Number(row?.minutes ?? 0) };
+}
+
 export async function deleteTimeEntry(id: string) {
   await db.delete(timeEntries).where(eq(timeEntries.id, id));
 }

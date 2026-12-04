@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { assertAccess } from "@/lib/security/access";
 import { notificationPreferencesSchema } from "@/lib/validations/workhub2";
 import { setRawSettingsSection } from "@/modules/settings/service";
-import { deleteNotification, generateDueNotifications, markAllNotificationsRead, markNotificationRead } from "./service";
+import { deleteNotification, generateDueNotifications, markAllNotificationsRead, markNotificationRead, retryNotificationDelivery } from "./service";
 
 function field(fd: FormData, key: string) { return String(fd.get(key) ?? ""); }
 function refresh() { revalidatePath("/notifications"); revalidatePath("/dashboard"); revalidatePath("/", "layout"); }
@@ -35,12 +35,24 @@ export async function generateNotificationsAction() {
 
 export async function saveNotificationPreferencesAction(fd: FormData) {
   await assertAccess();
+  const checked = (key: string) => ["true", "on", "1"].includes(field(fd, key));
   const data = notificationPreferencesSchema.parse({
-    deadlines: field(fd, "deadlines") === "true",
-    pendingTasks: field(fd, "pendingTasks") === "true",
-    projectEvents: field(fd, "projectEvents") === "true",
+    deadlines: checked("deadlines"),
+    pendingTasks: checked("pendingTasks"),
+    projectEvents: checked("projectEvents"),
     daysAhead: field(fd, "daysAhead") || "3",
+    emailEnabled: checked("emailEnabled"),
+    emailTo: field(fd, "emailTo").trim(),
+    webhookEnabled: checked("webhookEnabled"),
+    webhookUrl: field(fd, "webhookUrl").trim(),
+    pushEnabled: checked("pushEnabled"),
   });
   await setRawSettingsSection("notifications", data);
+  refresh();
+}
+
+export async function retryNotificationDeliveryAction(id: string) {
+  await assertAccess();
+  await retryNotificationDelivery(id);
   refresh();
 }

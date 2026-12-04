@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { getProjectById, listMilestoneDetails } from "@/modules/projects/service";
-import { archiveProjectAction, createMilestoneAction, deleteMilestoneAction, updateMilestoneAction } from "@/modules/projects/actions";
+import { getProjectById, listMilestoneDetails, listProjectLinks, migrateLegacyProjectLinks } from "@/modules/projects/service";
+import { archiveProjectAction, createMilestoneAction, createProjectLinkAction, deleteMilestoneAction, deleteProjectLinkAction, updateMilestoneAction } from "@/modules/projects/actions";
 import { MilestoneManager } from "@/components/projects/milestone-manager";
+import { ProjectLinksPanel } from "@/components/projects/project-links-panel";
 import { listDemands } from "@/modules/demands/service";
 import { listTasks } from "@/modules/tasks/service";
 import { listKnowledgeNotes } from "@/modules/knowledge/service";
@@ -21,13 +22,15 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const { id } = await params;
   const project = await getProjectById(id);
   if (!project) notFound();
-  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, relatedIdeas, milestones] = await Promise.all([
+  await migrateLegacyProjectLinks(project.id, [project.link1, project.link2, project.link3]).catch(() => []);
+  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, relatedIdeas, milestones, projectLinks] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listKnowledgeNotes({ projectId: project.id }),
     listIdeas({ projectId: project.id }),
     listMilestoneDetails(project.id),
+    listProjectLinks(project.id).catch(() => []),
   ]);
   const demandSummary = relatedDemands.reduce((acc, { demand }) => {
     acc.total += 1;
@@ -57,19 +60,19 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <div><span className="text-muted-foreground">Início: </span>{formatDate(project.startDate)}</div>
           <div><span className="text-muted-foreground">Prazo: </span>{formatDate(project.endDate)}</div>
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Links</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
-          {([
-            ["Link 1", project.link1],
-            ["Link 2", project.link2],
-            ["Link 3", project.link3],
-          ] as const).map(([label, url]) => (
-            <div key={label} className="min-w-0">
-              <span className="text-muted-foreground">{label}: </span>
-              {url ? <a className="break-all underline" href={url} target="_blank" rel="noreferrer">{url}</a> : "—"}
-            </div>
-          ))}
+        <Card><CardHeader><CardTitle>Resumo</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
+          <div><span className="text-muted-foreground">Links cadastrados: </span>{projectLinks.length}</div>
+          <div><span className="text-muted-foreground">Repositório: </span>{projectLinks.find((l) => l.type === "REPO")?.label ?? "—"}</div>
+          <div><span className="text-muted-foreground">Deploy: </span>{projectLinks.find((l) => l.type === "DEPLOY")?.label ?? "—"}</div>
+          <div><span className="text-muted-foreground">Documentação: </span>{projectLinks.find((l) => l.type === "DOCS")?.label ?? "—"}</div>
         </CardContent></Card>
       </div>
+      <ProjectLinksPanel
+        projectId={project.id}
+        links={projectLinks.map((link) => ({ id: link.id, type: link.type, label: link.label, url: link.url }))}
+        createAction={createProjectLinkAction}
+        deleteAction={deleteProjectLinkAction}
+      />
       {project.notes ? <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes}</CardContent></Card> : null}
       <AttachmentsPanel entityType="project" entityId={project.id} attachments={projectAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
       <MilestoneManager projectId={project.id} milestones={milestones} createAction={createMilestoneAction} updateAction={updateMilestoneAction} deleteAction={deleteMilestoneAction} />

@@ -8,7 +8,7 @@ export const inboxKindValues = ["IDEA", "TASK", "REMINDER", "NOTE"] as const;
 export const inboxStatusValues = ["NEW", "PROCESSED", "DISCARDED"] as const;
 export const recurrenceFrequencyValues = ["DAILY", "WEEKLY", "MONTHLY", "CUSTOM"] as const;
 export const timerStatusValues = ["RUNNING", "PAUSED", "STOPPED"] as const;
-export const timeEntrySourceValues = ["TIMER", "MANUAL"] as const;
+export const timeEntrySourceValues = ["TIMER", "MANUAL", "POMODORO"] as const;
 
 export const workflowEntityValues = ["DEMAND", "TASK"] as const;
 export const goalScopeValues = ["PERSONAL", "PROJECT"] as const;
@@ -108,6 +108,25 @@ export const notifications = sqliteTable("notifications", {
   uniqueIndex("notifications_dedupe_uidx").on(t.dedupeKey),
   index("notifications_read_idx").on(t.isRead),
   index("notifications_created_idx").on(t.createdAt),
+]);
+
+export const notificationChannelValues = ["EMAIL", "PUSH", "WEBHOOK"] as const;
+export const notificationDeliveryStatusValues = ["PENDING", "SENT", "FAILED", "SKIPPED"] as const;
+
+export const notificationDeliveries = sqliteTable("notification_deliveries", {
+  id: text("id").primaryKey(),
+  notificationId: text("notification_id").notNull().references(() => notifications.id, { onDelete: "cascade" }),
+  channel: text("channel", { enum: notificationChannelValues }).notNull(),
+  target: text("target"),
+  status: text("status", { enum: notificationDeliveryStatusValues }).notNull().default("PENDING"),
+  attempts: integer("attempts").notNull().default(0),
+  error: text("error"),
+  attemptedAt: integer("attempted_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [
+  index("notification_deliveries_notification_idx").on(t.notificationId),
+  index("notification_deliveries_status_idx").on(t.status),
+  index("notification_deliveries_created_idx").on(t.createdAt),
 ]);
 
 export const releaseChecklists = sqliteTable("release_checklists", {
