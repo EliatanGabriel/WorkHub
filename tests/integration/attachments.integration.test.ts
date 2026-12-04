@@ -29,7 +29,7 @@ function makeFile(name: string, type: string, content = "hello", sizeOverride?: 
 
 async function seedProject(id = "p1") {
   const now = new Date();
-  await db.insert(schema.projects).values({ id, name: "P", description: null, identifier: id.toUpperCase(), category: null, status: "active", technologies: [], repositoryUrl: null, startDate: null, endDate: null, notes: null, createdById: null, createdAt: now, updatedAt: now });
+  await db.insert(schema.projects).values({ id, name: "P", description: null, identifier: id.toUpperCase(), category: null, status: "active", technologies: [], startDate: null, endDate: null, notes: null, createdById: null, createdAt: now, updatedAt: now });
 }
 
 async function seedNote(id = "n1") {

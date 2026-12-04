@@ -70,7 +70,7 @@ export async function instantiateTemplate(id: string, overrides: { title?: strin
     const fromName = title.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 18) || "PROJ";
     const identifier = payloadId.length >= 2 ? payloadId : `${fromName}-${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
     const projectName = title.trim().length >= 2 ? title : template.name;
-    return { entityType: "project", entityId: await createProject({ name: projectName, description: String(payload.description ?? ""), identifier, category: "", status: "active", technologies: "", repositoryUrl: "", startDate: "", endDate: "", notes: "" } as Parameters<typeof createProject>[0]) };
+    return { entityType: "project", entityId: await createProject({ name: projectName, description: String(payload.description ?? ""), identifier, category: "", status: "active", technologies: "", link1: "", link2: "", link3: "", startDate: "", endDate: "", notes: "" } as Parameters<typeof createProject>[0]) };
   }
   if (template.kind === "CHECKLIST") {
     return { entityType: "task", entityId: await createTask({ title, description: String(payload.description ?? ""), projectId: projectId ?? "", type: "PROFISSIONAL", priority: "MEDIA", status: "A_FAZER" } as Parameters<typeof createTask>[0]) };

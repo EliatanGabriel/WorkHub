@@ -39,7 +39,6 @@ export default async function GanttPage() {
     name: project.name,
     identifier: project.identifier,
     status: project.status,
-    progress: Math.max(0, Math.min(100, project.progress)),
     start: toDateKey(project.startDate) || null,
     end: toDateKey(project.endDate) || null,
   }));

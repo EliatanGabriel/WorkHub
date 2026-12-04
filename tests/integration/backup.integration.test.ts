@@ -21,7 +21,7 @@ async function makeDb(dir: string, name = "db.db") {
   execSync("npx drizzle-kit migrate", { stdio: "pipe", env, cwd: process.cwd() });
   const client = createClient({ url: `file:${dbPath}` });
   await client.execute("PRAGMA foreign_keys=ON");
-  await client.execute("INSERT INTO projects(id,name,description,identifier,category,status,technologies,repository_url,start_date,end_date,notes,created_by_id,created_at,updated_at) VALUES('p1','Proj',NULL,'P1',NULL,'active','[]',NULL,NULL,NULL,NULL,NULL,1000,1000)");
+  await client.execute("INSERT INTO projects(id,name,description,identifier,category,status,technologies,link1,link2,link3,start_date,end_date,notes,created_by_id,created_at,updated_at) VALUES('p1','Proj',NULL,'P1',NULL,'active','[]',NULL,NULL,NULL,NULL,NULL,NULL,NULL,1000,1000)");
   await client.execute("INSERT INTO demands(id,title,description,type,project_id,priority,status,due_date,acceptance_criteria,technical_notes,completed_at,created_by_id,created_at,updated_at) VALUES('d1','Dem',NULL,'TAREFA','p1','MEDIA','BACKLOG',NULL,NULL,NULL,NULL,NULL,1000,1000)");
   await client.execute("INSERT INTO attachments(id,entity_type,entity_id,file_name,original_name,mime_type,size,storage_path,uploaded_by_id,created_at) VALUES('a1','project','p1','f.txt','f.txt','text/plain',3,'project/p1/f.txt',NULL,1000)");
   await client.execute("INSERT INTO storage_operations(id,operation_type,status,attachment_id,entity_type,entity_id,storage_path,provider,error_message,details,created_at,updated_at,completed_at) VALUES('op1','UPLOAD','FAILED','a1','project','p1','project/p1/f.txt','LocalStorageProvider','err',NULL,1000,1000,1000)");

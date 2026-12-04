@@ -35,7 +35,7 @@ beforeEach(async () => {
 async function seedProject(id = randomUUID()) {
   await db.insert(schema.projects).values({
     id, name: "QA batch", identifier: `QB${id.slice(0, 6)}`, category: null,
-    status: "active", technologies: [], repositoryUrl: null, startDate: null,
+    status: "active", technologies: [], startDate: null,
     endDate: null, notes: null, createdById: null, createdAt: now, updatedAt: now,
   });
   return id;

@@ -140,21 +140,14 @@ function ProjectSpan({ project, window }: { project: GanttProject; window: Gantt
   const right = Math.min(window.totalWidth, ((Math.min(endMs, window.endMs) - window.startMs) / DAY_MS) * window.pxPerDay);
   const width = Math.max(7, right - left);
   const accent = projectAccent(project.id);
-  const progress = Math.max(0, Math.min(100, project.progress));
 
   return (
     <div
       className={cn("absolute top-1/2 h-3 -translate-y-1/2 overflow-hidden rounded-full border", accent.border)}
       style={{ left, width }}
-      aria-label={`Período do projeto ${project.name}, ${progress}% concluído`}
+      aria-label={`Período do projeto ${project.name}`}
     >
       <div className={cn("absolute inset-0", accent.bar)} />
-      <div className={cn("absolute inset-y-0 left-0", accent.fill)} style={{ width: `${progress}%` }} />
-      {width > 130 && (
-        <span className="relative z-10 flex h-full items-center px-2 text-[9px] font-medium text-foreground/75">
-          {progress}% do projeto
-        </span>
-      )}
     </div>
   );
 }
@@ -513,11 +506,7 @@ export function GanttTimeline({
                           {row.items.length} {row.items.length === 1 ? "item" : "itens"}
                         </p>
                       </div>
-                      {row.project && (
-                        <span className={cn("hidden shrink-0 text-[10px] font-medium sm:inline", accent.text)}>
-                          {row.project.progress}%
-                        </span>
-                      )}
+
                     </div>
                     <div className="relative shrink-0" style={{ width: window.totalWidth }}>
                       {row.project ? (

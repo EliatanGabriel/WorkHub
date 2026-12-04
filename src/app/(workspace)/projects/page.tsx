@@ -13,7 +13,9 @@ export default async function ProjectsPage() {
     identifier: p.identifier,
     category: p.category,
     status: p.status as ProjectItem["status"],
-    progress: Number(p.progress ?? 0),
+    link1: p.link1,
+    link2: p.link2,
+    link3: p.link3,
     startDate: p.startDate ? p.startDate.toISOString() : null,
     endDate: p.endDate ? p.endDate.toISOString() : null,
     createdAt: p.createdAt.toISOString(),
@@ -27,7 +29,7 @@ export default async function ProjectsPage() {
         title="Como usar Projetos"
         steps={[
           { title: "Crie um projeto", description: "Clique em 'Novo projeto' e defina nome, categoria, prazo e status." },
-          { title: "Acompanhe progresso", description: "Atualize o progresso e veja os indicadores gerais mudarem automaticamente." },
+          { title: "Adicione links", description: "Salve até três links por projeto para acessar repositório, deploy ou documentação." },
           { title: "Organize", description: "Filtre por status, pesquise por nome e ordene para encontrar rápido." },
         ]}
       />
@@ -36,7 +38,7 @@ export default async function ProjectsPage() {
           <FolderKanban className="size-6 text-primary" />
           Projetos
         </h1>
-        <p className="text-sm text-muted-foreground">Gerencie seus projetos com clareza e acompanhe o progresso.</p>
+        <p className="text-sm text-muted-foreground">Gerencie seus projetos com clareza e acesso rápido aos links.</p>
       </div>
 
       <ProjectsClient projects={projects} />

@@ -28,7 +28,6 @@ export type GanttProject = {
   name: string;
   identifier: string;
   status: string;
-  progress: number;
   start: string | null;
   end: string | null;
 };

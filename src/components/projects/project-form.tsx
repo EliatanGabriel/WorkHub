@@ -15,9 +15,10 @@ type ProjectData = {
   identifier?: string;
   category?: string | null;
   status?: string;
-  progress?: number;
   technologies?: string[] | null;
-  repositoryUrl?: string | null;
+  link1?: string | null;
+  link2?: string | null;
+  link3?: string | null;
   startDate?: Date | null;
   endDate?: Date | null;
   notes?: string | null;
@@ -49,8 +50,8 @@ export function ProjectForm({
           <Textarea id="description" name="description" defaultValue={initial?.description ?? ""} placeholder="Para que serve este projeto?" />
         </FormField>
       </FormSection>
-      <FormSection title="Contexto" description="Categoria, status, repositório e tecnologias.">
-        <div className="grid gap-4 sm:grid-cols-3">
+      <FormSection title="Contexto" description="Categoria, status e tecnologias.">
+        <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Categoria" htmlFor="category" hint="Texto livre, ex.: Produto.">
             <Input id="category" name="category" defaultValue={initial?.category ?? ""} placeholder="Produto" />
           </FormField>
@@ -66,16 +67,23 @@ export function ProjectForm({
               </SelectContent>
             </Select>
           </FormField>
-          <FormField label="Progresso (%)" htmlFor="progress" hint="0 a 100.">
-            <Input id="progress" name="progress" type="number" min={0} max={100} defaultValue={initial?.progress ?? 0} />
-          </FormField>
-          <FormField label="Repositório" htmlFor="repositoryUrl" hint="URL completa.">
-            <Input id="repositoryUrl" name="repositoryUrl" defaultValue={initial?.repositoryUrl ?? ""} placeholder="https://..." />
-          </FormField>
         </div>
         <FormField label="Tecnologias (vírgula)" htmlFor="technologies" hint="Ex.: next, drizzle, libsql">
           <Input id="technologies" name="technologies" defaultValue={initial?.technologies?.join(", ") ?? ""} placeholder="next, drizzle, libsql" />
         </FormField>
+      </FormSection>
+      <FormSection title="Links" description="Adicione até três links relacionados ao projeto.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <FormField label="Link 1" htmlFor="link1" hint="URL completa.">
+            <Input id="link1" name="link1" defaultValue={initial?.link1 ?? ""} placeholder="https://..." />
+          </FormField>
+          <FormField label="Link 2" htmlFor="link2" hint="URL completa.">
+            <Input id="link2" name="link2" defaultValue={initial?.link2 ?? ""} placeholder="https://..." />
+          </FormField>
+          <FormField label="Link 3" htmlFor="link3" hint="URL completa.">
+            <Input id="link3" name="link3" defaultValue={initial?.link3 ?? ""} placeholder="https://..." />
+          </FormField>
+        </div>
       </FormSection>
       <FormSection title="Período" description="Datas de início e conclusão são opcionais.">
         <div className="grid gap-4 sm:grid-cols-2">

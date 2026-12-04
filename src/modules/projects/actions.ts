@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { milestoneFormSchema, projectFormSchema } from "@/lib/validations/project";
 import { logActivity } from "@/lib/activity";
-import { archiveProject, createMilestone, createProject, deleteMilestone, deleteProject, updateMilestone, updateProject, updateProjectProgress } from "./service";
+import { archiveProject, createMilestone, createProject, deleteMilestone, deleteProject, updateMilestone, updateProject } from "./service";
 
 function formToProjectInput(formData: FormData) {
   const raw = Object.fromEntries(formData.entries());
@@ -14,7 +14,6 @@ function formToProjectInput(formData: FormData) {
     name: String(raw.name ?? ""),
     identifier: String(raw.identifier ?? "").trim().toUpperCase(),
     status: String(raw.status ?? "active"),
-    progress: String(raw.progress ?? "0"),
   });
 }
 
@@ -153,13 +152,5 @@ export async function updateProjectInlineAction(id: string, formData: FormData) 
   } catch (e) {
     throw new Error(saveErrorMessage(e));
   }
-  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
-}
-
-export async function updateProjectProgressAction(id: string, formData: FormData) {
-  await assertAccess();
-  const progress = Number(formData.get("progress") ?? 0);
-  await updateProjectProgress(id, progress);
-  await logActivity({ action: "updated", entityType: "project", entityId: id, metadata: { progress } });
   revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
 }

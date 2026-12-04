@@ -5,7 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import {
   Plus, Search, SlidersHorizontal, FolderKanban, CheckCircle2, PauseCircle,
-  PlayCircle, CircleDashed, Pencil, Trash2, Calendar, BarChart3,
+  PlayCircle, CircleDashed, Pencil, Trash2, Calendar,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,6 @@ import {
   createProjectInlineAction,
   deleteProjectInlineAction,
   updateProjectInlineAction,
-  updateProjectProgressAction,
 } from "@/modules/projects/actions";
 
 export type ProjectItem = {
@@ -26,7 +25,9 @@ export type ProjectItem = {
   identifier: string;
   category: string | null;
   status: "not_started" | "active" | "paused" | "completed" | "archived";
-  progress: number;
+  link1: string | null;
+  link2: string | null;
+  link3: string | null;
   startDate: string | null;
   endDate: string | null;
   createdAt: string;
@@ -39,14 +40,16 @@ type FormState = {
   identifier: string;
   category: string;
   status: ProjectItem["status"];
-  progress: number;
+  link1: string;
+  link2: string;
+  link3: string;
   startDate: string;
   endDate: string;
 };
 
 const emptyForm: FormState = {
   name: "", description: "", identifier: "", category: "", status: "active",
-  progress: 0, startDate: "", endDate: "",
+  link1: "", link2: "", link3: "", startDate: "", endDate: "",
 };
 
 function toDateInput(iso: string | null) { return iso ? iso.slice(0, 10) : ""; }
@@ -77,11 +80,12 @@ function buildFd(f: FormState) {
   fd.set("identifier", f.identifier.trim().toUpperCase());
   fd.set("category", f.category.trim());
   fd.set("status", f.status);
-  fd.set("progress", String(f.progress));
   fd.set("startDate", f.startDate);
   fd.set("endDate", f.endDate);
   fd.set("technologies", "");
-  fd.set("repositoryUrl", "");
+  fd.set("link1", f.link1.trim());
+  fd.set("link2", f.link2.trim());
+  fd.set("link3", f.link3.trim());
   fd.set("notes", "");
   return fd;
 }
@@ -164,10 +168,6 @@ function ProjectFormDialog({
               </select>
             </label>
             <label className="space-y-1.5">
-              <span className="text-sm font-medium">Progresso: {form.progress}%</span>
-              <input type="range" min={0} max={100} value={form.progress} onChange={(e) => setForm({ ...form, progress: Number(e.target.value) })} className="w-full accent-primary" />
-            </label>
-            <label className="space-y-1.5">
               <span className="text-sm font-medium">Data de início</span>
               <Input type="date" value={form.startDate} onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
             </label>
@@ -175,6 +175,14 @@ function ProjectFormDialog({
               <span className="text-sm font-medium">Prazo</span>
               <Input type="date" value={form.endDate} onChange={(e) => setForm({ ...form, endDate: e.target.value })} />
             </label>
+          </div>
+          <div className="space-y-1.5">
+            <span className="text-sm font-medium">Links</span>
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Input value={form.link1} onChange={(e) => setForm({ ...form, link1: e.target.value })} placeholder="Link 1 — https://..." aria-label="Link 1" />
+              <Input value={form.link2} onChange={(e) => setForm({ ...form, link2: e.target.value })} placeholder="Link 2 — https://..." aria-label="Link 2" />
+              <Input value={form.link3} onChange={(e) => setForm({ ...form, link3: e.target.value })} placeholder="Link 3 — https://..." aria-label="Link 3" />
+            </div>
           </div>
         </div>
         <DialogFooter>
@@ -189,7 +197,7 @@ function ProjectFormDialog({
 }
 
 type View = "all" | "not_started" | "active" | "paused" | "completed";
-type Sort = "created_desc" | "end_asc" | "progress_desc" | "progress_asc";
+type Sort = "created_desc" | "end_asc";
 
 export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
   const [query, setQuery] = useState("");
@@ -209,9 +217,7 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
     const active = projects.filter((p) => p.status === "active").length;
     const completed = projects.filter((p) => p.status === "completed").length;
     const paused = projects.filter((p) => p.status === "paused").length;
-    const visible = projects.filter((p) => p.status !== "archived");
-    const avgProgress = visible.length ? Math.round(visible.reduce((a, p) => a + p.progress, 0) / visible.length) : 0;
-    return { total, active, completed, paused, avgProgress };
+    return { total, active, completed, paused };
   }, [projects]);
 
   const filtered = useMemo(() => {
@@ -229,8 +235,6 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
         const bd = b.endDate ? new Date(b.endDate).getTime() : Infinity;
         if (ad !== bd) return ad - bd;
       }
-      if (sort === "progress_desc") return b.progress - a.progress;
-      if (sort === "progress_asc") return a.progress - b.progress;
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
     return out;
@@ -241,7 +245,8 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
     setEditing(p);
     setForm({
       name: p.name, description: p.description ?? "", identifier: p.identifier, category: p.category ?? "",
-      status: p.status, progress: p.progress, startDate: toDateInput(p.startDate), endDate: toDateInput(p.endDate),
+      status: p.status, link1: p.link1 ?? "", link2: p.link2 ?? "", link3: p.link3 ?? "",
+      startDate: toDateInput(p.startDate), endDate: toDateInput(p.endDate),
     });
     setOpen(true);
   };
@@ -267,15 +272,6 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
     });
   };
 
-  const quickProgress = (p: ProjectItem, value: number) => {
-    const fd = new FormData();
-    fd.set("progress", String(value));
-    start(async () => {
-      try { await updateProjectProgressAction(p.id, fd); }
-      catch (e) { toast.error(e instanceof Error ? e.message : "Erro ao atualizar progresso"); }
-    });
-  };
-
   const views: { id: View; label: string; count: number }[] = [
     { id: "all", label: "Todos", count: projects.filter((p) => p.status !== "archived").length },
     { id: "active", label: "Em andamento", count: stats.active },
@@ -286,7 +282,7 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
 
   return (
     <div className="space-y-6" suppressHydrationWarning>
-      <div className="grid gap-3 grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 grid-cols-2 lg:grid-cols-4">
         <Card className="border-border/60"><CardContent className="p-4">
           <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">Total</span><FolderKanban className="size-4 text-primary" /></div>
           <p className="mt-2 text-2xl font-semibold">{stats.total}</p>
@@ -302,11 +298,6 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
         <Card className="border-border/60"><CardContent className="p-4">
           <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">Pausados</span><PauseCircle className="size-4 text-amber-500" /></div>
           <p className="mt-2 text-2xl font-semibold text-amber-600 dark:text-amber-400">{stats.paused}</p>
-        </CardContent></Card>
-        <Card className="border-border/60 col-span-2 lg:col-span-1"><CardContent className="p-4">
-          <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">Progresso geral</span><span className="text-xs font-medium">{stats.avgProgress}%</span></div>
-          <p className="mt-2 text-2xl font-semibold">{stats.avgProgress}%</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all duration-500" style={{ width: `${stats.avgProgress}%` }} /></div>
         </CardContent></Card>
       </div>
 
@@ -336,8 +327,6 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
           <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Ordenar">
             <option value="created_desc">Mais recentes</option>
             <option value="end_asc">Prazo mais próximo</option>
-            <option value="progress_desc">Maior progresso</option>
-            <option value="progress_asc">Menor progresso</option>
           </select>
         </div>
       </div>
@@ -368,29 +357,13 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
                 )}
               </div>
 
-              <div className="space-y-1.5">
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span className="inline-flex items-center gap-1"><BarChart3 className="size-3" />Progresso</span>
-                  <span className="font-medium text-foreground">{p.progress}%</span>
-                </div>
-                <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                  <div className="h-full bg-primary transition-all duration-500" style={{ width: `${p.progress}%` }} />
-                </div>
-                <input
-                  type="range" min={0} max={100} value={p.progress}
-                  onChange={(e) => quickProgress(p, Number(e.target.value))}
-                  className="w-full accent-primary h-1.5 cursor-pointer opacity-0 group-hover:opacity-100 focus:opacity-100 transition-opacity"
-                  aria-label={`Progresso de ${p.name}`}
-                  disabled={pending}
-                />
-              </div>
             </CardContent>
           </Card>
         )) : projects.filter((p) => p.status !== "archived").length === 0 ? (
           <Card className="border-dashed border-border/70 md:col-span-2 xl:col-span-3"><CardContent className="flex flex-col items-center justify-center py-14 text-center">
             <div className="mb-4 rounded-full bg-primary/10 p-3 text-primary"><FolderKanban className="size-6" /></div>
             <h3 className="text-base font-semibold">Nenhum projeto ainda</h3>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Crie seu primeiro projeto para organizar demandas, tarefas e progresso em um só lugar.</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Crie seu primeiro projeto para organizar demandas, tarefas e links em um só lugar.</p>
             <Button onClick={openCreate} className="mt-5"><Plus className="size-4" />Criar primeiro projeto</Button>
           </CardContent></Card>
         ) : (

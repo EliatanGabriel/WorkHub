@@ -75,7 +75,7 @@ export async function createIsolatedDb(testName: string): Promise<IsolatedDb> {
       "INSERT INTO accounts(id,account_id,provider_id,user_id,password,created_at,updated_at) VALUES('acc1','test@example.com','credential','u1','hashed-password',1000,1000)"
     );
     await client.execute(
-      "INSERT INTO projects(id,name,description,identifier,category,status,technologies,repository_url,start_date,end_date,notes,created_by_id,created_at,updated_at) VALUES('p1','Projeto Teste','Descricao','P1','Software','active','[]',NULL,NULL,NULL,NULL,'u1',1000,1000)"
+      "INSERT INTO projects(id,name,description,identifier,category,status,technologies,link1,link2,link3,start_date,end_date,notes,created_by_id,created_at,updated_at) VALUES('p1','Projeto Teste','Descricao','P1','Software','active','[]',NULL,NULL,NULL,NULL,NULL,NULL,'u1',1000,1000)"
     );
     await client.execute(
       "INSERT INTO demands(id,title,description,type,project_id,priority,status,due_date,acceptance_criteria,technical_notes,completed_at,created_by_id,created_at,updated_at) VALUES('d1','Demanda Teste','Descricao','TAREFA','p1','MEDIA','BACKLOG',NULL,NULL,NULL,NULL,'u1',1000,1000)"

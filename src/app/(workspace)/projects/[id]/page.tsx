@@ -51,15 +51,21 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <Card><CardHeader><CardTitle>Detalhes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
           <div><span className="text-muted-foreground">Descrição: </span>{project.description || "—"}</div>
           <div><span className="text-muted-foreground">Categoria: </span>{project.category || "—"}</div>
-          <div><span className="text-muted-foreground">Repositório: </span>{project.repositoryUrl ? <a className="underline" href={project.repositoryUrl} target="_blank">{project.repositoryUrl}</a> : "—"}</div>
           <div><span className="text-muted-foreground">Tecnologias: </span>{(project.technologies as string[] | null)?.join(", ") || "—"}</div>
           <div><span className="text-muted-foreground">Início: </span>{formatDate(project.startDate)}</div>
           <div><span className="text-muted-foreground">Prazo: </span>{formatDate(project.endDate)}</div>
         </CardContent></Card>
-        <Card><CardHeader><CardTitle>Progresso</CardTitle></CardHeader><CardContent className="space-y-3">
-          <div className="flex items-center justify-between text-sm"><span className="text-muted-foreground">Conclusão</span><span className="font-medium">{project.progress ?? 0}%</span></div>
-          <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-full bg-primary transition-all" style={{ width: `${project.progress ?? 0}%` }} /></div>
-          <p className="text-xs text-muted-foreground">Atualize o progresso pela lista de projetos ou no formulário de edição.</p>
+        <Card><CardHeader><CardTitle>Links</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
+          {([
+            ["Link 1", project.link1],
+            ["Link 2", project.link2],
+            ["Link 3", project.link3],
+          ] as const).map(([label, url]) => (
+            <div key={label} className="min-w-0">
+              <span className="text-muted-foreground">{label}: </span>
+              {url ? <a className="break-all underline" href={url} target="_blank" rel="noreferrer">{url}</a> : "—"}
+            </div>
+          ))}
         </CardContent></Card>
       </div>
       {project.notes ? <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes}</CardContent></Card> : null}

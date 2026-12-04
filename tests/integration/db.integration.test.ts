@@ -31,7 +31,7 @@ describe("db integration", () => {
 
   it("applies project FK behavior and preserves demand history on project delete", async () => {
     const now = new Date();
-    await db.insert(schema.projects).values({ id:"p1", name:"P", description:null, identifier:"P1", category:null, status:"active", technologies:[], repositoryUrl:null, startDate:null, endDate:null, notes:null, createdById:null, createdAt:now, updatedAt:now });
+    await db.insert(schema.projects).values({ id:"p1", name:"P", description:null, identifier:"P1", category:null, status:"active", technologies:[], startDate:null, endDate:null, notes:null, createdById:null, createdAt:now, updatedAt:now });
     await db.insert(schema.demands).values({ id:"dm1", title:"D", type:"TAREFA", projectId:"p1", priority:"MEDIA", status:"BACKLOG", acceptanceCriteria:null, technicalNotes:null, createdById:null, createdAt:now, updatedAt:now });
     await db.insert(schema.demandHistory).values({ id:"h1", demandId:"dm1", userId:null, action:"created", field:null, oldValue:null, newValue:null, createdAt:now });
     await db.delete(schema.projects).where((await import("drizzle-orm")).eq(schema.projects.id,"p1"));
@@ -44,7 +44,7 @@ describe("db integration", () => {
 
   it("keeps QA executions append-only by service design and prevents duplicate bug linkage", async () => {
     const now = new Date();
-    await db.insert(schema.projects).values({ id:"p2", name:"P2", description:null, identifier:"P2", category:null, status:"active", technologies:[], repositoryUrl:null, startDate:null, endDate:null, notes:null, createdById:null, createdAt:now, updatedAt:now });
+    await db.insert(schema.projects).values({ id:"p2", name:"P2", description:null, identifier:"P2", category:null, status:"active", technologies:[], startDate:null, endDate:null, notes:null, createdById:null, createdAt:now, updatedAt:now });
     await db.insert(schema.qaPlans).values({ id:"plan1", projectId:"p2", name:"Plan", description:null, objective:null, scope:null, preconditions:null, status:"ATIVO", createdAt:now, updatedAt:now });
     await db.insert(schema.qaCases).values({ id:"c1", projectId:"p2", planId:"plan1", suiteId:null, code:"QA-001", title:"Case", description:null, preconditions:null, steps:[{order:1,action:"a",expected:"e"}], expectedResult:"ok", priority:"MEDIA", category:null, status:"ATIVO", createdAt:now, updatedAt:now });
     await db.insert(schema.qaExecutions).values({ id:"e1", caseId:"c1", planId:"plan1", suiteId:null, executedAt:now, testedVersion:null, gitBranch:null, environment:null, platform:"WEB", observations:null, result:"REPROVADO", demandId:null, createdAt:now });
