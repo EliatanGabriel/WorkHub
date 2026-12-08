@@ -7,6 +7,12 @@ export async function register() {
     console.warn("[instrumentation] database initialization failed; continuing startup", err instanceof Error ? err.message : String(err));
   }
   try {
+    const { startCalendarReminderScheduler } = await import("./modules/calendar/reminder-scheduler");
+    startCalendarReminderScheduler();
+  } catch (err) {
+    console.warn("[instrumentation] calendar reminder scheduler failed; continuing startup", err instanceof Error ? err.message : String(err));
+  }
+  try {
     const [{ isAutomationSchedulerEnabled }, { startAutomationScheduler }] = await Promise.all([
       import("./modules/automations/service"),
       import("./modules/automations/scheduler"),

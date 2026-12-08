@@ -42,14 +42,55 @@ export const taskDependencyFormSchema = z.object({
 
 export type TaskDependencyFormValues = z.infer<typeof taskDependencyFormSchema>;
 
+export const calendarRecurrenceSchema = z.object({
+  freq: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).default("DAILY"),
+  interval: z.coerce.number().int().min(1).max(365).default(1),
+  weekdays: z.array(z.number().int().min(0).max(6)).max(7).optional(),
+  until: z.string().trim().optional().or(z.literal("")),
+  count: z.coerce.number().int().min(1).max(1000).optional(),
+});
+
+export const calendarReminderSchema = z.object({
+  minutesBefore: z.coerce.number().int().min(0).max(40320),
+});
+
+export const calendarParticipantSchema = z.object({
+  name: z.string().trim().max(120).optional().or(z.literal("")),
+  email: z.string().trim().email("E-mail inválido").max(200),
+});
+
 export const calendarEventFormSchema = z.object({
-  title: z.string().trim().min(3).max(200),
-  description: z.string().trim().max(5000).optional().or(z.literal("")),
+  title: z.string().trim().min(1, "Título obrigatório").max(200),
+  description: z.string().trim().max(10000).optional().or(z.literal("")),
+  location: z.string().trim().max(500).optional().or(z.literal("")),
   startAt: z.string().min(1),
   endAt: z.string().optional().or(z.literal("")),
+  allDay: z.coerce.boolean().optional().default(false),
+  timeZone: z.string().trim().min(1).max(100).optional().default("America/Sao_Paulo"),
   categoryId: z.string().uuid().optional().or(z.literal("")),
   projectId: z.string().uuid().optional().or(z.literal("")),
+  calendarId: z.string().trim().max(100).optional().or(z.literal("")),
   type: z.enum(["PESSOAL", "PROFISSIONAL", "OUTRO"]).default("PROFISSIONAL"),
+  color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/, "Cor inválida").optional().or(z.literal("")),
+  recurrence: calendarRecurrenceSchema.nullable().optional(),
+  reminders: z.array(calendarReminderSchema).max(20).optional().default([]),
+  participants: z.array(calendarParticipantSchema).max(100).optional().default([]),
+}).superRefine((value, ctx) => {
+  const start = new Date(value.startAt);
+  if (Number.isNaN(start.getTime())) ctx.addIssue({ code: "custom", path: ["startAt"], message: "Data de início inválida" });
+  if (value.endAt) {
+    if (value.allDay && /^\d{4}-\d{2}-\d{2}$/.test(value.startAt) && /^\d{4}-\d{2}-\d{2}$/.test(value.endAt)) {
+      if (value.endAt < value.startAt) ctx.addIssue({ code: "custom", path: ["endAt"], message: "Término deve ser igual ou posterior ao início" });
+    } else {
+      const end = new Date(value.endAt);
+      if (Number.isNaN(end.getTime())) ctx.addIssue({ code: "custom", path: ["endAt"], message: "Data de término inválida" });
+      else if (!Number.isNaN(start.getTime()) && end.getTime() <= start.getTime()) ctx.addIssue({ code: "custom", path: ["endAt"], message: "Término deve ser depois do início" });
+    }
+  }
+  if (value.recurrence?.until) {
+    const until = value.recurrence.until.length === 10 ? new Date(`${value.recurrence.until}T23:59:59.999`) : new Date(value.recurrence.until);
+    if (Number.isNaN(until.getTime())) ctx.addIssue({ code: "custom", path: ["recurrence", "until"], message: "Data final inválida" });
+  }
 });
 
 export const projectIdeaStatusSchema = z.enum(["NOVA", "EM_ANALISE", "APROVADA", "DESCARTADA"]);

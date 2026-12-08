@@ -67,7 +67,8 @@ export function getLogicalExportTableOrder(): string[] {
     "demands", "demand_checklists", "demand_history",
     "attachments", "storage_operations",
     "qa_plans", "qa_suites", "qa_cases", "qa_executions",
-    "categories", "tasks", "task_checklists", "calendar_events", "knowledge_notes",
+    "categories", "tasks", "task_checklists",
+    "calendar_calendars", "calendar_events", "calendar_event_exceptions", "calendar_reminder_sends", "knowledge_notes",
   ];
   const actual = getAllSchemaTables().map(getTableName);
   const ordered = preferred.filter((t) => actual.includes(t));
