@@ -134,7 +134,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <Card>
         <CardHeader>
           <CardTitle>Acesso e login</CardTitle>
-          <CardDescription>Proteção por senha e gestão de usuários do WorkHub.</CardDescription>
+          <CardDescription>Proteção por senha do WorkHub.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           <p>
@@ -142,7 +142,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ? "A proteção por senha está ativa. Todas as páginas e APIs exigem o cookie de acesso."
               : "A proteção por senha está desativada. Defina WORKHUB_ACCESS_PASSWORD para exigir login."}
           </p>
-          <p className="text-muted-foreground">Usuários cadastrados podem ser gerenciados em <Link href="/users" className="underline">Usuários</Link> e usados na atribuição de demandas e tarefas.</p>
+          <p className="text-muted-foreground">Usuários cadastrados podem ser usados na atribuição de demandas e tarefas.</p>
           {isAccessProtectionEnabled() && (
             <form action="/api/access/logout" method="post">
               <Button type="submit" size="sm" variant="outline">Sair / bloquear novamente</Button>

@@ -3,7 +3,7 @@ import { ensureDefaultCategories, listCategories } from "@/modules/categories/se
 import { listDemands } from "@/modules/demands/service";
 import { listMilestones, listProjects } from "@/modules/projects/service";
 import { listTasks } from "@/modules/tasks/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { TasksClient, type TaskItem } from "./tasks-client";
 

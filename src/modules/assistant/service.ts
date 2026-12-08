@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, goals, projectIdeas, projects, qaExecutions, tasks, timeEntries } from "@/lib/db/schema";
+import { demands, projectIdeas, projects, qaExecutions, tasks, timeEntries } from "@/lib/db/schema";
 import { fmtMinutes } from "@/components/time/format";
 
 export type AssistantInsight = {
@@ -18,7 +18,6 @@ export type AssistantSnapshot = {
   openBugs: number;
   pendingIdeas: number;
   activeProjects: number;
-  activeGoals: number;
   minutesToday: number;
   minutesWeek: number;
   approvalRate: number;
@@ -56,7 +55,6 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
     openBugs,
     pendingIdeas,
     activeProjects,
-    activeGoals,
     minutesToday,
     minutesWeek,
     qaRows,
@@ -81,10 +79,6 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
     }, 0),
     safe("active projects", async () => {
       const rows = await db.select({ id: projects.id }).from(projects).where(eq(projects.status, "active"));
-      return rows.length;
-    }, 0),
-    safe("active goals", async () => {
-      const rows = await db.select({ id: goals.id }).from(goals).where(eq(goals.status, "ACTIVE"));
       return rows.length;
     }, 0),
     safe("minutes today", async () => {
@@ -171,9 +165,9 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
       id: "clear",
       tone: "success",
       title: "Nada crítico no radar",
-      description: "Sem atrasos relevantes, bugs abertos ou ideias pendentes. Bom momento para avançar em metas de longo prazo.",
-      href: "/goals",
-      action: "Ver metas",
+      description: "Sem atrasos relevantes, bugs abertos ou ideias pendentes. Bom momento para avançar em projetos em andamento.",
+      href: "/projects",
+      action: "Ver projetos",
     });
   }
 
@@ -183,7 +177,6 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
     openBugs,
     pendingIdeas,
     activeProjects,
-    activeGoals,
     minutesToday,
     minutesWeek,
     approvalRate,
@@ -228,9 +221,6 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
     answer = snapshot.pendingIdeas
       ? `Há ${snapshot.pendingIdeas} ideia(s) nova(s) ou em análise. Revise, aprove ou descarte para manter o funil limpo.`
       : "Não há ideias pendentes de análise. O banco de ideias está em dia.";
-  } else if (/meta|objetivo/.test(normalized)) {
-    add("Metas", "/goals");
-    answer = `Você tem ${snapshot.activeGoals} meta(s) ativa(s). Registre progresso periodicamente para manter os indicadores atualizados.`;
   } else if (/tempo|produtiv|foco|pomodoro/.test(normalized)) {
     add("Registro de tempo", "/time");
     add("Relatórios", "/reports/productivity");

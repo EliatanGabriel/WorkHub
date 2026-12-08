@@ -11,7 +11,6 @@ import { MilestoneManager } from "@/components/projects/milestone-manager";
 import { ProjectLinksPanel } from "@/components/projects/project-links-panel";
 import { listDemands } from "@/modules/demands/service";
 import { listTasks } from "@/modules/tasks/service";
-import { listKnowledgeNotes } from "@/modules/knowledge/service";
 import { listIdeas } from "@/modules/ideas/service";
 import { listAttachments } from "@/modules/attachments/service";
 import { uploadAttachmentAction, deleteAttachmentAction } from "@/modules/attachments/actions";
@@ -23,11 +22,10 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await getProjectById(id);
   if (!project) notFound();
   await migrateLegacyProjectLinks(project.id, [project.link1, project.link2, project.link3]).catch(() => []);
-  const [projectAttachments, relatedDemands, relatedTasks, relatedNotes, relatedIdeas, milestones, projectLinks] = await Promise.all([
+  const [projectAttachments, relatedDemands, relatedTasks, relatedIdeas, milestones, projectLinks] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
-    listKnowledgeNotes({ projectId: project.id }),
     listIdeas({ projectId: project.id }),
     listMilestoneDetails(project.id),
     listProjectLinks(project.id).catch(() => []),
@@ -96,14 +94,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         <CardContent><Table><TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Status</TableHead><TableHead>Prioridade</TableHead><TableHead>Prazo</TableHead></TableRow></TableHeader><TableBody>
           {relatedTasks.map(({ task }) => <TableRow key={task.id}><TableCell className="font-medium"><Link href={`/tasks/${task.id}`} className="hover:underline">{task.title}</Link></TableCell><TableCell>{task.status}</TableCell><TableCell>{task.priority}</TableCell><TableCell>{formatDate(task.dueDate)}</TableCell></TableRow>)}
           {relatedTasks.length === 0 && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Nenhuma tarefa vinculada.</TableCell></TableRow>}
-        </TableBody></Table></CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Notas relacionadas</CardTitle><Button variant="outline" size="sm" render={<Link href={`/knowledge?projectId=${project.id}`} />}>Ver no módulo</Button></CardHeader>
-        <CardContent><Table><TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Atualizado</TableHead></TableRow></TableHeader><TableBody>
-          {relatedNotes.map(({ note }) => <TableRow key={note.id}><TableCell className="font-medium"><Link href={`/knowledge/${note.id}`} className="hover:underline">{note.title}</Link></TableCell><TableCell>{formatDate(note.updatedAt)}</TableCell></TableRow>)}
-          {relatedNotes.length === 0 && <TableRow><TableCell colSpan={2} className="text-muted-foreground">Nenhuma nota vinculada.</TableCell></TableRow>}
         </TableBody></Table></CardContent>
       </Card>
 

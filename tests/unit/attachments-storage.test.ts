@@ -27,7 +27,7 @@ describe("attachment validation/storage", () => {
     expect(() => validateAttachmentFile({ name: fileName, size: 1024, type: mimeType })).not.toThrow();
   });
 
-  it.each(["qa_plan", "qa_case", "task", "note"])("accepts attachment entity %s", (entityType) => {
+  it.each(["qa_plan", "qa_case", "task"])("accepts attachment entity %s", (entityType) => {
     expect(attachmentEntitySchema.parse(entityType)).toBe(entityType);
   });
 

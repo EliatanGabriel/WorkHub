@@ -3,7 +3,7 @@ import { TaskForm } from "@/components/tasks/task-form";
 import { createTaskAction } from "@/modules/tasks/actions";
 import { listMilestones, listProjects } from "@/modules/projects/service";
 import { listDemands } from "@/modules/demands/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 import { listTasks } from "@/modules/tasks/service";
 import { ensureDefaultCategories, listCategories } from "@/modules/categories/service";
 

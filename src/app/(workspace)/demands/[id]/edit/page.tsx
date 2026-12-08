@@ -4,7 +4,7 @@ import { DemandForm } from "@/components/demands/demand-form";
 import { getDemandById } from "@/modules/demands/service";
 import { updateDemandAction } from "@/modules/demands/actions";
 import { listMilestones, listProjects } from "@/modules/projects/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 
 export default async function EditDemandPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

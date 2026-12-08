@@ -3,7 +3,7 @@ import { freshTestDb, resetModules } from "../helpers/db";
 
 let db: typeof import("@/lib/db/client").db;
 let schema: typeof import("@/lib/db/schema");
-let usersService: typeof import("@/modules/users/service");
+let usersService: typeof import("@/lib/users");
 let projectsService: typeof import("@/modules/projects/service");
 let demandsService: typeof import("@/modules/demands/service");
 let tasksService: typeof import("@/modules/tasks/service");
@@ -16,7 +16,7 @@ beforeAll(async () => {
   db = (await import("@/lib/db/client")).db;
   await (await import("@/lib/db/client")).dbReady;
   schema = await import("@/lib/db/schema");
-  usersService = await import("@/modules/users/service");
+  usersService = await import("@/lib/users");
   projectsService = await import("@/modules/projects/service");
   demandsService = await import("@/modules/demands/service");
   tasksService = await import("@/modules/tasks/service");

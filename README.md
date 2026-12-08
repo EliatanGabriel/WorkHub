@@ -1,6 +1,6 @@
 # WorkHub
 
-Sistema de gestão pessoal e profissional — projetos, demandas, QA, tarefas, calendário, base de conhecimento, metas, relatórios e mais.
+Sistema de gestão pessoal e profissional — projetos, demandas, QA, tarefas, calendário, relatórios e mais.
 
 ## Stack
 

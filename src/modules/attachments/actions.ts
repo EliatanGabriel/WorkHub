@@ -10,7 +10,6 @@ function revalidateEntity(entityType: AttachmentEntityType, entityId: string) {
   else if (entityType === "demand") revalidatePath(`/demands/${entityId}`);
   else if (entityType === "test_result") revalidatePath(`/qa/executions/${entityId}`);
   else if (entityType === "task") revalidatePath(`/tasks/${entityId}`);
-  else if (entityType === "note") revalidatePath(`/knowledge/${entityId}`);
   else if (entityType === "qa_plan") revalidatePath(`/qa/plans/${entityId}`);
   else if (entityType === "qa_case") revalidatePath(`/qa/cases/${entityId}`);
 }

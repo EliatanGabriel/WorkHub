@@ -9,7 +9,7 @@ const viewports = [
 for (const vp of viewports) {
   test(`layout has no horizontal overflow on ${vp.name}`, async ({ page }) => {
     await page.setViewportSize({ width: vp.width, height: vp.height });
-    for (const route of ["/dashboard", "/projects", "/demands", "/qa", "/tasks", "/calendar", "/knowledge", "/reports"]) {
+    for (const route of ["/dashboard", "/projects", "/demands", "/qa", "/tasks", "/calendar", "/reports"]) {
       await page.goto(route);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 2);
       expect(overflow, `overflow on ${route} ${vp.name}`).toBeFalsy();

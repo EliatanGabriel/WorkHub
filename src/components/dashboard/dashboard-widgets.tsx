@@ -4,7 +4,6 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
-  BookOpen,
   Bug,
   CalendarClock,
   CalendarDays,
@@ -69,10 +68,8 @@ const ACTIVITY_ICON: Record<string, LucideIcon> = {
   demand: ListTodo,
   task: CheckSquare,
   task_dependency: GitBranch,
-  knowledge_note: BookOpen,
   qa_execution: FlaskConical,
   qa_run: FlaskConical,
-  goal: Target,
   inbox_item: Inbox,
   task_recurrence: Clock,
   task_occurrences: Clock,
@@ -88,10 +85,8 @@ const ACTIVITY_TONE: Record<string, string> = {
   milestone: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400",
   demand: "bg-violet-500/10 text-violet-600 dark:text-violet-400",
   task: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-  knowledge_note: "bg-sky-500/10 text-sky-600 dark:text-sky-400",
   qa_execution: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
   qa_run: "bg-cyan-500/10 text-cyan-600 dark:text-cyan-400",
-  goal: "bg-amber-500/10 text-amber-600 dark:text-amber-400",
   inbox_item: "bg-teal-500/10 text-teal-600 dark:text-teal-400",
   release: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
   bug: "bg-red-500/10 text-red-600 dark:text-red-400",
@@ -288,9 +283,6 @@ export function ActivityFeed({ activities }: { activities: RecentActivity[] }) {
           <Activity className="size-4 text-muted-foreground" />
           Atividades recentes
         </CardTitle>
-        <Link href="/activity" className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">
-          Ver todas <ArrowRight className="size-3" />
-        </Link>
       </CardHeader>
       <CardContent className="pt-0">
         {activities.length === 0 ? (

@@ -65,15 +65,6 @@ export const importPayloadSchema = z.object({
   dryRun: z.boolean().optional().default(false),
 });
 
-export const userFormSchema = z.object({
-  name: z.string().trim().min(2, "Nome obrigatório").max(120),
-  email: z.string().trim().email("E-mail inválido").max(200),
-  role: z.enum(["ADMIN", "MEMBER", "VIEWER"]).default("MEMBER"),
-  active: z.coerce.boolean().default(true),
-});
-
-export type UserFormValues = z.infer<typeof userFormSchema>;
-
 export const releaseFormSchema = z.object({
   projectId: z.string().uuid(),
   name: z.string().trim().min(1).max(120),
@@ -103,27 +94,6 @@ export const workflowStageFormSchema = z.object({
   color: z.string().trim().regex(/^#[0-9A-Fa-f]{6}$/).default("#64748b"),
   isFinal: z.coerce.boolean().default(false),
 });
-
-export const goalFormSchema = z.object({
-  title: z.string().trim().min(2).max(200),
-  description: z.string().trim().max(5000).optional().or(z.literal("")),
-  type: z.enum(["PAGES", "BOOLEAN"]).default("PAGES"),
-  scope: z.enum(["PERSONAL", "PROJECT"]).default("PERSONAL"),
-  projectId: optionalId,
-  category: z.string().trim().max(60).optional().or(z.literal("")),
-
-  startDate: optionalDate,
-  dueDate: optionalDate,
-});
-
-export type GoalFormValues = z.infer<typeof goalFormSchema>;
-export const goalProgressSchema = z.object({
-  goalId: z.string().uuid(),
-  value: z.coerce.number().int().min(0).max(1000000),
-  note: z.string().trim().max(1000).optional().or(z.literal("")),
-});
-
-export type GoalProgressInput = z.infer<typeof goalProgressSchema>;
 
 export const templateFormSchema = z.object({
   kind: z.enum(["PROJECT", "DEMAND", "TEST_PLAN", "TEST_CASE", "CHECKLIST"]),

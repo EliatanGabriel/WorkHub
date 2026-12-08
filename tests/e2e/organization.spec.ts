@@ -22,12 +22,4 @@ test("organization flow", async ({ page }) => {
   await page.getByTestId("event-submit").click();
   await page.goto("/calendar?view=month&date=2026-12-01");
   await expect(page.getByText("Evento E2E")).toBeVisible();
-
-  await page.goto("/knowledge/new");
-  await page.locator('input[name="title"]').fill("Nota E2E");
-  await page.locator('textarea[name="content"]').fill("# Conteudo");
-  await page.getByTestId("note-submit").click();
-  await expect(page.getByRole("heading", { name: "Nota E2E" })).toBeVisible();
-  await page.getByRole("button", { name: "Favorito" }).click();
-  await expect(page.getByRole("button", { name: "Favorito" })).toBeVisible();
 });

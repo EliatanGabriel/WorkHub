@@ -1,6 +1,6 @@
 import { eq, gte, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { calendarEvents, categories, demands, goals, knowledgeNotes, projects, qaExecutions, tasks } from "@/lib/db/schema";
+import { calendarEvents, categories, demands, projects, qaExecutions, tasks } from "@/lib/db/schema";
 import { toDateKey } from "@/lib/dates";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
 import { getSettings } from "@/modules/settings/service";
@@ -38,8 +38,6 @@ export async function getDashboardSnapshot() {
   let taskRows: any[] = [];
   let eventRows: any[] = [];
   let qaRows: any[] = [];
-  let goalRows: any[] = [];
-  let noteCountRows: any[] = [];
   let recent: any[] = [];
   let settings: any = {};
   /* eslint-enable @typescript-eslint/no-explicit-any */
@@ -49,8 +47,6 @@ export async function getDashboardSnapshot() {
   try { taskRows = await db.select({ task: tasks, category: categories, project: projects }).from(tasks).leftJoin(categories, eq(tasks.categoryId, categories.id)).leftJoin(projects, eq(tasks.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch tasks", e); }
   try { eventRows = await db.select({ event: calendarEvents, project: projects }).from(calendarEvents).leftJoin(projects, eq(calendarEvents.projectId, projects.id)).where(gte(calendarEvents.startAt, dayStart)).orderBy(calendarEvents.startAt).limit(12); } catch (e) { console.warn("Dashboard: failed to fetch events", e); }
   try { qaRows = await db.select({ result: qaExecutions.result, count: sql<number>`count(*)` }).from(qaExecutions).groupBy(qaExecutions.result); } catch (e) { console.warn("Dashboard: failed to fetch QA data", e); }
-  try { goalRows = await db.select({ id: goals.id, status: goals.status }).from(goals); } catch (e) { console.warn("Dashboard: failed to fetch goals", e); }
-  try { noteCountRows = await db.select({ value: sql<number>`count(*)` }).from(knowledgeNotes); } catch (e) { console.warn("Dashboard: failed to fetch knowledge notes", e); }
   try { recent = await getRecentActivities(12); } catch (e) { console.warn("Dashboard: failed to fetch recent activities", e); }
   try { settings = await getSettings(); } catch (e) { console.warn("Dashboard: failed to fetch settings", e); }
 
@@ -97,7 +93,6 @@ export async function getDashboardSnapshot() {
 
   const activeProjects = projectRows.filter((p) => p.status === "active").length;
   const completedProjects = projectRows.filter((p) => p.status === "completed").length;
-  const activeGoals = goalRows.filter((g) => g.status === "ACTIVE").length;
 
   const trendMap = new Map<string, { date: string; label: string; created: number; completed: number }>();
   for (let i = 0; i < TREND_DAYS; i++) {
@@ -122,7 +117,6 @@ export async function getDashboardSnapshot() {
     { key: "demands", label: "Demandas", count: openDemands.length, href: "/demands" },
     { key: "tasks", label: "Tarefas", count: pendingTasks.length, href: "/tasks" },
     { key: "bugs", label: "Bugs", count: openBugs.length, href: "/bugs" },
-    { key: "goals", label: "Metas", count: activeGoals, href: "/goals" },
   ];
 
   const deadlines = [
@@ -221,9 +215,6 @@ export async function getDashboardSnapshot() {
       deadlines,
     },
     recent: visibleRecent,
-    totals: {
-      knowledgeNotes: Number(noteCountRows[0]?.value ?? 0),
-    },
   };
 }
 

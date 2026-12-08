@@ -113,9 +113,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Target className="size-4" /> Visão geral</CardTitle>
         </CardHeader>
-        <CardContent className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <CardContent className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <div><p className="text-muted-foreground">Projetos ativos</p><p className="text-lg font-semibold">{snapshot.activeProjects}</p></div>
-          <div><p className="text-muted-foreground">Metas ativas</p><p className="text-lg font-semibold">{snapshot.activeGoals}</p></div>
           <div><p className="text-muted-foreground">Tempo na semana</p><p className="text-lg font-semibold flex items-center gap-1"><Timer className="size-4" />{fmtMinutes(snapshot.minutesWeek)}</p></div>
           <div><p className="text-muted-foreground">Aprovação QA</p><p className="text-lg font-semibold">{snapshot.approvalRate}% <Badge variant="outline">{snapshot.qaExecutions} execuções</Badge></p></div>
         </CardContent>

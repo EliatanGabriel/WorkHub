@@ -8,7 +8,6 @@ const shortcuts: Record<string, string> = {
   "p": "/projects/new",
   "t": "/tasks/new",
   "c": "/calendar/new",
-  "k": "/knowledge/new",
   "i": "/inbox",
   "s": "/settings",
 };

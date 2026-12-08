@@ -5,7 +5,6 @@ import { parseDateInput } from "@/lib/dates";
 import { inboxFormSchema, type InboxFormValues } from "@/lib/validations/workhub2";
 import { createTask } from "@/modules/tasks/service";
 import { createDemand } from "@/modules/demands/service";
-import { createKnowledgeNote } from "@/modules/knowledge/service";
 
 export async function listInboxItems(filters?: { status?: string; q?: string }) {
   const conditions = [];
@@ -37,7 +36,7 @@ export async function setInboxStatus(id: string, status: "NEW" | "PROCESSED" | "
   await db.update(inboxItems).set({ status, updatedAt: new Date() }).where(eq(inboxItems.id, id));
 }
 
-export type ConversionTarget = "task" | "demand" | "note";
+export type ConversionTarget = "task" | "demand";
 
 /** Converte um item da caixa de entrada em registro real, mantendo rastreabilidade. */
 export async function convertInboxItem(id: string, target: ConversionTarget) {
@@ -56,7 +55,7 @@ export async function convertInboxItem(id: string, target: ConversionTarget) {
       status: "A_FAZER",
       type: "PROFISSIONAL",
     } as Parameters<typeof createTask>[0]);
-  } else if (target === "demand") {
+  } else {
     entityId = await createDemand({
       title: item.title,
       description: item.content ?? "",
@@ -66,14 +65,6 @@ export async function convertInboxItem(id: string, target: ConversionTarget) {
       status: "BACKLOG",
       dueDate: item.dueDate ? item.dueDate.toISOString().slice(0, 10) : "",
     } as Parameters<typeof createDemand>[0]);
-  } else {
-    entityId = await createKnowledgeNote({
-      title: item.title,
-      content: item.content ?? "",
-      projectId: item.projectId ?? "",
-      tags: "inbox",
-      isFavorite: false,
-    } as Parameters<typeof createKnowledgeNote>[0]);
   }
 
   await db.update(inboxItems).set({

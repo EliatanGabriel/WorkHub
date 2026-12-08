@@ -32,11 +32,6 @@ async function seedProject(id = "p1") {
   await db.insert(schema.projects).values({ id, name: "P", description: null, identifier: id.toUpperCase(), category: null, status: "active", technologies: [], startDate: null, endDate: null, notes: null, createdById: null, createdAt: now, updatedAt: now });
 }
 
-async function seedNote(id = "n1") {
-  const now = new Date();
-  await db.insert(schema.knowledgeNotes).values({ id, title: "Note", content: "content", tags: [], isFavorite: false, archivedAt: null, categoryId: null, projectId: null, createdAt: now, updatedAt: now });
-}
-
 async function seedTask(id = "t1") {
   const now = new Date();
   await db.insert(schema.tasks).values({ id, title: "Task", description: null, categoryId: null, type: "PROFISSIONAL", projectId: null, demandId: null, milestoneId: null, assigneeId: null, parentTaskId: null, priority: "MEDIA", status: "A_FAZER", startDate: null, dueDate: null, dueTime: null, estimatedMinutes: null, notes: null, completedAt: null, createdAt: now, updatedAt: now });
@@ -55,7 +50,6 @@ describe("attachments integration", () => {
     mkdirSync(uploadsDir, { recursive: true });
     await db.delete(schema.storageOperations);
     await db.delete(schema.attachments);
-    await db.delete(schema.knowledgeNotes);
     await db.delete(schema.tasks);
     await db.delete(schema.qaExecutions);
     await db.delete(schema.qaCases);
@@ -188,14 +182,12 @@ describe("attachments integration", () => {
     expect((await service.getStorageOperationById(res.operationId))?.status).toBe("COMPLETED");
   });
 
-  it("uploads, lists and deletes attachments for task, note, qa_plan and qa_case entities", async () => {
+  it("uploads, lists and deletes attachments for task, qa_plan and qa_case entities", async () => {
     await seedProject();
     await seedTask();
-    await seedNote();
     await seedQaEntities();
     const entityCases: { entityType: AttachmentEntityType; entityId: string }[] = [
       { entityType: "task", entityId: "t1" },
-      { entityType: "note", entityId: "n1" },
       { entityType: "qa_plan", entityId: "qa-plan-1" },
       { entityType: "qa_case", entityId: "qa-case-1" },
     ];

@@ -4,7 +4,7 @@ import { Pencil, Star, Archive, ArchiveRestore, ArrowLeft, FolderKanban, Calenda
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Markdown } from "@/components/knowledge/markdown";
+import { Markdown } from "@/components/shared/markdown";
 import { StatusBadge } from "@/components/ideas/idea-view";
 import { DeleteIdeaButton } from "@/components/ideas/delete-idea-button";
 import { getIdeaById } from "@/modules/ideas/service";

@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { listDemands } from "@/modules/demands/service";
 import { listMilestones, listProjects } from "@/modules/projects/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 import { DemandsView } from "@/components/demands/demands-view";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 

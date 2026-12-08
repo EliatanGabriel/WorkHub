@@ -8,7 +8,7 @@ import {
   listTaskDependencies,
   listTasks,
 } from "@/modules/tasks/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 
 function checklistProgress(total: number, done: number): number | null {
   if (!total) return null;

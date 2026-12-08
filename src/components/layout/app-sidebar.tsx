@@ -9,7 +9,6 @@ import {
   FlaskConical,
   CheckSquare,
   CalendarDays,
-  BookOpen,
   BarChart3,
   Settings,
   Inbox,
@@ -19,13 +18,10 @@ import {
   Bug,
   GitMerge,
   GanttChartSquare,
-  Target,
   LayoutTemplate,
-  Activity,
   Sparkles,
   Lightbulb,
   Upload,
-  UsersRound,
 } from "lucide-react";
 import {
   Sidebar,
@@ -50,7 +46,6 @@ const NAV_GROUPS = [
       { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
       { key: "inbox", href: "/inbox", icon: Inbox },
       { key: "notifications", href: "/notifications", icon: Bell },
-      { key: "users", href: "/users", icon: UsersRound },
     ],
   },
   {
@@ -72,16 +67,13 @@ const NAV_GROUPS = [
       { key: "tasks", href: "/tasks", icon: CheckSquare },
       { key: "calendar", href: "/calendar", icon: CalendarDays },
       { key: "time", href: "/time", icon: Timer },
-      { key: "goals", href: "/goals", icon: Target },
       { key: "templates", href: "/templates", icon: LayoutTemplate },
-      { key: "knowledge", href: "/knowledge", icon: BookOpen },
     ],
   },
   {
     key: "insights",
     items: [
       { key: "reports", href: "/reports", icon: BarChart3 },
-      { key: "activity", href: "/activity", icon: Activity },
       { key: "assistant", href: "/assistant", icon: Sparkles },
       { key: "import", href: "/import", icon: Upload },
       { key: "settings", href: "/settings", icon: Settings },

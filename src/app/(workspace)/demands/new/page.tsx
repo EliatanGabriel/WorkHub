@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DemandForm } from "@/components/demands/demand-form";
 import { createDemandAction } from "@/modules/demands/actions";
 import { listMilestones, listProjects } from "@/modules/projects/service";
-import { listUsers } from "@/modules/users/service";
+import { listUsers } from "@/lib/users";
 
 export default async function NewDemandPage() {
   const [projects, users, milestones] = await Promise.all([listProjects(), listUsers(), listMilestones()]);
