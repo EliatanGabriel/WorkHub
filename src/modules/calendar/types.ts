@@ -54,6 +54,7 @@ export type CalendarEvent = {
   isException: boolean;
   recurrenceOverrideOf: string | null;
   recurrenceOriginalStartAt: string | null;
+  relatedTaskId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -74,6 +75,7 @@ export type CalendarEventInput = {
   recurrence?: CalendarRecurrence | null;
   reminders?: CalendarReminder[];
   participants?: CalendarParticipant[];
+  relatedTaskId?: string | null;
 };
 
 export type CalendarCalendar = {

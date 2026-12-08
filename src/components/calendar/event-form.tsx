@@ -8,7 +8,7 @@ import { formatZonedDateInput, formatZonedDateTimeInput } from "@/lib/calendar-t
 import type { CalendarCalendar, CalendarEvent, CalendarRecurrence, RecurrenceFrequency, RecurrenceScope } from "@/modules/calendar/types";
 
 type Opt = { id: string; name: string };
-type Props = { action: (fd: FormData) => Promise<void>; projects?: Opt[]; categories?: Opt[]; calendars?: CalendarCalendar[]; defaultValues?: CalendarEvent; submitLabel?: string; originalStartAt?: string | null; originalEndAt?: string | null };
+type Props = { action: (fd: FormData) => Promise<void>; projects?: Opt[]; categories?: Opt[]; calendars?: CalendarCalendar[]; relatedTasks?: Opt[]; defaultValues?: CalendarEvent; submitLabel?: string; originalStartAt?: string | null; originalEndAt?: string | null };
 
 export const CALENDAR_COLORS = ["#1a73e8", "#33b679", "#8e24aa", "#e67c73", "#f6bf26", "#f4511e", "#039be5", "#616161", "#3f51b5", "#0b8043", "#d50000", "#009688"];
 const WEEKDAYS = [{ value: 0, label: "D" }, { value: 1, label: "S" }, { value: 2, label: "T" }, { value: 3, label: "Q" }, { value: 4, label: "Q" }, { value: 5, label: "S" }, { value: 6, label: "S" }];
@@ -22,7 +22,7 @@ function initialRecurrenceMode(recurrence?: CalendarRecurrence | null): string {
 
 function field(label: string, children: React.ReactNode, hint?: string) { return <label className="block space-y-1.5"><span className="text-sm font-medium">{label}</span>{children}{hint && <span className="block text-xs text-muted-foreground">{hint}</span>}</label>; }
 
-export function EventForm({ action, projects = [], categories = [], calendars = [], defaultValues, submitLabel = "Salvar", originalStartAt = null, originalEndAt = null }: Props) {
+export function EventForm({ action, projects = [], categories = [], calendars = [], relatedTasks = [], defaultValues, submitLabel = "Salvar", originalStartAt = null, originalEndAt = null }: Props) {
   const event = defaultValues; const timeZone = event?.timeZone ?? "America/Sao_Paulo"; const startDate = event ? new Date(event.startAt) : new Date(); const endDate = event?.endAt ? new Date(event.endAt) : new Date(startDate.getTime() + 30 * 60_000); const [allDay, setAllDay] = useState(event?.allDay ?? false);
   const eventAllDay = event?.allDay ?? false;
   const [startValue, setStartValue] = useState(eventAllDay ? formatZonedDateInput(startDate, timeZone) : formatZonedDateTimeInput(startDate, timeZone)); const [endValue, setEndValue] = useState(() => { if (eventAllDay) { const inclusiveEnd = endDate.getTime() > startDate.getTime() ? new Date(endDate.getTime() - 1) : startDate; return formatZonedDateInput(inclusiveEnd, timeZone); } return formatZonedDateTimeInput(endDate, timeZone); }); const [type, setType] = useState(event?.type ?? "PROFISSIONAL"); const [categoryId, setCategoryId] = useState(event?.categoryId ?? ""); const [projectId, setProjectId] = useState(event?.projectId ?? ""); const [calendarId, setCalendarId] = useState(event?.calendarId ?? calendars[0]?.id ?? ""); const [color, setColor] = useState(event?.color ?? calendars.find((c) => c.id === event?.calendarId)?.color ?? CALENDAR_COLORS[0]); const [participants, setParticipants] = useState((event?.participants ?? []).map((p) => p.email).join(", "));
@@ -73,6 +73,7 @@ export function EventForm({ action, projects = [], categories = [], calendars = 
       {field("Cor", <div className="flex flex-wrap items-center gap-1"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="size-8 rounded border" aria-label="Cor personalizada" />{CALENDAR_COLORS.map((c) => <button type="button" key={c} onClick={() => setColor(c)} className={`size-6 rounded-full border ${color === c ? "ring-2 ring-primary ring-offset-1" : ""}`} style={{ backgroundColor: c }} aria-label={`Cor ${c}`} />)}</div>)}
       {field("Categoria", <Select value={categoryId || "__none"} onValueChange={(v) => setCategoryId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Categoria"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem categoria</SelectItem>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>)}
       {field("Projeto", <Select value={projectId || "__none"} onValueChange={(v) => setProjectId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Projeto"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem projeto</SelectItem>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>)}
+      {field("Tarefa relacionada", <select name="relatedTaskId" defaultValue={event?.relatedTaskId ?? ""} className="h-9 w-full rounded-md border bg-background px-3 text-sm"><option value="">Sem tarefa relacionada</option>{relatedTasks.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}</select>)}
       {field("Participantes", <Input name="participants" value={participants} onChange={(e) => setParticipants(e.target.value)} placeholder="email@exemplo.com, outro@exemplo.com" />, "Lista persistida; convites/compartilhamento dependem de infraestrutura multiusuário.")}
     </section>
 

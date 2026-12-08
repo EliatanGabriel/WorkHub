@@ -75,6 +75,7 @@ export const calendarEventFormSchema = z.object({
   recurrence: calendarRecurrenceSchema.nullable().optional(),
   reminders: z.array(calendarReminderSchema).max(20).optional().default([]),
   participants: z.array(calendarParticipantSchema).max(100).optional().default([]),
+  relatedTaskId: z.string().uuid().optional().or(z.literal("")),
 }).superRefine((value, ctx) => {
   const start = new Date(value.startAt);
   if (Number.isNaN(start.getTime())) ctx.addIssue({ code: "custom", path: ["startAt"], message: "Data de início inválida" });

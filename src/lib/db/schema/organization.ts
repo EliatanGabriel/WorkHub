@@ -98,6 +98,7 @@ export const calendarEvents = sqliteTable("calendar_events", {
   participants: text("participants", { mode: "json" }).$type<CalendarParticipant[]>().notNull().default(sql`'[]'`),
   recurrenceOverrideOf: text("recurrence_override_of"),
   recurrenceOriginalStartAt: integer("recurrence_original_start_at", { mode: "timestamp_ms" }),
+  relatedTaskId: text("related_task_id"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 }, (t) => [

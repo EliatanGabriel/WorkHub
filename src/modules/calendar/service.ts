@@ -74,7 +74,7 @@ function normalizeEventInput(input: CalendarEventInput | CalendarEventFormValues
     color: input.color ?? "",
     recurrence: input.recurrence ?? null,
     reminders: input.reminders ?? [],
-    participants: input.participants ?? [],
+    participants: input.participants ?? [], relatedTaskId: input.relatedTaskId ?? "",
   });
 }
 
@@ -104,7 +104,7 @@ function outputEvent(row: CalendarEventRow, joins: Joins = {}, scheduledStart = 
     allDay: row.allDay, timeZone: row.timeZone || DEFAULT_TIME_ZONE, type: (row.type ?? "PROFISSIONAL") as CalendarEventType,
     categoryId: row.categoryId ?? null, projectId: row.projectId ?? null, calendarId: row.calendarId ?? null,
     color: row.color ?? joins.calendar?.color ?? DEFAULT_CALENDAR_COLOR, recurrence: row.recurrence ?? null, reminders: normalizeReminders(row.reminders), participants: normalizeParticipants(row.participants),
-    isRecurring: Boolean(row.recurrence) || Boolean(row.recurrenceOverrideOf), isException, recurrenceOverrideOf: row.recurrenceOverrideOf ?? null, recurrenceOriginalStartAt: row.recurrenceOriginalStartAt?.toISOString() ?? null,
+    isRecurring: Boolean(row.recurrence) || Boolean(row.recurrenceOverrideOf), isException, recurrenceOverrideOf: row.recurrenceOverrideOf ?? null, recurrenceOriginalStartAt: row.recurrenceOriginalStartAt?.toISOString() ?? null, relatedTaskId: row.relatedTaskId ?? null,
     createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
     ...(joins.project ? { projectName: joins.project.name } : {}), ...(joins.category ? { categoryName: joins.category.name } : {}), ...(joins.calendar ? { calendarName: joins.calendar.name, calendarColor: joins.calendar.color } : {}),
   } as CalendarEvent;
@@ -124,14 +124,14 @@ function dbValuesFromNormalized(data: CalendarEventFormValues, startAt: Date, en
   return {
     title: data.title, description: data.description || null, location: data.location || null, startAt, endAt, allDay: data.allDay ?? false, timeZone: safeTimeZone(data.timeZone ?? DEFAULT_TIME_ZONE),
     type: data.type ?? "PROFISSIONAL", categoryId: data.categoryId || null, projectId: data.projectId || null, calendarId: data.calendarId || DEFAULT_CALENDAR_ID, color: normalizeColor(data.color),
-    recurrence: normalizeRecurrence(data.recurrence ?? null), reminders: normalizeReminders(data.reminders ?? []), participants: normalizeParticipants(data.participants ?? []), updatedAt: new Date(),
+    recurrence: normalizeRecurrence(data.recurrence ?? null), reminders: normalizeReminders(data.reminders ?? []), participants: normalizeParticipants(data.participants ?? []), relatedTaskId: data.relatedTaskId || null, updatedAt: new Date(),
   };
 }
 
 function eventToInput(event: CalendarEventRow, overrides: Partial<CalendarEventInput> = {}): CalendarEventInput {
   return { title: event.title, description: event.description ?? "", location: event.location ?? "", startAt: event.startAt.toISOString(), endAt: eventEnd(event).toISOString(), allDay: event.allDay, timeZone: event.timeZone || DEFAULT_TIME_ZONE,
     type: (event.type ?? "PROFISSIONAL") as CalendarEventType, categoryId: event.categoryId ?? "", projectId: event.projectId ?? "", calendarId: event.calendarId ?? DEFAULT_CALENDAR_ID, color: event.color ?? "", recurrence: event.recurrence ?? null,
-    reminders: normalizeReminders(event.reminders), participants: normalizeParticipants(event.participants), ...overrides };
+    reminders: normalizeReminders(event.reminders), participants: normalizeParticipants(event.participants), relatedTaskId: event.relatedTaskId ?? "", ...overrides };
 }
 
 async function clearReminderSends(eventId: string, occurrenceStartAt?: Date, overrideEventId?: string) {

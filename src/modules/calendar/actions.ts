@@ -19,7 +19,7 @@ function calendarEventInputFromFormData(fd: FormData): CalendarEventInput {
   const recurrence = jsonField<CalendarRecurrence | null>(fd, "recurrence", null); const reminders = jsonField<CalendarReminder[]>(fd, "reminders", []); const allDay = s(fd, "allDay") === "on" || s(fd, "allDay") === "true" || s(fd, "allDay") === "1";
   return {
     title: s(fd, "title"), description: s(fd, "description"), location: s(fd, "location"), startAt: s(fd, "startAt"), endAt: s(fd, "endAt"), allDay, timeZone: s(fd, "timeZone") || "America/Sao_Paulo",
-    type: (s(fd, "type") || "PROFISSIONAL") as CalendarEventType, categoryId: s(fd, "categoryId"), projectId: s(fd, "projectId"), calendarId: s(fd, "calendarId"), color: s(fd, "color"), recurrence, reminders, participants: participantsFromField(fd),
+    type: (s(fd, "type") || "PROFISSIONAL") as CalendarEventType, categoryId: s(fd, "categoryId"), projectId: s(fd, "projectId"), calendarId: s(fd, "calendarId"), color: s(fd, "color"), recurrence, reminders, participants: participantsFromField(fd), relatedTaskId: s(fd, "relatedTaskId"),
   };
 }
 
