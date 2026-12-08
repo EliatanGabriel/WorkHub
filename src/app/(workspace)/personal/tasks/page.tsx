@@ -1,0 +1,3 @@
+import { listPersonalCategories, listPersonalTasks } from "@/modules/personal/service";
+import { PersonalTasks } from "@/components/personal/personal-tasks";
+export default async function PersonalTasksPage() { const [tasks, categories] = await Promise.all([listPersonalTasks(), listPersonalCategories()]); return <div className="space-y-6"><div><h1 className="text-2xl font-semibold">Tarefas pessoais</h1><p className="text-sm text-muted-foreground">Criar, editar, excluir, priorizar, categorizar, repetir, vencer e acompanhar subtarefas.</p></div><PersonalTasks tasks={tasks} categories={categories} /></div>; }

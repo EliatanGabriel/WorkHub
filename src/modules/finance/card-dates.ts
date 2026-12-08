@@ -1,0 +1,4 @@
+function pad(n: number) { return String(n).padStart(2, "0"); }
+function clampedDate(year: number, monthIndex: number, day: number): string { const first = new Date(Date.UTC(year, monthIndex, 1, 12)); const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0, 12)).getUTCDate(); return `${first.getUTCFullYear()}-${pad(first.getUTCMonth() + 1)}-${pad(Math.min(day, last))}`; }
+export function cardInstallmentDueDate(purchasedOn: string, closingDay: number, dueDay: number, installmentOffset = 0): string { const [y, m, d] = purchasedOn.split("-").map(Number); let monthOffset = d > closingDay ? 1 : 0; if (dueDay <= closingDay) monthOffset += 1; return clampedDate(y, m - 1 + monthOffset + installmentOffset, dueDay); }
+export function addMonthsDateKey(dateKey: string, months: number): string { const [y, m, d] = dateKey.split("-").map(Number); return clampedDate(y, m - 1 + months, d); }

@@ -1,0 +1,8 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { assertAccess } from "@/lib/security/access";
+import { isSpaceId } from "@/lib/spaces";
+import { saveSpacePreferences, type SpacePreferences } from "./service";
+
+function bool(fd: FormData, key: string) { const value = String(fd.get(key) ?? ""); return value === "on" || value === "true" || value === "1"; }
+export async function saveSpacePreferencesAction(spaceId: string, fd: FormData) { await assertAccess(); if (!isSpaceId(spaceId)) throw new Error("Espaço inválido"); const patch: Partial<SpacePreferences> = { displayName: String(fd.get("displayName") ?? ""), accentColor: String(fd.get("accentColor") ?? "#1a73e8"), icon: String(fd.get("icon") ?? ""), density: String(fd.get("density") ?? "comfortable") === "compact" ? "compact" : "comfortable", language: String(fd.get("language") ?? "pt-BR") === "en" ? "en" : "pt-BR", weekStartsOn: (["sunday", "monday", "saturday"].includes(String(fd.get("weekStartsOn"))) ? String(fd.get("weekStartsOn")) : "sunday") as SpacePreferences["weekStartsOn"], defaultView: (["day", "week", "month", "year", "agenda"].includes(String(fd.get("defaultView"))) ? String(fd.get("defaultView")) : "month") as SpacePreferences["defaultView"], showCompleted: bool(fd, "showCompleted"), showWeekends: bool(fd, "showWeekends"), currency: String(fd.get("currency") ?? "BRL").slice(0, 3).toUpperCase(), timeZone: String(fd.get("timeZone") ?? "America/Sao_Paulo"), notifications: bool(fd, "notifications") }; await saveSpacePreferences(spaceId, patch); revalidatePath(`/${spaceId}`); revalidatePath(`/${spaceId}/settings`); revalidatePath("/dashboard"); }

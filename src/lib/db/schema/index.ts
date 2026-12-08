@@ -5,6 +5,7 @@ export * from "./demands";
 export * from "./attachments";
 export * from "./qa";
 export * from "./organization";
+export * from "./spaces";
 export * from "./dependencies";
 export * from "./automations";
 export * from "./workhub2";

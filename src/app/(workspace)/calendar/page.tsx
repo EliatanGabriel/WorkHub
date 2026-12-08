@@ -8,5 +8,5 @@ export default async function CalendarPage() {
   const [projects, categories, settings] = await Promise.all([listProjects(), listCategories(), getSettings().catch(() => null)]);
   const profileName = settings?.profile?.name ?? "WorkHub";
   const locale = settings?.preferences?.locale ?? "pt-BR";
-  return <CalendarApp projects={projects.map((p) => ({ id: p.id, name: p.name }))} categories={categories.map((c) => ({ id: c.id, name: c.name }))} profileName={profileName} locale={locale} />;
+  return <CalendarApp projects={projects.map((p) => ({ id: p.id, name: p.name }))} categories={categories.map((c) => ({ id: c.id, name: c.name }))} profileName={profileName} locale={locale} excludeCalendarIds={["calendar-personal-life"]} />;
 }

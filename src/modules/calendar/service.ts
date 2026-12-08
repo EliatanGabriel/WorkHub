@@ -110,7 +110,7 @@ function outputEvent(row: CalendarEventRow, joins: Joins = {}, scheduledStart = 
   } as CalendarEvent;
 }
 
-async function ensureDefaultCalendar(): Promise<void> { const now = new Date(); await db.insert(calendarCalendars).values({ id: DEFAULT_CALENDAR_ID, name: "Pessoal", color: DEFAULT_CALENDAR_COLOR, visible: true, createdAt: now, updatedAt: now }).onConflictDoNothing(); }
+async function ensureDefaultCalendar(): Promise<void> { const now = new Date(); await db.insert(calendarCalendars).values({ id: DEFAULT_CALENDAR_ID, name: "Pessoal", color: DEFAULT_CALENDAR_COLOR, visible: true, createdAt: now, updatedAt: now }).onConflictDoNothing(); await db.insert(calendarCalendars).values({ id: "calendar-personal-life", name: "Organização pessoal", color: "#33b679", visible: true, createdAt: now, updatedAt: now }).onConflictDoNothing(); }
 async function rawEvent(id: string): Promise<CalendarEventRow | null> { const [event] = await db.select().from(calendarEvents).where(eq(calendarEvents.id, id)).limit(1); return event ?? null; }
 
 async function queryJoined(where: SQL | undefined, projectId?: string): Promise<JoinedEvent[]> {

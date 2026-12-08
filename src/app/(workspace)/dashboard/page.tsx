@@ -1,97 +1,28 @@
 import Link from "next/link";
-import { BarChart3, CalendarDays } from "lucide-react";
+import { ArrowRight, Briefcase, CalendarDays, CheckSquare, Flame, FolderKanban, ListTodo, Sparkles, Target, Wallet } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDashboardSnapshot } from "@/modules/dashboard/service";
-import { getDashboardSettings } from "@/modules/dashboard/actions";
-import { formatDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
-import {
-  ActivityFeed,
-  DashboardEmptyNote,
-  DaySummary,
-  KpiGroups,
-  UpcomingPanel,
-} from "@/components/dashboard/dashboard-widgets";
-import { TaskFlowChart, WorkMixChart } from "@/components/dashboard/dashboard-charts";
+import { getRecentActivities } from "@/modules/reports/service";
+import { getPersonalDay, todayKey } from "@/modules/personal/service";
+import { getGrowthDashboard } from "@/modules/growth/service";
+import { getFinanceDashboard } from "@/modules/finance/service";
+import { formatMinor } from "@/modules/finance/money";
+import { listCalendarEvents } from "@/modules/calendar/service";
+import { zonedDayRange } from "@/lib/calendar-time";
 
-const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long" });
+type Metric = { label: string; value: string | number; hint?: string; href: string; icon: React.ComponentType<{ className?: string }> };
+function MetricCard({ metric }: { metric: Metric }) { const Icon = metric.icon; return <Link href={metric.href} className="rounded-xl border bg-card p-4 transition hover:border-primary/50 hover:shadow-sm"><div className="flex items-center justify-between"><p className="text-xs font-medium text-muted-foreground">{metric.label}</p><Icon className="size-4 text-muted-foreground" /></div><p className="mt-2 text-2xl font-semibold">{metric.value}</p>{metric.hint && <p className="mt-1 text-xs text-muted-foreground">{metric.hint}</p>}</Link>; }
+function Section({ title, href, children }: { title: string; href: string; children: React.ReactNode }) { return <Card><CardHeader className="flex flex-row items-center justify-between pb-3"><CardTitle className="text-base">{title}</CardTitle><Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline">Abrir espaço <ArrowRight className="size-3" /></Link></CardHeader><CardContent>{children}</CardContent></Card>; }
 
-function capitalize(value: string) {
-  return value.charAt(0).toUpperCase() + value.slice(1);
-}
+export default async function GeneralDashboard() {
+  const key = todayKey(); const timeZone = "America/Sao_Paulo"; const { from, to } = zonedDayRange(key, timeZone);
+  const [work, personal, growth, finance, recentActivities, todayEvents] = await Promise.all([getDashboardSnapshot().catch(() => null), getPersonalDay(key).catch(() => null), getGrowthDashboard().catch(() => null), getFinanceDashboard().catch(() => null), getRecentActivities(10).catch(() => []), listCalendarEvents({ from, to }).catch(() => [])]);
+  const activeGoals = growth?.goals.filter((g) => g.status === "ACTIVE") ?? []; const activeProjects = work?.kpis.work.activeProjects ?? 0; const workPending = work?.kpis.productivity.pending ?? 0; const workDemands = work?.kpis.work.openDemands ?? 0; const bugs = work?.kpis.quality.openBugs ?? 0; const personalPending = personal?.pending.length ?? 0; const habitsPending = personal?.habits.filter((h) => !h.doneToday).length ?? 0; const habitsDone = personal?.habits.filter((h) => h.doneToday).length ?? 0; const personalEvents = todayEvents.filter((e) => e.calendarId === "calendar-personal-life"); const workEvents = todayEvents.filter((e) => e.calendarId !== "calendar-personal-life");
+  const metrics: Metric[] = [
+    { label: "Projetos ativos", value: activeProjects, href: "/projects", icon: FolderKanban }, { label: "Tarefas pendentes", value: (workPending + personalPending), href: "/tasks", icon: CheckSquare }, { label: "Demandas em andamento", value: workDemands, href: "/demands", icon: ListTodo }, { label: "Bugs abertos", value: bugs, href: "/bugs", icon: Sparkles },
+    { label: "Metas ativas", value: activeGoals.length, href: "/growth/goals", icon: Target }, { label: "Hábitos pendentes", value: habitsPending, href: "/personal/habits", icon: Flame }, { label: "Saldo consolidado", value: formatMinor(finance?.totalBalanceMinor ?? 0), href: "/finance", icon: Wallet }, { label: "Próximos compromissos", value: todayEvents.length, href: "/calendar", icon: CalendarDays },
+  ];
+  const alerts = [...(work?.today.overduePreview ?? []).map((title) => ({ title, href: "/tasks", kind: "Trabalho atrasado" })), ...(finance?.pendingPayables.filter((p) => p.dueDate <= key).map((p) => ({ title: p.title, href: "/finance/payables", kind: "Conta a pagar" })) ?? []), ...activeGoals.filter((g) => g.dueDate && g.dueDate < key).map((g) => ({ title: g.title, href: "/growth/goals", kind: "Meta atrasada" })), ...(personal?.pending.filter((t) => t.dueDate && t.dueDate < key).map((t) => ({ title: t.title, href: "/personal/tasks", kind: "Tarefa pessoal atrasada" })) ?? [])].slice(0, 8);
 
-export default async function DashboardPage() {
-  const [snapshot, dashboardSettings] = await Promise.all([
-    getDashboardSnapshot(),
-    getDashboardSettings(),
-  ]);
-  const visible = new Set<string>(dashboardSettings.widgets);
-  const showActivity = visible.has("activity");
-  const showAgenda = visible.has("agenda");
-  const dateChip = `${capitalize(WEEKDAY.format(snapshot.today.date))}, ${formatDate(snapshot.today.date)}`;
-
-  return (
-    <div className="space-y-5">
-      <TutorialHint
-        id="dashboard"
-        title="Bem-vindo ao WorkHub"
-        steps={[
-          { title: "Resumo do dia", description: "Veja o que precisa de atenção hoje: tarefas, prazos, compromissos e atrasos." },
-          { title: "Indicadores", description: "Acompanhe produtividade, projetos, demandas e qualidade em um só lugar." },
-          { title: "Análises e agenda", description: "Entenda seu fluxo de trabalho e consulte as próximas atividades." },
-        ]}
-      />
-
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">Visão geral da sua produtividade.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1.5 text-xs text-muted-foreground sm:inline-flex">
-            <CalendarDays className="size-3.5" />
-            {dateChip}
-          </span>
-          <Link
-            href="/reports"
-            className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
-          >
-            <BarChart3 className="size-4" />
-            Relatórios
-          </Link>
-        </div>
-      </header>
-
-      {visible.has("summary") && <DaySummary snapshot={snapshot} />}
-      {visible.has("metrics") && <KpiGroups snapshot={snapshot} />}
-
-      {visible.has("charts") && (
-        <div className="grid gap-4 xl:grid-cols-5">
-          <div className="xl:col-span-3">
-            <TaskFlowChart data={snapshot.charts.flow} hasData={snapshot.charts.hasFlowData} />
-          </div>
-          <div className="xl:col-span-2">
-            <WorkMixChart data={snapshot.charts.openItems} hasData={snapshot.charts.hasOpenItems} />
-          </div>
-        </div>
-      )}
-
-      {(showActivity || showAgenda) && (
-        <div className={cn("grid gap-4", showActivity && showAgenda && "lg:grid-cols-2 xl:grid-cols-3")}>
-          {showActivity && (
-            <div className={cn(showAgenda && "xl:col-span-2")}>
-              <ActivityFeed activities={snapshot.recent} />
-            </div>
-          )}
-          {showAgenda && (
-            <div>
-              <UpcomingPanel snapshot={snapshot} />
-            </div>
-          )}
-        </div>
-      )}
-
-      {visible.size === 0 && <DashboardEmptyNote />}
-    </div>
-  );
+  return <div className="space-y-6"><header className="rounded-2xl border bg-gradient-to-r from-blue-500/10 via-card to-orange-500/10 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-semibold tracking-tight">Dashboard Geral</h1><p className="mt-1 text-sm text-muted-foreground">Visão consolidada somente leitura de Trabalho, Organização pessoal, Desenvolvimento pessoal e Finanças.</p></div><span className="rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground">{key}</span></div></header><section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{metrics.map((metric) => <MetricCard key={metric.label} metric={metric} />)}</section><div className="grid gap-4 lg:grid-cols-2"><Section title="Resumo do Trabalho" href="/work"><div className="grid grid-cols-2 gap-3 text-sm"><p>Projetos ativos <strong className="block text-xl">{activeProjects}</strong></p><p>Tarefas pendentes <strong className="block text-xl">{workPending}</strong></p><p>Demandas em andamento <strong className="block text-xl">{workDemands}</strong></p><p>Bugs abertos <strong className="block text-xl">{bugs}</strong></p></div>{work?.recent.slice(0, 3).map((item) => <p key={item.id} className="mt-2 truncate border-t pt-2 text-xs text-muted-foreground">{item.text}</p>)}</Section><Section title="Organização pessoal" href="/personal"><div className="grid grid-cols-2 gap-3 text-sm"><p>Tarefas do dia <strong className="block text-xl">{personal?.tasks.length ?? 0}</strong></p><p>Pendentes <strong className="block text-xl">{personalPending}</strong></p><p>Hábitos concluídos <strong className="block text-xl">{habitsDone}</strong></p><p>Rotinas <strong className="block text-xl">{personal?.routines.length ?? 0}</strong></p></div><p className="mt-3 text-xs text-muted-foreground">{personalEvents.length} eventos pessoais · {habitsPending} hábitos pendentes</p></Section><Section title="Desenvolvimento pessoal" href="/growth"><div className="grid grid-cols-2 gap-3 text-sm"><p>Metas ativas <strong className="block text-xl">{activeGoals.length}</strong></p><p>Estudos <strong className="block text-xl">{growth?.subjects.length ?? 0}</strong></p><p>Projetos pessoais <strong className="block text-xl">{growth?.projects.filter((p) => p.status === "ACTIVE").length ?? 0}</strong></p><p>Competências <strong className="block text-xl">{growth?.skills.length ?? 0}</strong></p></div></Section><Section title="Finanças" href="/finance"><div className="grid grid-cols-2 gap-3 text-sm"><p>Saldo total <strong className="block text-lg">{formatMinor(finance?.totalBalanceMinor ?? 0)}</strong></p><p>Receitas do mês <strong className="block text-lg text-emerald-600">{formatMinor(finance?.incomeMinor ?? 0)}</strong></p><p>Despesas do mês <strong className="block text-lg text-red-600">{formatMinor(finance?.expensesMinor ?? 0)}</strong></p><p>Resultado <strong className="block text-lg">{formatMinor(finance?.resultMinor ?? 0)}</strong></p></div></Section></div><div className="grid gap-4 lg:grid-cols-3"><Card className="lg:col-span-2"><CardHeader><CardTitle>Próximos compromissos</CardTitle></CardHeader><CardContent className="space-y-2">{[...workEvents.map((e) => ({ ...e, space: "Trabalho", href: `/calendar?event=${e.eventId}` })), ...personalEvents.map((e) => ({ ...e, space: "Pessoal", href: `/personal/calendar?event=${e.eventId}` }))].slice(0, 10).map((event) => <Link key={event.instanceId} href={event.href} className="flex items-center justify-between border-b py-2 text-sm last:border-0"><span>{event.title}</span><span className="text-xs text-muted-foreground">{event.space}</span></Link>)}{!todayEvents.length && <p className="text-sm text-muted-foreground">Nenhum compromisso hoje.</p>}</CardContent></Card><Card><CardHeader><CardTitle>Alertas importantes</CardTitle></CardHeader><CardContent className="space-y-2">{alerts.map((alert, i) => <Link key={`${alert.title}-${i}`} href={alert.href} className="block border-b py-2 last:border-0"><p className="text-sm">{alert.title}</p><p className="text-xs text-muted-foreground">{alert.kind}</p></Link>)}{!alerts.length && <p className="text-sm text-muted-foreground">Nenhum alerta.</p>}</CardContent></Card></div><Card><CardHeader><CardTitle>Atividades recentes</CardTitle></CardHeader><CardContent className="space-y-2">{recentActivities.slice(0, 10).map((activity) => <Link key={activity.id} href={activity.href ?? "/work/activity"} className="block border-b py-2 last:border-0"><p className="text-sm">{activity.text}</p><p className="text-xs text-muted-foreground">{activity.entityType} · {activity.action}</p></Link>)}{!recentActivities.length && <p className="text-sm text-muted-foreground">Nenhuma atividade recente.</p>}</CardContent></Card><span className="hidden"><Briefcase /></span></div>;
 }
