@@ -15,8 +15,6 @@ export const DEFAULT_CALENDAR_SETTINGS: CalendarSettings = {
   defaultView: "month",
   showWeekends: true,
   showTasks: true,
-  hourStart: 0,
-  hourEnd: 24,
   slotMinutes: 30,
 };
 
@@ -32,19 +30,17 @@ const schema = z.object({
   defaultView: z.enum(["day", "week", "month", "year", "agenda"]).default("month"),
   showWeekends: z.coerce.boolean().default(true),
   showTasks: z.coerce.boolean().default(true),
-  hourStart: z.coerce.number().int().min(0).max(23).default(0),
-  hourEnd: z.coerce.number().int().min(1).max(24).default(24),
   slotMinutes: z.coerce.number().int().min(5).max(60).default(30),
 });
 
 export async function getCalendarSettings(): Promise<CalendarSettings> {
   const stored = await getSettingsSection("calendar").catch(() => null); const raw = stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
   const merged = schema.safeParse({ ...DEFAULT_CALENDAR_SETTINGS, ...(raw as Record<string, unknown>) }); if (!merged.success) return DEFAULT_CALENDAR_SETTINGS;
-  const value = merged.data; value.timeZone = safeTimeZone(value.timeZone); if (value.hourEnd <= value.hourStart) { value.hourStart = 0; value.hourEnd = 24; } return value;
+  const value = merged.data; value.timeZone = safeTimeZone(value.timeZone); return value;
 }
 
 export async function saveCalendarSettings(input: Partial<CalendarSettings>): Promise<CalendarSettings> {
-  const current = await getCalendarSettings(); const parsed = schema.parse({ ...current, ...input }); parsed.timeZone = safeTimeZone(parsed.timeZone); if (parsed.hourEnd <= parsed.hourStart) throw new Error("Fim do expediente deve ser depois do início"); await setRawSettingsSection("calendar", parsed); return parsed;
+  const current = await getCalendarSettings(); const parsed = schema.parse({ ...current, ...input }); parsed.timeZone = safeTimeZone(parsed.timeZone); await setRawSettingsSection("calendar", parsed); return parsed;
 }
 
 export type CalendarSettingsInput = Partial<CalendarSettings>;

@@ -97,8 +97,6 @@ export type CalendarSettings = {
   defaultView: CalendarView;
   showWeekends: boolean;
   showTasks: boolean;
-  hourStart: number;
-  hourEnd: number;
   slotMinutes: number;
 };
 

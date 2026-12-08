@@ -31,7 +31,7 @@ type RenderItem = { id: string; instanceId: string; kind: "event" | "task"; titl
 type DragState = { item: RenderItem; mode: "move" | "resize-start" | "resize-end"; originalStartAt: Date; originalEndAt: Date; originalDayKey: string; startClientY: number };
 type PendingRecurrence = { item: RenderItem; startAt: Date; endAt: Date; originalStartAt: Date; originalEndAt: Date; operation: "move" | "resize"; patch?: Record<string, unknown> };
 
-const DEFAULT_SETTINGS: CalendarSettings = { language: "pt-BR", timeZone: "America/Sao_Paulo", dateFormat: "DD/MM/YYYY", timeFormat: "24", weekStartsOn: "sunday", defaultEventDuration: 30, defaultReminders: [10], density: "comfortable", defaultView: "month", showWeekends: true, showTasks: true, hourStart: 0, hourEnd: 24, slotMinutes: 30 };
+const DEFAULT_SETTINGS: CalendarSettings = { language: "pt-BR", timeZone: "America/Sao_Paulo", dateFormat: "DD/MM/YYYY", timeFormat: "24", weekStartsOn: "sunday", defaultEventDuration: 30, defaultReminders: [10], density: "comfortable", defaultView: "month", showWeekends: true, showTasks: true, slotMinutes: 30 };
 const WEEKDAY_LABELS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
 const CALENDAR_UI = {
   "pt-BR": { toggleSidebar: "Alternar menu lateral", create: "Criar", today: "Hoje", previous: "Período anterior", next: "Próximo período", calendar: "Calendário", search: "Pesquisar", settings: "Configurações do calendário", calendars: "Calendários", personal: "Pessoal", personalOnly: "{t.personalOnly}", newCalendar: "Novo calendário", add: "Adicionar", find: "Buscar", close: "Fechar", views: { day: "Dia", week: "Semana", month: "Mês", year: "Ano", agenda: "Agenda" } },
