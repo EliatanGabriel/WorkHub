@@ -596,5 +596,52 @@ export async function getFinanceReport(from: string, to: string, filters: Financ
   };
 }
 
+export async function getFinanceAnnualSummary(year = Number(todayKey().slice(0, 4))) {
+  const safeYear = Number.isInteger(year) && year >= 2000 && year <= 2100 ? year : Number(todayKey().slice(0, 4));
+  const from = `${safeYear}-01-01`;
+  const to = `${safeYear}-12-31`;
+  const transactions = (await listFinanceTransactions({ from, to })).filter(isEffectiveTransaction);
+  const months = Array.from({ length: 12 }, (_, i) => {
+    const month = `${safeYear}-${String(i + 1).padStart(2, "0")}`;
+    const rows = transactions.filter((t) => t.occurredOn.startsWith(month) && t.type !== "TRANSFER");
+    const income = rows.filter((t) => t.type === "INCOME").reduce((s, t) => s + t.amountMinor, 0);
+    const expenses = rows.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + t.amountMinor, 0);
+    return { month, label: new Intl.DateTimeFormat("pt-BR", { month: "short" }).format(new Date(Date.UTC(safeYear, i, 1, 12))).replace(".", ""), incomeMinor: income, expensesMinor: expenses, resultMinor: income - expenses };
+  });
+  const incomeMinor = months.reduce((s, m) => s + m.incomeMinor, 0);
+  const expensesMinor = months.reduce((s, m) => s + m.expensesMinor, 0);
+  const expensesByCategoryMap = new Map<string, number>();
+  for (const t of transactions.filter((t) => t.type === "EXPENSE")) {
+    const name = t.categoryName ?? "Sem categoria";
+    expensesByCategoryMap.set(name, (expensesByCategoryMap.get(name) ?? 0) + t.amountMinor);
+  }
+  return {
+    year: safeYear,
+    from,
+    to,
+    months,
+    incomeMinor,
+    expensesMinor,
+    resultMinor: incomeMinor - expensesMinor,
+    averageMonthlyExpenseMinor: Math.round(expensesMinor / 12),
+    averageMonthlyIncomeMinor: Math.round(incomeMinor / 12),
+    bestMonth: [...months].sort((a,b)=>b.resultMinor-a.resultMinor)[0] ?? null,
+    worstMonth: [...months].sort((a,b)=>a.resultMinor-b.resultMinor)[0] ?? null,
+    expensesByCategory: [...expensesByCategoryMap.entries()].map(([name, value]) => ({ name, value })).sort((a,b)=>b.value-a.value),
+  };
+}
+
+export async function getFinanceFixedItems() {
+  const [transactions, payables, receivables] = await Promise.all([
+    listFinanceTransactions(),
+    listFinancePayables(),
+    listFinanceReceivables(),
+  ]);
+  const recurringTransactions = transactions.filter((t) => t.recurrence !== "NONE" && !t.recurrenceSourceId);
+  const recurringPayables = payables.filter((p) => p.recurrence !== "NONE");
+  const recurringReceivables = receivables.filter((r) => r.recurrence !== "NONE");
+  return { recurringTransactions, recurringPayables, recurringReceivables };
+}
+
 // Utilizados por actions de recurrence.
 export { advanceDate, cardInstallmentDueDate };

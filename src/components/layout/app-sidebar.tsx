@@ -11,6 +11,7 @@ import {
   CheckSquare,
   ChevronDown,
   ClipboardList,
+  Clock3,
   FlaskConical,
   FolderKanban,
   GanttChartSquare,
@@ -30,6 +31,7 @@ import {
   StickyNote,
   Target,
   Timer,
+  TrendingUp,
   Upload,
   UserRound,
   Wallet,
@@ -67,9 +69,9 @@ const GROWTH_NAV: NavGroup[] = [
 ];
 
 const FINANCE_NAV: NavGroup[] = [
-  { key: "overview", label: "Finanças", items: [{ key: "dashboard", title: "Dashboard financeiro", href: "/finance", icon: Wallet }] },
-  { key: "money", label: "Movimentações", items: [{ key: "transactions", title: "Transações", href: "/finance/transactions", icon: Receipt }, { key: "accounts", title: "Contas e carteiras", href: "/finance/accounts", icon: Briefcase }, { key: "cards", title: "Cartões", href: "/finance/cards", icon: CreditCardIcon }] },
-  { key: "planning", label: "Planejamento", items: [{ key: "budgets", title: "Orçamentos", href: "/finance/budgets", icon: BarChart3 }, { key: "payables", title: "Contas a pagar", href: "/finance/payables", icon: ClipboardList }, { key: "receivables", title: "Contas a receber", href: "/finance/receivables", icon: CheckSquare }, { key: "planning", title: "Planejamento financeiro", href: "/finance/planning", icon: PiggyBank }] },
+  { key: "overview", label: "Finanças", items: [{ key: "dashboard", title: "Dashboard financeiro", href: "/finance", icon: Wallet }, { key: "annual", title: "Resumo anual", href: "/finance/annual", icon: CalendarDays }] },
+  { key: "money", label: "Movimentações", items: [{ key: "transactions", title: "Transações", href: "/finance/transactions", icon: Receipt }, { key: "accounts", title: "Contas e carteiras", href: "/finance/accounts", icon: Briefcase }, { key: "cards", title: "Cartões", href: "/finance/cards", icon: CreditCardIcon }, { key: "fixed", title: "Contas fixas/recorrentes", href: "/finance/fixed", icon: Clock3 }] },
+  { key: "planning", label: "Planejamento", items: [{ key: "budgets", title: "Orçamentos e limites", href: "/finance/budgets", icon: BarChart3 }, { key: "payables", title: "Contas a pagar", href: "/finance/payables", icon: ClipboardList }, { key: "receivables", title: "Contas a receber", href: "/finance/receivables", icon: CheckSquare }, { key: "planning", title: "Metas e planejamento", href: "/finance/planning", icon: PiggyBank }, { key: "investments", title: "Investimentos", href: "/finance/investments", icon: TrendingUp }] },
   { key: "reports", label: "Análises", items: [{ key: "reports", title: "Relatórios", href: "/finance/reports", icon: BarChart3 }] },
   { key: "system", label: "Sistema", items: [{ key: "settings", title: "Configurações", href: "/finance/settings", icon: Settings }] },
 ];
