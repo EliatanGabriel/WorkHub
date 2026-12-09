@@ -1,5 +1,5 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
-import { db } from "@/lib/db/client";
+import { db, libsqlClient } from "@/lib/db/client";
 import { financeTransactions } from "@/lib/db/schema";
 import { addDaysKey, todayKey } from "@/modules/personal/service";
 
@@ -70,9 +70,17 @@ function clonedRecurringTransaction(original: FinanceTransactionRow, occurrenceK
   };
 }
 
+async function ensureRecurrenceExclusionsColumn(): Promise<void> {
+  // Recovery for partially migrated / schema-drifted databases (non-destructive).
+  const info = await libsqlClient.execute("PRAGMA table_info(finance_transactions)");
+  const hasColumn = info.rows.some((row) => String((row as { name?: unknown }).name ?? "") === "recurrence_exclusions");
+  if (!hasColumn) await libsqlClient.execute("ALTER TABLE finance_transactions ADD COLUMN recurrence_exclusions text DEFAULT '[]' NOT NULL");
+}
+
 /** Materializa receitas, despesas e transferências recorrentes, inclusive datas retroativas. Idempotente. */
 export async function materializeRecurringTransactions(untilKey = todayKey()): Promise<{ created: number; checked: number }> {
   if (!isFinanceDateKey(untilKey)) throw new Error("Data final inválida");
+  await ensureRecurrenceExclusionsColumn();
   const originals = await db.select().from(financeTransactions).where(and(isNull(financeTransactions.recurrenceSourceId), ne(financeTransactions.recurrence, "NONE")));
   let created = 0;
   let checked = 0;
