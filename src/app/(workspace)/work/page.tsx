@@ -5,6 +5,7 @@ import { getDashboardSettings } from "@/modules/dashboard/actions";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
+import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import {
   ActivityFeed,
   DashboardEmptyNote,
@@ -44,7 +45,12 @@ export default async function DashboardPage() {
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <DashboardGreeting
+            name="Eliatan"
+            fallbackHour={new Date().getHours()}
+            as="h1"
+            className="text-2xl font-semibold tracking-tight"
+          />
           <p className="text-sm text-muted-foreground">Visão geral da sua produtividade.</p>
         </div>
         <div className="flex items-center gap-2">

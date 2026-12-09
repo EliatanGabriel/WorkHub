@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ClipboardList, FlaskConical, ListChecks, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { QaFilters } from "@/components/qa/qa-filters";
 import { QaKpiGrid, QaRecentExecutions, QaRecentPlans, QaResultsPanel } from "@/components/qa/qa-dashboard";
@@ -66,10 +67,16 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<S
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <FlaskConical className="size-6 text-primary" />
+          <DashboardGreeting
+            name="Eliatan"
+            fallbackHour={new Date().getHours()}
+            as="h1"
+            className="text-2xl font-semibold tracking-tight"
+          />
+          <p className="mt-1 flex items-center gap-2 text-sm font-medium">
+            <FlaskConical className="size-4 text-primary" />
             Central de QA
-          </h1>
+          </p>
           <p className="text-sm text-muted-foreground">Planos, casos, execuções e qualidade dos testes.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

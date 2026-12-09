@@ -19,16 +19,11 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { getGeneralDashboard, type PendingItem, type SpaceKey } from "@/modules/dashboard/general-service";
 import { formatMinor } from "@/modules/finance/money";
 
 export const dynamic = "force-dynamic";
-
-function greetingFor(hour: number) {
-  if (hour < 12) return "Bom dia";
-  if (hour < 18) return "Boa tarde";
-  return "Boa noite";
-}
 
 const spaceMeta: Record<SpaceKey, { label: string; href: string; tone: string; soft: string; icon: React.ComponentType<{ className?: string }> }> = {
   work: { label: "Trabalho", href: "/work", tone: "text-blue-600", soft: "bg-blue-500/10 text-blue-700", icon: Briefcase },
@@ -131,7 +126,6 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
   const data = await getGeneralDashboard({ period, activitySpace: spaceFilter, activityLimit: 12 });
 
   const now = new Date();
-  const greeting = greetingFor(now.getHours());
   const fullDate = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(now);
   const capitalizedDate = fullDate.charAt(0).toUpperCase() + fullDate.slice(1);
 
@@ -152,7 +146,12 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Central de comando</p>
-            <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{greeting}</h1>
+            <DashboardGreeting
+              name="Eliatan"
+              fallbackHour={now.getHours()}
+              as="h1"
+              className="text-2xl font-semibold tracking-tight md:text-3xl"
+            />
             <p className="text-sm text-muted-foreground">{capitalizedDate}. Aqui está o panorama real dos seus espaços.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

@@ -24,7 +24,6 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { cn } from "@/lib/utils";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import type { DashboardSnapshot } from "@/modules/dashboard/service";
@@ -103,7 +102,7 @@ const PRIORITY_DOT: Record<string, string> = {
 };
 
 export function DaySummary({ snapshot }: { snapshot: DashboardSnapshot }) {
-  const { today, profileName, generatedAt } = snapshot;
+  const { today } = snapshot;
   const dateLabel = `${capitalize(WEEKDAY.format(today.date))} · ${formatDate(today.date)}`;
 
   const stats: { label: string; value: number; hint: string; href: string; icon: LucideIcon; warn?: boolean }[] = [
@@ -121,7 +120,6 @@ export function DaySummary({ snapshot }: { snapshot: DashboardSnapshot }) {
             <CalendarDays className="size-3.5" />
             {dateLabel}
           </div>
-          <DashboardGreeting name={profileName} fallbackHour={generatedAt.getHours()} />
           <p className="max-w-2xl text-sm text-muted-foreground">{dayMessage(today.counts)}</p>
           {today.counts.overdue > 0 && (
             <div className="inline-flex max-w-full items-center gap-1.5 rounded-md bg-amber-500/10 px-2 py-1 text-xs font-medium text-amber-700 dark:text-amber-400">
