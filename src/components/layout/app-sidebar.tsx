@@ -145,20 +145,12 @@ const PERSONAL_NAV: NavGroup[] = [
     ],
   },
   {
-    key: "system",
-    label: "Sistema",
-    items: [{ key: "settings", title: "Configurações", href: "/personal/settings", icon: Settings }],
-  },
-];
-
-const GROWTH_NAV: NavGroup[] = [
-  {
-    key: "overview",
+    key: "growth-overview",
     label: "Desenvolvimento",
-    items: [{ key: "dashboard", title: "Dashboard", href: "/growth", icon: LayoutDashboard }],
+    items: [{ key: "growth-dashboard", title: "Dashboard desenvolvimento", href: "/growth", icon: LayoutDashboard }],
   },
   {
-    key: "growth",
+    key: "growth-objectives",
     label: "Objetivos",
     items: [
       { key: "goals", title: "Metas e objetivos", href: "/growth/goals", icon: Target },
@@ -166,7 +158,7 @@ const GROWTH_NAV: NavGroup[] = [
     ],
   },
   {
-    key: "study",
+    key: "growth-study",
     label: "Estudos",
     items: [
       { key: "studies", title: "Estudos", href: "/growth/studies", icon: GraduationCap },
@@ -175,7 +167,7 @@ const GROWTH_NAV: NavGroup[] = [
     ],
   },
   {
-    key: "personal",
+    key: "growth-evolution",
     label: "Evolução",
     items: [
       { key: "reviews", title: "Revisão semanal", href: "/growth/reviews", icon: ClipboardCheck },
@@ -186,7 +178,7 @@ const GROWTH_NAV: NavGroup[] = [
   {
     key: "system",
     label: "Sistema",
-    items: [{ key: "settings", title: "Configurações", href: "/growth/settings", icon: Settings }],
+    items: [{ key: "settings", title: "Configurações", href: "/personal/settings", icon: Settings }],
   },
 ];
 
@@ -235,7 +227,6 @@ const FINANCE_NAV: NavGroup[] = [
 const SPACE_ICONS: Record<SpaceId, NavIcon> = {
   work: Briefcase,
   personal: UserRound,
-  growth: GraduationCap,
   finance: Wallet,
 };
 
@@ -421,11 +412,9 @@ export function AppSidebar({ locale }: { locale?: string }) {
   const spaceNav =
     spaceId === "personal"
       ? PERSONAL_NAV
-      : spaceId === "growth"
-        ? GROWTH_NAV
-        : spaceId === "finance"
-          ? FINANCE_NAV
-          : WORK_NAV;
+      : spaceId === "finance"
+        ? FINANCE_NAV
+        : WORK_NAV;
 
   const isGeneral = scope === "general";
 

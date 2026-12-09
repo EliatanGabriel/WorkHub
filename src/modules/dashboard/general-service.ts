@@ -9,7 +9,7 @@ import { listCalendarEvents } from "@/modules/calendar/service";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
 import { zonedDayRange } from "@/lib/calendar-time";
 
-export type SpaceKey = "work" | "personal" | "growth" | "finance";
+export type SpaceKey = "work" | "personal" | "finance";
 
 export type PendingItem = {
   id: string;
@@ -33,14 +33,13 @@ export type ActivityItem = RecentActivity & {
 const spaceLabels: Record<SpaceKey, string> = {
   work: "Trabalho",
   personal: "Organização pessoal",
-  growth: "Desenvolvimento pessoal",
   finance: "Finanças",
 };
 
 function spaceFromEntityType(entityType: string): SpaceKey {
   if (["project", "milestone", "demand", "task", "task_dependency", "qa_execution", "qa_run", "bug", "release", "template", "task_recurrence", "task_occurrences", "workflow_stage", "time_entry", "timer", "inbox_item", "project_idea"].includes(entityType)) return "work";
   if (["personal_task", "personal_habit", "personal_routine", "personal_note", "personal_category"].includes(entityType)) return "personal";
-  if (entityType.startsWith("growth_") || entityType === "goal" || entityType === "study" || entityType === "skill" || entityType === "reading" || entityType === "journal") return "growth";
+  if (entityType.startsWith("growth_") || entityType === "goal" || entityType === "study" || entityType === "skill" || entityType === "reading" || entityType === "journal") return "personal";
   if (entityType.startsWith("finance_") || ["transaction", "account", "payable", "receivable", "budget", "card"].includes(entityType)) return "finance";
   // fallback: treat unknown as work (legacy logs are mostly work)
   return "work";
@@ -90,6 +89,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
   const { from: dayFrom, to: dayTo } = zonedDayRange(today, timeZone);
   const period = ["7d", "30d", "90d"].includes(options.period ?? "") ? options.period! : "7d";
   const periodRange = getPeriodRange(period, today);
+  const activitySpace = options.activitySpace === "growth" ? "personal" : (options.activitySpace ?? "all");
   const activityLimit = Math.min(30, Math.max(5, options.activityLimit ?? 12));
 
   type WorkTaskRow = { id: string; title: string; dueDate: Date | null; priority: string; status: string; projectId: string | null };
@@ -176,9 +176,9 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     const d = daysUntil(due, today);
     const progress = g.measurable ? Math.min(100, Math.round(((g.currentValue ?? 0) / Math.max(1, g.targetValue ?? 100)) * 100)) : 0;
     if (d < 0) {
-      pending.push({ id: `growth-goal-${g.id}`, title: g.title, space: "growth", spaceLabel: spaceLabels.growth, kind: "Meta atrasada", priority: "high", urgency: "overdue", date: due, href: "/growth/goals", detail: `${progress}%` });
+      pending.push({ id: `growth-goal-${g.id}`, title: g.title, space: "personal", spaceLabel: spaceLabels.personal, kind: "Meta atrasada", priority: "high", urgency: "overdue", date: due, href: "/growth/goals", detail: `${progress}%` });
     } else if (d <= 7) {
-      pending.push({ id: `growth-goal-${g.id}`, title: g.title, space: "growth", spaceLabel: spaceLabels.growth, kind: "Meta próxima do prazo", priority: d <= 2 ? "high" : "medium", urgency: d === 0 ? "today" : "soon", date: due, href: "/growth/goals", detail: `${progress}%` });
+      pending.push({ id: `growth-goal-${g.id}`, title: g.title, space: "personal", spaceLabel: spaceLabels.personal, kind: "Meta próxima do prazo", priority: d <= 2 ? "high" : "medium", urgency: d === 0 ? "today" : "soon", date: due, href: "/growth/goals", detail: `${progress}%` });
     }
   }
 
@@ -196,7 +196,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     const space = spaceFromEntityType(a.entityType);
     return { ...a, space, spaceLabel: spaceLabels[space], dateIso: a.date instanceof Date ? a.date.toISOString() : new Date(a.date).toISOString() };
   });
-  const filteredActivities = (options.activitySpace && options.activitySpace !== "all" ? mappedActivities.filter((a) => a.space === options.activitySpace) : mappedActivities).slice(0, activityLimit);
+  const filteredActivities = (activitySpace !== "all" ? mappedActivities.filter((a) => a.space === activitySpace) : mappedActivities).slice(0, activityLimit);
 
   const upcoming = [...todayEvents].sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()).slice(0, 10);
 
@@ -241,7 +241,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     today,
     period,
     periodRange,
-    activitySpace: options.activitySpace ?? "all",
+    activitySpace,
     work,
     personal,
     growth,
@@ -256,7 +256,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     pending: deduped.slice(0, 12),
     alerts,
     activities: filteredActivities,
-    activityTotal: (options.activitySpace && options.activitySpace !== "all" ? mappedActivities.filter((a) => a.space === options.activitySpace).length : mappedActivities.length),
+    activityTotal: (activitySpace !== "all" ? mappedActivities.filter((a) => a.space === activitySpace).length : mappedActivities.length),
   };
 }
 

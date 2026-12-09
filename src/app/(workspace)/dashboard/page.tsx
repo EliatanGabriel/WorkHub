@@ -33,7 +33,6 @@ function greetingFor(hour: number) {
 const spaceMeta: Record<SpaceKey, { label: string; href: string; tone: string; soft: string; icon: React.ComponentType<{ className?: string }> }> = {
   work: { label: "Trabalho", href: "/work", tone: "text-blue-600", soft: "bg-blue-500/10 text-blue-700", icon: Briefcase },
   personal: { label: "Organização pessoal", href: "/personal", tone: "text-emerald-600", soft: "bg-emerald-500/10 text-emerald-700", icon: UserRound },
-  growth: { label: "Desenvolvimento pessoal", href: "/growth", tone: "text-violet-600", soft: "bg-violet-500/10 text-violet-700", icon: GraduationCap },
   finance: { label: "Finanças", href: "/finance", tone: "text-orange-600", soft: "bg-orange-500/10 text-orange-700", icon: Wallet },
 };
 
@@ -127,7 +126,8 @@ function buildHref(base: string, params: Record<string, string | undefined>) {
 export default async function GeneralDashboard({ searchParams }: { searchParams?: Promise<{ period?: string; space?: string }> }) {
   const sp = (await searchParams) ?? {};
   const period = ["7d", "30d", "90d"].includes(sp.period ?? "") ? sp.period! : "7d";
-  const spaceFilter = ["all", "work", "personal", "growth", "finance"].includes(sp.space ?? "") ? sp.space! : "all";
+  const rawSpace = sp.space ?? "";
+  const spaceFilter = rawSpace === "growth" ? "personal" : ["all", "work", "personal", "finance"].includes(rawSpace) ? rawSpace : "all";
   const data = await getGeneralDashboard({ period, activitySpace: spaceFilter, activityLimit: 12 });
 
   const now = new Date();
@@ -161,7 +161,6 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
             </span>
             <Link href="/work" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Trabalho</Link>
             <Link href="/personal" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Pessoal</Link>
-            <Link href="/growth" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Desenvolvimento</Link>
             <Link href="/finance" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Finanças</Link>
           </div>
         </div>
@@ -203,25 +202,12 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
             <div className="flex items-center justify-between px-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Progresso de hoje</p><span className="text-xs text-muted-foreground">{data.personalSummary.dailyProgress}%</span></div>
             <div className="mx-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, data.personalSummary.dailyProgress)}%` }} /></div>
           </div>
-        </SpaceCard>
-
-        <SpaceCard title="Desenvolvimento pessoal" href="/growth" icon={GraduationCap} tone="bg-violet-500/10 text-violet-600">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Metas em andamento</p><p className="mt-1 text-xl font-semibold">{data.growthSummary.activeGoals}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Progresso médio</p><p className="mt-1 text-xl font-semibold">{data.growthSummary.averageGoalProgress}%</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Estudos programados</p><p className="mt-1 text-xl font-semibold">{data.growthSummary.scheduledStudies}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Tempo de estudo</p><p className="mt-1 text-xl font-semibold">{Math.floor(data.growthSummary.studyMinutes / 60)}h {data.growthSummary.studyMinutes % 60}m</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Projetos pessoais</p><p className="mt-1 text-xl font-semibold">{data.growthSummary.activeProjects}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Próximos prazos</p><p className="mt-1 text-xl font-semibold">{data.growthSummary.nextDeadlines.length}</p></div>
-          </div>
-          <div className="space-y-1">
-            <p className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Próximos prazos de metas</p>
-            {data.growthSummary.nextDeadlines.length ? data.growthSummary.nextDeadlines.map((g) => (
-              <Link key={g.id} href="/growth/goals" className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60">
-                <span className="truncate">{g.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{g.dueDate ? formatDateLabel(g.dueDate) : "—"} · {g.progress}%</span>
-              </Link>
-            )) : <p className="px-2 py-2 text-sm text-muted-foreground">Nenhum prazo próximo.</p>}
+          <div className="space-y-1 border-t pt-3">
+            <p className="flex items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><GraduationCap className="size-3.5" /> Desenvolvimento</p>
+            <StatRow label="Metas em andamento" value={data.growthSummary.activeGoals} href="/growth/goals" />
+            <StatRow label="Progresso médio" value={`${data.growthSummary.averageGoalProgress}%`} href="/growth/goals" />
+            <StatRow label="Estudos programados" value={data.growthSummary.scheduledStudies} href="/growth/studies" />
+            <StatRow label="Projetos pessoais" value={data.growthSummary.activeProjects} href="/growth/projects" />
           </div>
         </SpaceCard>
 
@@ -325,7 +311,6 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
                 <option value="all">Todos os espaços</option>
                 <option value="work">Trabalho</option>
                 <option value="personal">Pessoal</option>
-                <option value="growth">Desenvolvimento</option>
                 <option value="finance">Finanças</option>
               </select>
               <button type="submit" className="h-9 rounded-md border bg-background px-3 text-xs font-medium hover:bg-muted">Filtrar</button>
