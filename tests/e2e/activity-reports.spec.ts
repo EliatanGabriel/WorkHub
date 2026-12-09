@@ -49,6 +49,16 @@ test("create, persist, attach, edit and delete an activity report", async ({ pag
   await expect(page.getByText("Conteúdo atualizado.")).toBeVisible();
   await expect(page.getByRole("link", { name: "relatorio.txt" })).toBeVisible();
 
+  const reportUrl = page.url();
+  await page.goto("/dashboard");
+  const totalRow = page.locator("a").filter({ hasText: "Total de relatórios cadastrados" }).first();
+  const monthRow = page.locator("a").filter({ hasText: "Relatórios criados neste mês" }).first();
+  const lastActivityRow = page.locator("a").filter({ hasText: "Última atividade registrada" }).first();
+  await expect(totalRow).toContainText("1");
+  await expect(monthRow).toContainText("1");
+  await expect(lastActivityRow).not.toContainText("—");
+  await page.goto(reportUrl);
+
   await page.getByRole("button", { name: "Excluir" }).click();
   await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("link", { name: updatedTitle })).toHaveCount(0);

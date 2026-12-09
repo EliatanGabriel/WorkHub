@@ -28,3 +28,30 @@ export async function getActivityReport(id: string): Promise<ActivityReport | nu
   const [report] = await db.select().from(activityReports).where(eq(activityReports.id, id)).limit(1);
   return report ?? null;
 }
+
+export type ActivityReportSummary = {
+  total: number;
+  createdThisMonth: number;
+  lastActivityRegisteredAt: Date | null;
+};
+
+function asDate(value: Date | string): Date {
+  return value instanceof Date ? value : new Date(value);
+}
+
+export async function getActivityReportSummary(): Promise<ActivityReportSummary> {
+  const reports = await listActivityReports();
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const lastActivityRegisteredAt = reports.reduce<Date | null>((latest, report) => {
+    const createdAt = asDate(report.createdAt);
+    return !latest || createdAt > latest ? createdAt : latest;
+  }, null);
+
+  return {
+    total: reports.length,
+    createdThisMonth: reports.filter((report) => asDate(report.createdAt) >= monthStart).length,
+    lastActivityRegisteredAt,
+  };
+}

@@ -7,6 +7,7 @@ import { getGrowthDashboard } from "@/modules/growth/service";
 import { getFinanceDashboard } from "@/modules/finance/service";
 import { listCalendarEvents } from "@/modules/calendar/service";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
+import { getActivityReportSummary, type ActivityReportSummary } from "@/modules/reports/activity-service";
 import { zonedDayRange } from "@/lib/calendar-time";
 
 export type SpaceKey = "work" | "personal" | "finance";
@@ -97,7 +98,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
   type GrowthGoalRow = { id: string; title: string; dueDate: string | null; status: string; measurable: boolean; currentValue: number; targetValue: number };
   type PayableRow = { id: string; title: string; dueDate: string; amountMinor: number; status: string };
 
-  const [work, personal, growth, finance, todayEvents, recentActivities, workPendingRowsRaw, personalOverdueRowsRaw, growthGoalRowsRaw, payableRowsRaw] = await Promise.all([
+  const [work, personal, growth, finance, todayEvents, recentActivities, workPendingRowsRaw, personalOverdueRowsRaw, growthGoalRowsRaw, payableRowsRaw, reportSummary] = await Promise.all([
     getDashboardSnapshot().catch(() => null),
     getPersonalDay(today).catch(() => null),
     getGrowthDashboard().catch(() => null),
@@ -121,6 +122,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
       .from(financePayables)
       .where(and(eq(financePayables.status, "PENDING"), lt(financePayables.dueDate, addDaysKey(today, 8))))
       .orderBy(asc(financePayables.dueDate)).limit(20).catch((): PayableRow[] => []),
+    getActivityReportSummary().catch((): ActivityReportSummary => ({ total: 0, createdThisMonth: 0, lastActivityRegisteredAt: null })),
   ]);
   const workPendingRows = workPendingRowsRaw as WorkTaskRow[];
   const personalOverdueRows = personalOverdueRowsRaw as PersonalTaskRow[];
@@ -250,6 +252,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     personalSummary,
     growthSummary,
     financeSummary,
+    reportSummary,
     upcoming,
     personalEventsCount: personalEvents.length,
     workEventsCount: workEvents.length,

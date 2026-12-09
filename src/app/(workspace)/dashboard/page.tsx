@@ -16,6 +16,7 @@ import {
   Bug,
   Activity,
   ChevronRight,
+  FileText,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -186,6 +187,16 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
               </Link>
             )) : <p className="px-2 py-2 text-sm text-muted-foreground">Nenhuma atividade recente.</p>}
           </div>
+        </SpaceCard>
+
+        <SpaceCard title="Relatórios" href="/reports" icon={FileText} tone="bg-sky-500/10 text-sky-600">
+          <StatRow label="Total de relatórios cadastrados" value={data.reportSummary.total} href="/reports" />
+          <StatRow label="Relatórios criados neste mês" value={data.reportSummary.createdThisMonth} href="/reports" />
+          <StatRow
+            label="Última atividade registrada"
+            value={data.reportSummary.lastActivityRegisteredAt ? formatDateTime(data.reportSummary.lastActivityRegisteredAt) : "—"}
+            href="/reports"
+          />
         </SpaceCard>
 
         <SpaceCard title="Organização pessoal" href="/personal" icon={UserRound} tone="bg-emerald-500/10 text-emerald-600">
