@@ -184,6 +184,22 @@ export const growthProjectSteps = sqliteTable("growth_project_steps", { id, proj
 
 export const workNotes = sqliteTable("work_notes", { id, title: text("title").notNull(), content: text("content").notNull().default(""), category: text("category"), projectId: text("project_id").references(() => projects.id, { onDelete: "set null" }), favorite: integer("favorite", { mode: "boolean" }).notNull().default(false), createdAt, updatedAt }, (t) => [index("work_notes_category_idx").on(t.category)]);
 
+export const activityReportCategoryValues = ["Pesquisa", "Visita técnica", "Reunião", "Acompanhamento", "Outros"] as const;
+export type ActivityReportCategory = (typeof activityReportCategoryValues)[number];
+
+export const activityReports = sqliteTable("activity_reports", {
+  id,
+  title: text("title").notNull(),
+  category: text("category", { enum: activityReportCategoryValues }).notNull().default("Outros"),
+  activityDate: text("activity_date").notNull(),
+  description: text("description").notNull().default(""),
+  createdAt,
+  updatedAt,
+}, (t) => [
+  index("activity_reports_activity_date_idx").on(t.activityDate),
+  index("activity_reports_category_idx").on(t.category),
+]);
+
 
 export const growthTopics = sqliteTable("growth_topics", { id, subjectId: text("subject_id").notNull().references(() => growthSubjects.id, { onDelete: "cascade" }), title: text("title").notNull(), content: text("content"), done: integer("done", { mode: "boolean" }).notNull().default(false), position: integer("position").notNull().default(0), createdAt }, (t) => [index("growth_topics_subject_idx").on(t.subjectId)]);
 export const growthReviews = sqliteTable("growth_reviews", { id, subjectId: text("subject_id").notNull().references(() => growthSubjects.id, { onDelete: "cascade" }), topicId: text("topic_id").references(() => growthTopics.id, { onDelete: "set null" }), title: text("title").notNull(), scheduledDate: text("scheduled_date").notNull(), reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }), notes: text("notes"), status: text("status", { enum: ["PENDING", "DONE", "CANCELED"] }).notNull().default("PENDING"), createdAt, updatedAt }, (t) => [index("growth_reviews_date_idx").on(t.scheduledDate), index("growth_reviews_status_idx").on(t.status)]);

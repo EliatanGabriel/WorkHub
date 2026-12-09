@@ -12,6 +12,10 @@ function revalidateEntity(entityType: AttachmentEntityType, entityId: string) {
   else if (entityType === "task") revalidatePath(`/tasks/${entityId}`);
   else if (entityType === "qa_plan") revalidatePath(`/qa/plans/${entityId}`);
   else if (entityType === "qa_case") revalidatePath(`/qa/cases/${entityId}`);
+  else if (entityType === "activity_report") {
+    revalidatePath(`/reports/records/${entityId}`);
+    revalidatePath("/reports/records");
+  }
 }
 
 export async function uploadAttachmentAction(entityType: AttachmentEntityType, entityId: string, formData: FormData) {

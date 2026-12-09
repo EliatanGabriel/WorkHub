@@ -1,6 +1,7 @@
 import Link from "next/link";
 const tabs = [
   { href: "/reports", label: "Visão geral" },
+  { href: "/reports/records", label: "Registros" },
   { href: "/reports/projects", label: "Projetos" },
   { href: "/reports/demands", label: "Demandas" },
   { href: "/reports/qa", label: "QA" },
