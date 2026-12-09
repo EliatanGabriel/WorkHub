@@ -92,7 +92,12 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
   const periodRange = getPeriodRange(period, today);
   const activityLimit = Math.min(30, Math.max(5, options.activityLimit ?? 12));
 
-  const [work, personal, growth, finance, todayEvents, recentActivities, workPendingRows, personalOverdueRows, growthGoalRows, payableRows] = await Promise.all([
+  type WorkTaskRow = { id: string; title: string; dueDate: Date | null; priority: string; status: string; projectId: string | null };
+  type PersonalTaskRow = { id: string; title: string; dueDate: string | null; priority: string };
+  type GrowthGoalRow = { id: string; title: string; dueDate: string | null; status: string; measurable: boolean; currentValue: number; targetValue: number };
+  type PayableRow = { id: string; title: string; dueDate: string; amountMinor: number; status: string };
+
+  const [work, personal, growth, finance, todayEvents, recentActivities, workPendingRowsRaw, personalOverdueRowsRaw, growthGoalRowsRaw, payableRowsRaw] = await Promise.all([
     getDashboardSnapshot().catch(() => null),
     getPersonalDay(today).catch(() => null),
     getGrowthDashboard().catch(() => null),
@@ -103,27 +108,32 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
     db.select({ id: tasks.id, title: tasks.title, dueDate: tasks.dueDate, priority: tasks.priority, status: tasks.status, projectId: tasks.projectId })
       .from(tasks)
       .where(and(ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA"), isNotNull(tasks.dueDate), lt(tasks.dueDate, new Date(`${addDaysKey(today, 8)}T00:00:00.000`))))
-      .orderBy(asc(tasks.dueDate)).limit(20).catch(() => []),
+      .orderBy(asc(tasks.dueDate)).limit(20).catch((): WorkTaskRow[] => []),
     db.select({ id: personalTasks.id, title: personalTasks.title, dueDate: personalTasks.dueDate, priority: personalTasks.priority })
       .from(personalTasks)
       .where(and(ne(personalTasks.status, "DONE"), ne(personalTasks.status, "CANCELED"), isNotNull(personalTasks.dueDate), lt(personalTasks.dueDate, addDaysKey(today, 8))))
-      .orderBy(asc(personalTasks.dueDate)).limit(20).catch(() => []),
+      .orderBy(asc(personalTasks.dueDate)).limit(20).catch((): PersonalTaskRow[] => []),
     db.select({ id: growthGoals.id, title: growthGoals.title, dueDate: growthGoals.dueDate, status: growthGoals.status, measurable: growthGoals.measurable, currentValue: growthGoals.currentValue, targetValue: growthGoals.targetValue })
       .from(growthGoals)
       .where(and(eq(growthGoals.status, "ACTIVE"), isNotNull(growthGoals.dueDate)))
-      .orderBy(asc(growthGoals.dueDate)).limit(20).catch(() => []),
+      .orderBy(asc(growthGoals.dueDate)).limit(20).catch((): GrowthGoalRow[] => []),
     db.select({ id: financePayables.id, title: financePayables.title, dueDate: financePayables.dueDate, amountMinor: financePayables.amountMinor, status: financePayables.status })
       .from(financePayables)
       .where(and(eq(financePayables.status, "PENDING"), lt(financePayables.dueDate, addDaysKey(today, 8))))
-      .orderBy(asc(financePayables.dueDate)).limit(20).catch(() => []),
+      .orderBy(asc(financePayables.dueDate)).limit(20).catch((): PayableRow[] => []),
   ]);
+  const workPendingRows = workPendingRowsRaw as WorkTaskRow[];
+  const personalOverdueRows = personalOverdueRowsRaw as PersonalTaskRow[];
+  const growthGoalRows = growthGoalRowsRaw as GrowthGoalRow[];
+  const payableRows = payableRowsRaw as PayableRow[];
 
   const personalEvents = todayEvents.filter((e) => e.calendarId === "calendar-personal-life");
   const workEvents = todayEvents.filter((e) => e.calendarId !== "calendar-personal-life");
 
   const pending: PendingItem[] = [];
   for (const t of workPendingRows) {
-    const due = t.dueDate ? (typeof t.dueDate === "string" ? t.dueDate.slice(0, 10) : (t.dueDate as Date).toISOString().slice(0, 10)) : null;
+    const rawDue = t.dueDate as unknown;
+    const due = rawDue instanceof Date ? rawDue.toISOString().slice(0, 10) : typeof rawDue === "string" ? rawDue.slice(0, 10) : null;
     if (!due) continue;
     const urg = urgencyForDate(due, today);
     if (urg === "normal") continue;
