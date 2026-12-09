@@ -1,14 +1,33 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { createGrowthProjectAction, createGrowthProjectStepAction, createGrowthProjectTaskAction, deleteGrowthProjectAction, deleteGrowthProjectTaskAction, toggleGrowthProjectStepAction, toggleGrowthProjectTaskAction, updateGrowthProjectAction } from "@/modules/growth/actions";
+import { GrowthProjects } from "@/components/growth/growth-projects";
 import { listGrowthGoals, listGrowthProjects } from "@/modules/growth/service";
+import { useSearchParams, useEffect } from "react";
+import { useState } from "react";
 
-const PRIORITY = { LOW: "Baixa", MEDIUM: "Média", HIGH: "Alta", CRITICAL: "Crítica" } as const;
-function ProjectFields({ project, goals = [] }: { project?: Awaited<ReturnType<typeof listGrowthProjects>>[number]; goals?: { id: string; title: string }[] }) { return <div className="grid gap-3 sm:grid-cols-2"><Input name="name" required defaultValue={project?.name} placeholder="Nome" /><Input name="category" defaultValue={project?.category ?? ""} placeholder="Categoria" /><Input name="dueDate" type="date" defaultValue={project?.dueDate ?? ""} /><Input name="startDate" type="date" defaultValue={project?.startDate ?? ""} /><Textarea name="description" className="sm:col-span-2" defaultValue={project?.description ?? ""} placeholder="Descrição" /><Textarea name="objective" className="sm:col-span-2" defaultValue={project?.objective ?? ""} placeholder="Objetivos" /><select name="goalId" defaultValue={project?.goalId ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Sem meta vinculada</option>{(goals ?? []).map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}</select><select name="priority" defaultValue={project?.priority ?? "MEDIUM"} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="LOW">Baixa</option><option value="MEDIUM">Média</option><option value="HIGH">Alta</option><option value="CRITICAL">Crítica</option></select><select name="status" defaultValue={project?.status ?? "ACTIVE"} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="PLANNING">Planejando</option><option value="ACTIVE">Ativo</option><option value="PAUSED">Pausado</option><option value="COMPLETED">Concluído</option><option value="ARCHIVED">Arquivado</option></select><Input name="progress" type="number" min={0} max={100} defaultValue={project?.progress ?? 0} /></div>; }
+function PersonalGrowthProjectsPage() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get("q") ?? undefined;
+  const category = searchParams.get("category") ?? undefined;
 
-export default async function GrowthProjectsPage() { const [projects, goals] = await Promise.all([listGrowthProjects(), listGrowthGoals()]); const goalOpts = goals.map((g) => ({ id: g.id, title: g.title })); return <div className="space-y-6"><div><h1 className="text-2xl font-semibold">Projetos pessoais</h1><p className="text-sm text-muted-foreground">Nome, categoria, objetivos, etapas, tarefas, prazos, prioridade, status, progresso, metas vinculadas.</p></div><section className="rounded-xl border bg-card p-4"><form action={createGrowthProjectAction} className="space-y-3"><div className="grid gap-3 sm:grid-cols-2"><Input name="name" required placeholder="Nome" /><Input name="category" placeholder="Categoria" /><Input name="dueDate" type="date" /><Input name="startDate" type="date" /><Textarea name="description" className="sm:col-span-2" placeholder="Descrição" /><Textarea name="objective" className="sm:col-span-2" placeholder="Objetivos" /><select name="goalId" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Sem meta vinculada</option>{goalOpts.map((goal) => <option key={goal.id} value={goal.id}>{goal.title}</option>)}</select><select name="priority" defaultValue="MEDIUM" className="h-9 rounded-md border bg-background px-3 text-sm"><option value="LOW">Baixa</option><option value="MEDIUM">Média</option><option value="HIGH">Alta</option><option value="CRITICAL">Crítica</option></select><Textarea name="steps" className="sm:col-span-2" placeholder="Etapas (uma por linha)" /></div><Button type="submit">Criar projeto</Button></form></section>
-  <div className="grid gap-4 md:grid-cols-2">{projects.map((project) => <article key={project.id} className="rounded-xl border bg-card p-4"><form action={updateGrowthProjectAction.bind(null, project.id)} className="space-y-3"><h2 className="font-semibold">{project.name}</h2><ProjectFields project={project} goals={goalOpts} /><Button type="submit" size="sm">Salvar</Button></form><div className="mt-3 h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${project.checklistProgress}%` }} /></div><p className="mt-1 text-xs">{project.checklistProgress}% · {project.activeTasks} tarefas abertas · {PRIORITY[project.priority]}</p>{project.goalId && <p className="mt-1 text-xs text-muted-foreground">Meta vinculada: {goals.find((g) => g.id === project.goalId)?.title ?? project.goalId}</p>}
-      <section className="mt-3"><p className="mb-1 text-xs font-medium">Etapas</p>{project.steps.map((step) => <form key={step.id} action={toggleGrowthProjectStepAction.bind(null, step.id)} className="flex gap-2 border-b py-1 text-sm last:border-0"><Button type="submit" variant="ghost" size="sm">{step.done ? "☑" : "☐"}</Button><span>{step.title}</span></form>)}<form action={createGrowthProjectStepAction.bind(null, project.id)} className="mt-2 flex gap-1"><Input name="title" placeholder="Nova etapa" /><Button type="submit" size="sm">+</Button></form></section>
-      <section className="mt-3"><p className="mb-1 text-xs font-medium">Tarefas</p>{project.tasks.map((task) => <div key={task.id} className="flex items-center gap-2 border-b py-1 text-sm last:border-0"><form action={toggleGrowthProjectTaskAction.bind(null, task.id)}><Button type="submit" variant="ghost" size="sm">{task.done ? "☑" : "☐"}</Button></form><span className="flex-1">{task.title}</span><span className="text-xs text-muted-foreground">{task.priority}{task.dueDate ? ` · ${task.dueDate}` : ""}</span><form action={deleteGrowthProjectTaskAction.bind(null, task.id)}><Button type="submit" variant="ghost" size="sm">×</Button></form></div>)}<form action={createGrowthProjectTaskAction.bind(null, project.id)} className="mt-2 grid grid-cols-[1fr_auto] gap-1"><Input name="title" placeholder="Nova tarefa" /><Button type="submit" size="sm">+</Button><Input name="dueDate" type="date" className="col-span-1" /><select name="priority" defaultValue="MEDIUM" className="h-9 rounded-md border bg-background px-2 text-xs"><option value="LOW">Baixa</option><option value="MEDIUM">Média</option><option value="HIGH">Alta</option><option value="CRITICAL">Crítica</option></select></form></section>
-      <form action={deleteGrowthProjectAction.bind(null, project.id)} className="mt-2"><Button type="submit" variant="ghost" size="sm">Excluir projeto</Button></form></article>)}{!projects.length && <p className="text-sm text-muted-foreground">Nenhum projeto.</p>}</div></div>; }
+  const [projects, setProjects] = useState<any[]>([]);
+  const [goals, setGoals] = useState<any[]>([]);
+
+  useEffect(() => {
+    listGrowthProjects().then(setProjects);
+    listGrowthGoals().then(setGoals);
+  }, []);
+
+  let filtered = projects;
+  if (q) {
+    const normalized = q.trim().toLowerCase();
+    filtered = filtered.filter((p: any) =>
+      p.name.toLowerCase().includes(normalized) || (p.description && p.description.toLowerCase().includes(normalized))
+    );
+  }
+  if (category) {
+    filtered = filtered.filter((p: any) => p.category === category);
+  }
+
+  return <GrowthProjects projects={filtered} goals={goals} />;
+}
+
+export default PersonalGrowthProjectsPage;

@@ -6,6 +6,8 @@ export type PersonalTaskRow = typeof personalTasks.$inferSelect;
 export type PersonalSubtaskRow = typeof personalSubtasks.$inferSelect;
 export type PersonalTaskView = PersonalTaskRow & { subtasks: PersonalSubtaskRow[]; categoryName: string | null; categoryColor: string | null };
 
+export type Note = typeof personalNotes.$inferSelect;
+
 export function todayKey(date = new Date()): string { const d = new Date(date); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 export function addDaysKey(dateKey: string, amount: number): string { const [y, m, d] = dateKey.split("-").map(Number); const date = new Date(Date.UTC(y, m - 1, d + amount, 12)); return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`; }
 export function advanceDate(dateKey: string, recurrence: string): string { if (recurrence === "DAILY") return addDaysKey(dateKey, 1); if (recurrence === "WEEKLY") return addDaysKey(dateKey, 7); if (recurrence === "YEARLY") { const [y, m, d] = dateKey.split("-").map(Number); const lastTargetDay = new Date(Date.UTC(y + 1, m, 0, 12)).getUTCDate(); return `${y + 1}-${String(m).padStart(2, "0")}-${String(Math.min(d, lastTargetDay)).padStart(2, "0")}`; } if (recurrence === "MONTHLY") { const [y, m, d] = dateKey.split("-").map(Number); let year = y; let month = m + 1; if (month > 12) { year += 1; month = 1; } const lastTargetDay = new Date(Date.UTC(year, month, 0, 12)).getUTCDate(); return `${year}-${String(month).padStart(2, "0")}-${String(Math.min(d, lastTargetDay)).padStart(2, "0")}`; } return dateKey; }

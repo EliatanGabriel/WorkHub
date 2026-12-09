@@ -1,8 +1,25 @@
-import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { createPersonalNoteAction, deletePersonalNoteAction, togglePersonalNoteArchivedAction, togglePersonalNoteFavoriteAction, updatePersonalNoteAction } from "@/modules/personal/actions";
-import { listPersonalNoteCategories, listPersonalNotes } from "@/modules/personal/service";
+import { PersonalNotes } from "@/components/personal/personal-notes";
+import { listPersonalNotes } from "@/modules/personal/service";
+import { useSearchParams, useEffect } from "react";
+import { useState } from "react";
 
-export default async function PersonalNotesPage({ searchParams }: { searchParams?: Promise<{ q?: string; category?: string; favorites?: string; archived?: string; edit?: string; date?: string }> }) { const sp = (await searchParams) ?? {}; const notes = await listPersonalNotes({ q: sp.q, category: sp.category, favorites: sp.favorites === "true", archived: sp.archived === "true" }); const categories = await listPersonalNoteCategories(); const editing = sp.edit ? (await listPersonalNotes({ archived: true })).find((n) => n.id === sp.edit) ?? (await listPersonalNotes()).find((n) => n.id === sp.edit) : null; return <div className="space-y-6"><div><h1 className="text-2xl font-semibold">Notas pessoais</h1><p className="text-sm text-muted-foreground">Anotações rápidas, categorias, pesquisa, favoritos e arquivamento.</p></div><section className="rounded-xl border bg-card p-4"><h2 className="mb-3 font-semibold">{editing ? "Editar nota" : "Nova nota"}</h2><form action={editing ? updatePersonalNoteAction.bind(null, editing.id) : createPersonalNoteAction} className="space-y-3"><Input name="title" required defaultValue={editing?.title ?? ""} placeholder="Título" /><Textarea name="content" rows={5} defaultValue={editing?.content ?? ""} placeholder="Anotação..." /><div className="grid gap-3 sm:grid-cols-[1fr_auto]"><Input name="category" list="note-categories" defaultValue={editing?.category ?? ""} placeholder="Categoria" /><datalist id="note-categories">{categories.map((c) => <option key={c} value={c} />)}</datalist><label className="flex items-center gap-2 text-sm"><input type="checkbox" name="favorite" defaultChecked={editing?.favorite ?? false} /> Favorito</label></div><Button type="submit">{editing ? "Salvar" : "Criar nota"}</Button>{editing && <Button type="button" variant="outline" render={<Link href="/personal/notes" />}>Cancelar edição</Button>}</form></section><form className="flex flex-wrap gap-2"><Input name="q" defaultValue={sp.q ?? ""} placeholder="Pesquisar notas" /><Input name="date" type="date" defaultValue={sp.date ?? ""} aria-label="Data de criação" /><select name="category" defaultValue={sp.category ?? ""} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="">Todas categorias</option>{categories.map((c) => <option key={c} value={c}>{c}</option>)}</select><Button type="submit" variant="outline">Filtrar</Button><Button type="button" variant="ghost" render={<Link href={`/personal/notes?favorites=${sp.favorites === "true" ? "false" : "true"}`} />}>Favoritos</Button><Button type="button" variant="ghost" render={<Link href={`/personal/notes?archived=${sp.archived === "true" ? "false" : "true"}`} />}>{sp.archived === "true" ? "Ativas" : "Arquivadas"}</Button></form><div className="grid gap-3 md:grid-cols-2">{notes.map((note) => <article key={note.id} className="rounded-xl border bg-card p-4"><div className="flex items-start justify-between gap-2"><Link href={`/personal/notes?edit=${note.id}`} className="font-semibold hover:underline">{note.title}</Link><form action={togglePersonalNoteFavoriteAction.bind(null, note.id, !note.favorite)}><Button type="submit" variant="ghost" size="sm">{note.favorite ? "★" : "☆"}</Button></form></div>{note.category && <p className="mt-1 text-xs text-muted-foreground">{note.category}</p>}<p className="mt-1 text-[10px] text-muted-foreground">Criada {note.createdAt.toLocaleString("pt-BR")} · atualizada {note.updatedAt.toLocaleString("pt-BR")}</p><p className="mt-3 line-clamp-4 whitespace-pre-wrap text-sm text-muted-foreground">{note.content || "Sem conteúdo."}</p><div className="mt-3 flex flex-wrap gap-1"><form action={togglePersonalNoteArchivedAction.bind(null, note.id, !note.archived)}><Button type="submit" variant="outline" size="sm">{note.archived ? "Restaurar" : "Arquivar"}</Button></form><form action={deletePersonalNoteAction.bind(null, note.id)}><Button type="submit" variant="ghost" size="sm">Excluir</Button></form><Button type="button" variant="ghost" size="sm" render={<Link href={`/personal/notes?edit=${note.id}`} />}>Editar</Button></div></article>)}{!notes.length && <p className="text-sm text-muted-foreground">Nenhuma nota encontrada.</p>}</div></div>; }
+function PersonalNotesPage() {
+  const searchParams = useSearchParams();
+  const q = searchParams.get("q") ?? undefined;
+  const sp = {
+    q,
+    category: searchParams.get("category"),
+    favorites: searchParams.get("favorites") === "true",
+    archived: searchParams.get("archived") === "true",
+  };
+
+  const [notes, setNotes] = useState<any[]>([]);
+
+  useEffect(() => {
+    listPersonalNotes(sp).then(setNotes);
+  }, [sp]);
+
+  return <PersonalNotes notes={notes} pathname={window.location.pathname} />;
+}
+
+export default PersonalNotesPage;
