@@ -101,7 +101,6 @@ const WORK_NAV: NavGroup[] = [
       { key: "tasks", title: "Tarefas", href: "/tasks", icon: CheckSquare },
       { key: "calendar", title: "Calendário", href: "/calendar", icon: CalendarDays },
       { key: "time", title: "Registro de tempo", href: "/time", icon: Timer },
-      { key: "notes", title: "Notas de trabalho", href: "/work/notes", icon: StickyNote },
       { key: "templates", title: "Modelos", href: "/templates", icon: LayoutTemplate },
     ],
   },
@@ -251,7 +250,7 @@ function isRouteMatch(pathname: string, href: string) {
 
 /**
  * Finds the single best matching href for the current route. Nested routes
- * (e.g. /work/notes) match their own item instead of also activating a
+ * (e.g. /work/activity) match their own item instead of also activating a
  * shorter parent entry (e.g. /work); the longest matching href wins.
  */
 function findActiveHref(pathname: string, items: NavItem[]): string | null {
