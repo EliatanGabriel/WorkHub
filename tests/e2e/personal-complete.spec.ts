@@ -1,15 +1,50 @@
 import { expect, test } from "@playwright/test";
 
 test("personal day tasks recurrence habits routines notes and task-event links", async ({ page }) => { const stamp = Date.now(); const title = `Tarefa completa ${stamp}`; const key = "2026-12-08";
-  // Tarefa completa
-  await page.goto("/personal/tasks"); const create = page.locator("section").filter({ hasText: "Nova tarefa" }); await create.locator('input[name="title"]').fill(title); await create.locator('textarea[name="description"]').fill("Descrição"); await create.locator('textarea[name="notes"]').fill("Observações persistidas"); await create.locator('input[name="dueDate"]').fill(key); await create.locator('input[name="dueTime"]').fill("10:30"); await create.locator('select[name="priority"]').selectOption("HIGH"); await create.locator('select[name="recurrence"]').selectOption("WEEKLY"); await create.locator('textarea[name="subtasks"]').fill("Subtarefa A\nSubtarefa B"); await create.getByRole("button", { name: "Criar tarefa" }).click(); await expect(page.getByText(title).first()).toBeVisible(); await page.reload(); await expect(page.getByText("Observações persistidas").first()).toBeVisible(); await expect(page.getByText("10:30").first()).toBeVisible();
+  // Tarefa completa: criação compacta em modal
+  await page.goto("/personal/tasks");
+  await page.getByRole("button", { name: "+ Nova tarefa", exact: true }).click();
+  const create = page.getByRole("dialog").filter({ hasText: "Nova tarefa" });
+  await create.locator('input[name="title"]').fill(title);
+  await create.locator('textarea[name="description"]').fill("Descrição");
+  await create.locator('input[name="dueDate"]').fill(key);
+  await create.locator('input[name="dueTime"]').fill("10:30");
+  await create.locator('select[name="priority"]').selectOption("HIGH");
+  const moreOptions = create.locator("details").filter({ hasText: "Mais opções" });
+  await moreOptions.locator("summary").click();
+  await create.locator('textarea[name="notes"]').fill("Observações persistidas");
+  await create.locator('select[name="recurrence"]').selectOption("WEEKLY");
+  await create.locator('textarea[name="subtasks"]').fill("Subtarefa A\nSubtarefa B");
+  await create.getByRole("button", { name: "Criar tarefa" }).click();
+  await expect(page.getByText(title).first()).toBeVisible();
+  await page.reload();
+  const restored = page.locator("article").filter({ hasText: title }).first();
+  await restored.locator("button[aria-expanded='false']").first().click();
+  await expect(restored.getByText("Observações persistidas")).toBeVisible();
+  await expect(restored).toContainText("10:30");
+  await expect(restored.getByText("Subtarefa A")).toBeVisible();
   // Editar + subtarefa + reordenar
-  const card = page.locator("article").filter({ hasText: title }).first(); await card.locator("summary").filter({ hasText: "Editar e subtarefas" }).click(); await card.locator('input[name="title"]').first().fill(`${title} editada`); await card.getByRole("button", { name: "Salvar alterações" }).click(); await expect(page.getByText(`${title} editada`).first()).toBeVisible();
-  // Views
-  for (const view of ["Todas", "Hoje", "Próximas", "Atrasadas", "Concluídas", "Por prioridade", "Por categoria"]) await page.getByRole("button", { name: view, exact: true }).click();
+  const card = page.locator("article").filter({ hasText: title }).first();
+  if (await card.getByRole("button", { name: "Expandir", exact: true }).count()) await card.getByRole("button", { name: "Expandir", exact: true }).click();
+  await card.locator("summary[aria-label='Ações da tarefa']").click();
+  await card.getByRole("button", { name: "Editar", exact: true }).click();
+  const editForm = card.locator("form").filter({ has: page.getByRole("button", { name: "Salvar alterações", exact: true }) });
+  await editForm.locator('input[name="title"]').fill(`${title} editada`);
+  await editForm.getByRole("button", { name: "Salvar alterações", exact: true }).click();
+  await expect(page.getByText(`${title} editada`).first()).toBeVisible();
+  // Filtros de visualização
+  for (const view of ["Todas", "Hoje", "Próximas", "Atrasadas", "Concluídas"]) await page.getByRole("button", { name: view, exact: true }).click();
   await page.getByRole("button", { name: "Todas", exact: true }).click();
+  await page.locator("select[aria-label='Filtrar por categoria']").selectOption("");
+  await page.locator("select[aria-label='Filtrar por prioridade']").selectOption("HIGH");
+  await expect(page.locator("article").filter({ hasText: `${title} editada` }).first()).toBeVisible();
+  await page.locator("select[aria-label='Filtrar por prioridade']").selectOption("");
   // Marcar concluída gera próxima recorrência
-  const renamed = page.locator("article").filter({ hasText: `${title} editada` }).first(); const checkbox = renamed.locator('input[type="checkbox"]').first(); await checkbox.click(); await expect(checkbox).toBeChecked(); await expect(page.getByText(`${title} editada`).first()).toBeVisible();
+  const renamedTitle = `${title} editada`;
+  const checkbox = page.locator(`input[aria-label="Concluir ${renamedTitle}"]`);
+  await checkbox.click();
+  await expect(page.locator(`input[aria-label="Reabrir ${renamedTitle}"]`)).toBeChecked();
+  await expect(page.locator(`input[aria-label="Concluir ${renamedTitle}"]`)).toHaveCount(1);
   // Meu dia + progresso + hábito + rotina
   await page.goto(`/personal/day?date=${key}`); await expect(page.getByRole("heading", { name: "Meu dia" })).toBeVisible(); await expect(page.getByText(/Progresso diário/)).toBeVisible();
   const habitName = `Hábito customizado ${stamp}`; await page.goto("/personal/habits"); const habitForm = page.locator("section").filter({ hasText: "Novo hábito" }); await habitForm.locator('input[name="name"]').fill(habitName); await habitForm.locator('select[name="frequency"]').selectOption("CUSTOM"); await habitForm.locator('input[name="weekdays"]').fill("1,3,5"); await habitForm.locator('input[name="targetDays"]').fill("3"); await habitForm.getByRole("button", { name: "Criar hábito" }).click(); await expect(page.getByText(habitName).first()).toBeVisible(); await page.getByRole("button", { name: "Marcar hoje" }).first().click();
