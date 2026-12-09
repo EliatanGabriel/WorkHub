@@ -16,6 +16,7 @@ import {
 } from "@/lib/db/schema";
 import { addDaysKey, advanceDate, todayKey } from "@/modules/personal/service";
 import { cardInstallmentDueDate } from "./card-dates";
+import { ensureFinanceCompleteSchema } from "./schema-repair";
 
 export type FinanceTransactionStatus = "PENDING" | "CLEARED" | "RECONCILED" | "CANCELED";
 export type FinanceTransactionType = "INCOME" | "EXPENSE" | "TRANSFER";
@@ -183,6 +184,7 @@ function pendingPayableView(payable: FinancePayable, today: string) { return pay
 function pendingReceivableView(receivable: FinanceReceivable, today: string) { return receivable.status === "PENDING" ? { ...receivable, ...receivableAlert(receivable.expectedDate, today) } : receivable; }
 
 export async function getFinanceDashboard(period: FinancePeriod = "THIS_MONTH", customFrom?: string, customTo?: string) {
+  await ensureFinanceCompleteSchema();
   const key = todayKey();
   const { from, to } = getFinancePeriodRange(period, key, customFrom, customTo);
   const [accounts, transactions, payables, receivables, planning, categories] = await Promise.all([
