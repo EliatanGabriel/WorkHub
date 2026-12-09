@@ -35,19 +35,150 @@ export const growthSkillHistory = sqliteTable("growth_skill_history", { id, skil
 export const growthJournal = sqliteTable("growth_journal", { id, date: text("date").notNull(), title: text("title"), content: text("content").notNull(), category: text("category"), favorite: integer("favorite", { mode: "boolean" }).notNull().default(false), private: integer("private", { mode: "boolean" }).notNull().default(true), createdAt, updatedAt }, (t) => [index("growth_journal_date_idx").on(t.date)]);
 
 // ---------- Finanças ----------
-export const financeCategories = sqliteTable("finance_categories", { id, name: text("name").notNull(), kind: text("kind", { enum: ["INCOME", "EXPENSE", "BOTH"] }).notNull().default("EXPENSE"), color: text("color").notNull().default("#f4511e"), createdAt }, (t) => [uniqueIndex("finance_categories_name_kind_uidx").on(t.name, t.kind)]);
-export const financeSubcategories = sqliteTable("finance_subcategories", { id, categoryId: text("category_id").notNull().references(() => financeCategories.id, { onDelete: "cascade" }), name: text("name").notNull(), createdAt }, (t) => [uniqueIndex("finance_subcategories_category_name_uidx").on(t.categoryId, t.name)]);
-export const financeAccounts = sqliteTable("finance_accounts", { id, name: text("name").notNull(), kind: text("kind", { enum: ["CASH", "BANK", "WALLET", "SAVINGS", "OTHER"] }).notNull().default("BANK"), initialBalanceMinor: integer("initial_balance_minor").notNull().default(0), currency: text("currency").notNull().default("BRL"), createdAt, updatedAt }, (t) => [index("finance_accounts_kind_idx").on(t.kind)]);
+export const financeCategories = sqliteTable("finance_categories", {
+  id,
+  name: text("name").notNull(),
+  kind: text("kind", { enum: ["INCOME", "EXPENSE", "BOTH"] }).notNull().default("EXPENSE"),
+  color: text("color").notNull().default("#f4511e"),
+  createdAt,
+}, (t) => [uniqueIndex("finance_categories_name_kind_uidx").on(t.name, t.kind)]);
+
+export const financeSubcategories = sqliteTable("finance_subcategories", {
+  id,
+  categoryId: text("category_id").notNull().references(() => financeCategories.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  createdAt,
+}, (t) => [uniqueIndex("finance_subcategories_category_name_uidx").on(t.categoryId, t.name)]);
+
+export const financeAccounts = sqliteTable("finance_accounts", {
+  id,
+  name: text("name").notNull(),
+  kind: text("kind", { enum: ["CASH", "BANK", "CHECKING", "SAVINGS", "WALLET", "DIGITAL", "OTHER", "CUSTOM"] }).notNull().default("BANK"),
+  initialBalanceMinor: integer("initial_balance_minor").notNull().default(0),
+  currency: text("currency").notNull().default("BRL"),
+  createdAt,
+  updatedAt,
+}, (t) => [index("finance_accounts_kind_idx").on(t.kind)]);
+
 export const financeTransactions = sqliteTable("finance_transactions", {
-  id, type: text("type", { enum: ["INCOME", "EXPENSE", "TRANSFER"] }).notNull(), amountMinor: integer("amount_minor").notNull(), description: text("description").notNull(), occurredOn: text("occurred_on").notNull(), categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }), subcategoryId: text("subcategory_id").references(() => financeSubcategories.id, { onDelete: "set null" }), accountId: text("account_id").notNull().references(() => financeAccounts.id, { onDelete: "cascade" }), toAccountId: text("to_account_id").references(() => financeAccounts.id, { onDelete: "set null" }), paymentMethod: text("payment_method"), notes: text("notes"), recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"), createdAt, updatedAt,
-}, (t) => [index("finance_transactions_date_idx").on(t.occurredOn), index("finance_transactions_type_idx").on(t.type), index("finance_transactions_account_idx").on(t.accountId), index("finance_transactions_category_idx").on(t.categoryId)]);
-export const financeCards = sqliteTable("finance_cards", { id, name: text("name").notNull(), accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }), limitMinor: integer("limit_minor").notNull().default(0), closingDay: integer("closing_day").notNull().default(1), dueDay: integer("due_day").notNull().default(10), createdAt, updatedAt }, (t) => [index("finance_cards_account_idx").on(t.accountId)]);
-export const financeCardPurchases = sqliteTable("finance_card_purchases", { id, cardId: text("card_id").notNull().references(() => financeCards.id, { onDelete: "cascade" }), description: text("description").notNull(), amountMinor: integer("amount_minor").notNull(), purchasedOn: text("purchased_on").notNull(), categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }), subcategoryId: text("subcategory_id").references(() => financeSubcategories.id, { onDelete: "set null" }), installmentCount: integer("installment_count").notNull().default(1), createdAt }, (t) => [index("finance_card_purchases_card_idx").on(t.cardId), index("finance_card_purchases_date_idx").on(t.purchasedOn)]);
-export const financeCardInstallments = sqliteTable("finance_card_installments", { id, purchaseId: text("purchase_id").notNull().references(() => financeCardPurchases.id, { onDelete: "cascade" }), cardId: text("card_id").notNull().references(() => financeCards.id, { onDelete: "cascade" }), installmentNumber: integer("installment_number").notNull(), amountMinor: integer("amount_minor").notNull(), dueDate: text("due_date").notNull(), status: text("status", { enum: ["PENDING", "PAID", "CANCELED"] }).notNull().default("PENDING"), paidAt: integer("paid_at", { mode: "timestamp_ms" }), createdAt }, (t) => [uniqueIndex("finance_card_installments_purchase_number_uidx").on(t.purchaseId, t.installmentNumber), index("finance_card_installments_due_idx").on(t.dueDate)]);
-export const financePayables = sqliteTable("finance_payables", { id, title: text("title").notNull(), amountMinor: integer("amount_minor").notNull(), dueDate: text("due_date").notNull(), status: text("status", { enum: ["PENDING", "PAID", "CANCELED"] }).notNull().default("PENDING"), recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"), categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }), accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }), paidAt: integer("paid_at", { mode: "timestamp_ms" }), notes: text("notes"), createdAt, updatedAt }, (t) => [index("finance_payables_due_idx").on(t.dueDate), index("finance_payables_status_idx").on(t.status)]);
-export const financeReceivables = sqliteTable("finance_receivables", { id, title: text("title").notNull(), amountMinor: integer("amount_minor").notNull(), expectedDate: text("expected_date").notNull(), status: text("status", { enum: ["PENDING", "RECEIVED", "CANCELED"] }).notNull().default("PENDING"), recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"), accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }), receivedAt: integer("received_at", { mode: "timestamp_ms" }), notes: text("notes"), createdAt, updatedAt }, (t) => [index("finance_receivables_date_idx").on(t.expectedDate), index("finance_receivables_status_idx").on(t.status)]);
-export const financeBudgets = sqliteTable("finance_budgets", { id, month: text("month").notNull(), categoryId: text("category_id").notNull().references(() => financeCategories.id, { onDelete: "cascade" }), amountMinor: integer("amount_minor").notNull(), createdAt, updatedAt }, (t) => [uniqueIndex("finance_budgets_month_category_uidx").on(t.month, t.categoryId)]);
-export const financePlanning = sqliteTable("finance_planning", { id, kind: text("kind", { enum: ["GOAL", "RESERVE", "SAVINGS"] }).notNull().default("GOAL"), title: text("title").notNull(), targetAmountMinor: integer("target_amount_minor").notNull(), currentAmountMinor: integer("current_amount_minor").notNull().default(0), targetDate: text("target_date"), notes: text("notes"), createdAt, updatedAt }, (t) => [index("finance_planning_kind_idx").on(t.kind)]);
+  id,
+  type: text("type", { enum: ["INCOME", "EXPENSE", "TRANSFER"] }).notNull(),
+  status: text("status", { enum: ["PENDING", "CLEARED", "RECONCILED", "CANCELED"] }).notNull().default("CLEARED"),
+  amountMinor: integer("amount_minor").notNull(),
+  description: text("description").notNull(),
+  occurredOn: text("occurred_on").notNull(),
+  categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }),
+  subcategoryId: text("subcategory_id").references(() => financeSubcategories.id, { onDelete: "set null" }),
+  accountId: text("account_id").notNull().references(() => financeAccounts.id, { onDelete: "cascade" }),
+  toAccountId: text("to_account_id").references(() => financeAccounts.id, { onDelete: "set null" }),
+  paymentMethod: text("payment_method"),
+  notes: text("notes"),
+  recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"),
+  recurrenceSourceId: text("recurrence_source_id"),
+  recurrenceKey: text("recurrence_key"),
+  recurrenceExclusions: text("recurrence_exclusions", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  reversalOfId: text("reversal_of_id"),
+  reversedAt: integer("reversed_at", { mode: "timestamp_ms" }),
+  createdAt,
+  updatedAt,
+}, (t) => [
+  index("finance_transactions_date_idx").on(t.occurredOn),
+  index("finance_transactions_type_idx").on(t.type),
+  index("finance_transactions_account_idx").on(t.accountId),
+  index("finance_transactions_category_idx").on(t.categoryId),
+  index("finance_transactions_reversal_idx").on(t.reversalOfId),
+  uniqueIndex("finance_transactions_reversal_original_uidx").on(t.reversalOfId),
+  uniqueIndex("finance_transactions_recurrence_occurrence_uidx").on(t.recurrenceSourceId, t.recurrenceKey),
+]);
+
+export const financeCards = sqliteTable("finance_cards", {
+  id,
+  name: text("name").notNull(),
+  institution: text("institution"),
+  accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }),
+  limitMinor: integer("limit_minor").notNull().default(0),
+  closingDay: integer("closing_day").notNull().default(1),
+  dueDay: integer("due_day").notNull().default(10),
+  createdAt,
+  updatedAt,
+}, (t) => [index("finance_cards_account_idx").on(t.accountId)]);
+
+export const financeCardPurchases = sqliteTable("finance_card_purchases", {
+  id,
+  cardId: text("card_id").notNull().references(() => financeCards.id, { onDelete: "cascade" }),
+  description: text("description").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  purchasedOn: text("purchased_on").notNull(),
+  categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }),
+  subcategoryId: text("subcategory_id").references(() => financeSubcategories.id, { onDelete: "set null" }),
+  installmentCount: integer("installment_count").notNull().default(1),
+  createdAt,
+}, (t) => [index("finance_card_purchases_card_idx").on(t.cardId), index("finance_card_purchases_date_idx").on(t.purchasedOn)]);
+
+export const financeCardInstallments = sqliteTable("finance_card_installments", {
+  id,
+  purchaseId: text("purchase_id").notNull().references(() => financeCardPurchases.id, { onDelete: "cascade" }),
+  cardId: text("card_id").notNull().references(() => financeCards.id, { onDelete: "cascade" }),
+  installmentNumber: integer("installment_number").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  dueDate: text("due_date").notNull(),
+  status: text("status", { enum: ["PENDING", "CLOSED", "PAID", "CANCELED"] }).notNull().default("PENDING"),
+  paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+  paymentTransactionId: text("payment_transaction_id").references(() => financeTransactions.id, { onDelete: "set null" }),
+  createdAt,
+}, (t) => [uniqueIndex("finance_card_installments_purchase_number_uidx").on(t.purchaseId, t.installmentNumber), index("finance_card_installments_due_idx").on(t.dueDate)]);
+
+export const financePayables = sqliteTable("finance_payables", {
+  id,
+  title: text("title").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  dueDate: text("due_date").notNull(),
+  status: text("status", { enum: ["PENDING", "PAID", "CANCELED"] }).notNull().default("PENDING"),
+  recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"),
+  categoryId: text("category_id").references(() => financeCategories.id, { onDelete: "set null" }),
+  accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }),
+  paidAt: integer("paid_at", { mode: "timestamp_ms" }),
+  transactionId: text("transaction_id").references(() => financeTransactions.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  createdAt,
+  updatedAt,
+}, (t) => [index("finance_payables_due_idx").on(t.dueDate), index("finance_payables_status_idx").on(t.status)]);
+
+export const financeReceivables = sqliteTable("finance_receivables", {
+  id,
+  title: text("title").notNull(),
+  amountMinor: integer("amount_minor").notNull(),
+  expectedDate: text("expected_date").notNull(),
+  status: text("status", { enum: ["PENDING", "RECEIVED", "CANCELED"] }).notNull().default("PENDING"),
+  recurrence: text("recurrence", { enum: ["NONE", "DAILY", "WEEKLY", "MONTHLY", "YEARLY"] }).notNull().default("NONE"),
+  accountId: text("account_id").references(() => financeAccounts.id, { onDelete: "set null" }),
+  receivedAt: integer("received_at", { mode: "timestamp_ms" }),
+  transactionId: text("transaction_id").references(() => financeTransactions.id, { onDelete: "set null" }),
+  notes: text("notes"),
+  createdAt,
+  updatedAt,
+}, (t) => [index("finance_receivables_date_idx").on(t.expectedDate), index("finance_receivables_status_idx").on(t.status)]);
+
+export const financeBudgets = sqliteTable("finance_budgets", {
+  id,
+  month: text("month").notNull(),
+  categoryId: text("category_id").notNull().references(() => financeCategories.id, { onDelete: "cascade" }),
+  amountMinor: integer("amount_minor").notNull(),
+  createdAt,
+  updatedAt,
+}, (t) => [uniqueIndex("finance_budgets_month_category_uidx").on(t.month, t.categoryId)]);
+
+export const financePlanning = sqliteTable("finance_planning", {
+  id,
+  kind: text("kind", { enum: ["GOAL", "RESERVE", "SAVINGS", "PURCHASE", "NET_WORTH"] }).notNull().default("GOAL"),
+  title: text("title").notNull(),
+  targetAmountMinor: integer("target_amount_minor").notNull(),
+  currentAmountMinor: integer("current_amount_minor").notNull().default(0),
+  targetDate: text("target_date"),
+  notes: text("notes"),
+  createdAt,
+  updatedAt,
+}, (t) => [index("finance_planning_kind_idx").on(t.kind)]);
 
 export const growthProjectSteps = sqliteTable("growth_project_steps", { id, projectId: text("project_id").notNull().references(() => growthProjects.id, { onDelete: "cascade" }), title: text("title").notNull(), done: integer("done", { mode: "boolean" }).notNull().default(false), position: integer("position").notNull().default(0), createdAt }, (t) => [index("growth_project_steps_project_idx").on(t.projectId)]);
 
