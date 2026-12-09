@@ -11,8 +11,9 @@ test("reports filters and csv export", async ({ page }) => {
   await page.getByTestId("demand-title").fill("Demanda Rel");
   await page.getByTestId("demand-submit").click();
 
-  await page.goto("/reports");
+  await page.goto("/reports/analytics");
   await expect(page.getByText("Taxa aprovação QA")).toBeVisible();
+  await page.waitForLoadState("networkidle");
   await page.getByTestId("filter-from").fill("2026-01-01");
   await expect(page).toHaveURL(/from=2026-01-01/);
 

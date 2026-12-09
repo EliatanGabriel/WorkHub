@@ -108,7 +108,7 @@ export async function createProjectAction(formData: FormData) {
     redirectWithError("/projects/new", saveErrorMessage(error));
   }
   await logActivity({ action: "created", entityType: "project", entityId: id, metadata: { name: data.name } });
-  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   redirect(`/projects/${id}`);
 }
 
@@ -124,7 +124,7 @@ export async function updateProjectAction(id: string, formData: FormData) {
     redirectWithError(path, saveErrorMessage(error));
   }
   await logActivity({ action: "updated", entityType: "project", entityId: id, metadata: { name: data.name } });
-  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   redirect(`/projects/${id}`);
 }
 
@@ -132,7 +132,7 @@ export async function archiveProjectAction(id: string) {
   await assertAccess();
   await archiveProject(id);
   await logActivity({ action: "archived", entityType: "project", entityId: id });
-  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
 }
 
 
@@ -140,7 +140,7 @@ export async function deleteProjectAction(id: string) {
   await assertAccess();
   await deleteProject(id);
   await logActivity({ action: "deleted", entityType: "project", entityId: id });
-  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   redirect("/projects");
 }
 
@@ -148,7 +148,7 @@ export async function deleteProjectInlineAction(id: string) {
   await assertAccess();
   await deleteProject(id);
   await logActivity({ action: "deleted", entityType: "project", entityId: id });
-  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
 }
 
 export async function createProjectInlineAction(formData: FormData) {
@@ -161,7 +161,7 @@ export async function createProjectInlineAction(formData: FormData) {
   } catch (e) {
     throw new Error(saveErrorMessage(e));
   }
-  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
 }
 
 export async function updateProjectInlineAction(id: string, formData: FormData) {
@@ -174,5 +174,5 @@ export async function updateProjectInlineAction(id: string, formData: FormData) 
   } catch (e) {
     throw new Error(saveErrorMessage(e));
   }
-  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/projects"); revalidatePath(`/projects/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
 }

@@ -14,7 +14,7 @@ function revalidateEntity(entityType: AttachmentEntityType, entityId: string) {
   else if (entityType === "qa_case") revalidatePath(`/qa/cases/${entityId}`);
   else if (entityType === "activity_report") {
     revalidatePath(`/reports/records/${entityId}`);
-    revalidatePath("/reports/records");
+    revalidatePath("/reports"); revalidatePath("/reports/analytics");
   }
 }
 

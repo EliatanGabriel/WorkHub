@@ -25,7 +25,7 @@ export async function createDemandAction(formData: FormData) {
   const data = formToDemandInput(formData);
   const id = await createDemand(data);
   await logActivity({ action: "created", entityType: "demand", entityId: id, metadata: { title: data.title, type: data.type } });
-  revalidatePath("/demands"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/demands"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   redirect(`/demands/${id}`);
 }
 
@@ -34,7 +34,7 @@ export async function updateDemandAction(id: string, formData: FormData) {
   const data = formToDemandInput(formData);
   await updateDemand(id, data);
   await logActivity({ action: "updated", entityType: "demand", entityId: id, metadata: { title: data.title } });
-  revalidatePath("/demands"); revalidatePath(`/demands/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/demands"); revalidatePath(`/demands/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   redirect(`/demands/${id}`);
 }
 
@@ -42,7 +42,7 @@ export async function moveDemandStatusAction(id: string, status: string) {
   await assertAccess();
   await updateDemandStatus(id, status);
   await logActivity({ action: "status_changed", entityType: "demand", entityId: id, metadata: { status } });
-  revalidatePath("/demands"); revalidatePath(`/demands/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/demands"); revalidatePath(`/demands/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
 }
 
 export async function addChecklistItemAction(demandId: string, formData: FormData) {

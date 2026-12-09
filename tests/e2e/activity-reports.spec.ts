@@ -8,7 +8,7 @@ test("create, persist, attach, edit and delete an activity report", async ({ pag
   page.on("pageerror", (err) => errors.push(err.message));
   page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
 
-  await page.goto("/reports/records");
+  await page.goto("/reports");
   await expect(page.getByRole("button", { name: "Novo relatório" })).toBeVisible();
 
   await page.getByRole("button", { name: "Novo relatório" }).click();
@@ -33,12 +33,12 @@ test("create, persist, attach, edit and delete an activity report", async ({ pag
   await expect(page.getByRole("heading", { name: title, level: 2 })).toBeVisible();
   await expect(page.getByRole("link", { name: "relatorio.txt" })).toBeVisible();
 
-  await page.goto(`/reports/records?q=${encodeURIComponent(title)}&category=Pesquisa`);
+  await page.goto(`/reports?q=${encodeURIComponent(title)}&category=Pesquisa`);
   await expect(page.getByRole("link", { name: title })).toBeVisible();
-  await page.goto(`/reports/records?q=${encodeURIComponent(title)}&category=Reunião`);
+  await page.goto(`/reports?q=${encodeURIComponent(title)}&category=Reunião`);
   await expect(page.getByRole("link", { name: title })).toHaveCount(0);
 
-  await page.goto(`/reports/records?q=${encodeURIComponent(title)}&category=Pesquisa`);
+  await page.goto(`/reports?q=${encodeURIComponent(title)}&category=Pesquisa`);
   await page.getByRole("button", { name: "Editar" }).click();
   await expect(page).toHaveURL(/\/reports\/records\/[^/]+\/edit$/);
   await page.getByLabel("Título").fill(updatedTitle);
@@ -50,7 +50,7 @@ test("create, persist, attach, edit and delete an activity report", async ({ pag
   await expect(page.getByRole("link", { name: "relatorio.txt" })).toBeVisible();
 
   await page.getByRole("button", { name: "Excluir" }).click();
-  await expect(page).toHaveURL(/\/reports\/records$/);
+  await expect(page).toHaveURL(/\/reports$/);
   await expect(page.getByRole("link", { name: updatedTitle })).toHaveCount(0);
 
   expect(errors, errors.join("\n")).toEqual([]);

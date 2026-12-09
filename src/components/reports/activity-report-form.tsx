@@ -15,7 +15,7 @@ export function ActivityReportForm({
   action,
   report,
   submitLabel,
-  cancelHref = "/reports/records",
+  cancelHref = "/reports",
 }: {
   action: (formData: FormData) => void | Promise<void>;
   report?: Partial<ActivityReportFormValues>;

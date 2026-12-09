@@ -43,8 +43,7 @@ function validateFiles(files: File[]) {
 }
 
 function revalidateActivityReport(id?: string) {
-  revalidatePath("/reports");
-  revalidatePath("/reports/records");
+  revalidatePath("/reports"); revalidatePath("/reports/analytics");
   if (id) revalidatePath(`/reports/records/${id}`);
 }
 
@@ -93,5 +92,5 @@ export async function deleteActivityReportAction(reportId: string) {
 
   await db.delete(activityReports).where(eq(activityReports.id, reportId));
   revalidateActivityReport(reportId);
-  redirect("/reports/records");
+  redirect("/reports");
 }

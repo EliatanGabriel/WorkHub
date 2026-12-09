@@ -26,7 +26,7 @@ function parse(fd: FormData) {
   });
 }
 
-function revalidateAll(id?: string) { revalidatePath("/tasks"); revalidatePath("/calendar"); revalidatePath("/dashboard"); revalidatePath("/projects"); revalidatePath("/reports"); revalidatePath("/demands"); if (id) revalidatePath(`/tasks/${id}`); }
+function revalidateAll(id?: string) { revalidatePath("/tasks"); revalidatePath("/calendar"); revalidatePath("/dashboard"); revalidatePath("/projects"); revalidatePath("/reports"); revalidatePath("/reports/analytics"); revalidatePath("/demands"); if (id) revalidatePath(`/tasks/${id}`); }
 
 export async function createTaskAction(fd: FormData) {
   await assertAccess(); const data=parse(fd); const id = await createTask(data); await logActivity({ action:"created", entityType:"task", entityId:id, metadata:{ title:data.title } }); revalidateAll(id); redirect(`/tasks/${id}`); }

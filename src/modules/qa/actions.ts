@@ -100,7 +100,7 @@ export async function createQaExecutionAction(caseId: string, formData: FormData
   });
   const id = await createQaExecution(data);
   await logActivity({ action: "qa_executed", entityType: "qa_execution", entityId: id, metadata: { caseId, result: data.result, isRetest: data.isRetest } });
-  revalidatePath("/qa"); revalidatePath("/qa/cases"); revalidatePath(`/qa/cases/${caseId}`); revalidatePath(`/qa/executions/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); redirect(`/qa/executions/${id}`);
+  revalidatePath("/qa"); revalidatePath("/qa/cases"); revalidatePath(`/qa/cases/${caseId}`); revalidatePath(`/qa/executions/${id}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics"); redirect(`/qa/executions/${id}`);
 }
 
 export async function createQaRunAction(planId: string, formData: FormData) {
@@ -114,7 +114,7 @@ export async function createQaRunAction(planId: string, formData: FormData) {
   });
   const res = await createQaExecutionBatch(data);
   await logActivity({ action: "qa_batch_executed", entityType: "qa_run", entityId: res.runId, metadata: { planId, suiteId: data.suiteId || null, totalCases: res.totalCases } });
-  revalidatePath("/qa"); revalidatePath("/qa/plans"); revalidatePath(`/qa/plans/${planId}`); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath("/qa"); revalidatePath("/qa/plans"); revalidatePath(`/qa/plans/${planId}`); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   return res;
 }
 
@@ -130,6 +130,6 @@ export async function createBugFromExecutionAction(executionId: string, formData
   if (!title) return { error: "Título obrigatório" };
   const res = await createBugFromExecution(executionId, { title, description, priority });
   if (!res.duplicate) await logActivity({ action: "bug_created_from_qa", entityType: "demand", entityId: res.demandId, metadata: { executionId } });
-  revalidatePath(`/qa/executions/${executionId}`); revalidatePath("/demands"); revalidatePath("/qa"); revalidatePath("/dashboard"); revalidatePath("/reports");
+  revalidatePath(`/qa/executions/${executionId}`); revalidatePath("/demands"); revalidatePath("/qa"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   return res;
 }
