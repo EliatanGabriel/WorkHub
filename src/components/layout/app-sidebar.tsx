@@ -56,15 +56,15 @@ const WORK_NAV: NavGroup[] = [
 const PERSONAL_NAV: NavGroup[] = [
   { key: "overview", label: "Organização", items: [{ key: "dashboard", title: "Dashboard pessoal", href: "/personal", icon: Home }, { key: "today", title: "Meu dia", href: "/personal/day", icon: ClipboardList }] },
   { key: "planning", label: "Planejamento", items: [{ key: "tasks", title: "Tarefas pessoais", href: "/personal/tasks", icon: CheckSquare }, { key: "calendar", title: "Calendário", href: "/personal/calendar", icon: CalendarDays }, { key: "habits", title: "Hábitos", href: "/personal/habits", icon: Sparkles }, { key: "routines", title: "Rotinas", href: "/personal/routines", icon: Timer }] },
-  { key: "personal", label: "Conteúdo", items: [{ key: "notes", title: "Notas pessoais", href: "/personal/notes", icon: BookOpen }] },
+  { key: "personal", label: "Conteúdo", items: [{ key: "notes", title: "Notas pessoais", href: "/personal/notes", icon: BookOpen }, { key: "links", title: "Links salvos", href: "/personal/links", icon: BookOpen }] },
   { key: "system", label: "Sistema", items: [{ key: "settings", title: "Configurações", href: "/personal/settings", icon: Settings }] },
 ];
 
 const GROWTH_NAV: NavGroup[] = [
   { key: "overview", label: "Desenvolvimento", items: [{ key: "dashboard", title: "Dashboard", href: "/growth", icon: LayoutDashboard }] },
   { key: "growth", label: "Objetivos", items: [{ key: "goals", title: "Metas e objetivos", href: "/growth/goals", icon: Target }, { key: "projects", title: "Projetos pessoais", href: "/growth/projects", icon: FolderKanban }] },
-  { key: "study", label: "Estudos", items: [{ key: "studies", title: "Estudos", href: "/growth/studies", icon: GraduationCap }, { key: "readings", title: "Leituras", href: "/growth/readings", icon: BookOpen }] },
-  { key: "personal", label: "Evolução", items: [{ key: "skills", title: "Competências", href: "/growth/skills", icon: Sparkles }, { key: "journal", title: "Diário pessoal", href: "/growth/journal", icon: StickyNote }] },
+  { key: "study", label: "Estudos", items: [{ key: "studies", title: "Estudos", href: "/growth/studies", icon: GraduationCap }, { key: "focus", title: "Modo Foco", href: "/growth/focus", icon: Timer }, { key: "readings", title: "Leituras", href: "/growth/readings", icon: BookOpen }] },
+  { key: "personal", label: "Evolução", items: [{ key: "reviews", title: "Revisão semanal", href: "/growth/reviews", icon: BookOpen }, { key: "skills", title: "Competências", href: "/growth/skills", icon: Sparkles }, { key: "journal", title: "Diário pessoal", href: "/growth/journal", icon: StickyNote }] },
   { key: "system", label: "Sistema", items: [{ key: "settings", title: "Configurações", href: "/growth/settings", icon: Settings }] },
 ];
 

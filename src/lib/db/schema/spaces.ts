@@ -188,3 +188,17 @@ export const workNotes = sqliteTable("work_notes", { id, title: text("title").no
 export const growthTopics = sqliteTable("growth_topics", { id, subjectId: text("subject_id").notNull().references(() => growthSubjects.id, { onDelete: "cascade" }), title: text("title").notNull(), content: text("content"), done: integer("done", { mode: "boolean" }).notNull().default(false), position: integer("position").notNull().default(0), createdAt }, (t) => [index("growth_topics_subject_idx").on(t.subjectId)]);
 export const growthReviews = sqliteTable("growth_reviews", { id, subjectId: text("subject_id").notNull().references(() => growthSubjects.id, { onDelete: "cascade" }), topicId: text("topic_id").references(() => growthTopics.id, { onDelete: "set null" }), title: text("title").notNull(), scheduledDate: text("scheduled_date").notNull(), reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }), notes: text("notes"), status: text("status", { enum: ["PENDING", "DONE", "CANCELED"] }).notNull().default("PENDING"), createdAt, updatedAt }, (t) => [index("growth_reviews_date_idx").on(t.scheduledDate), index("growth_reviews_status_idx").on(t.status)]);
 export const growthProjectTasks = sqliteTable("growth_project_tasks", { id, projectId: text("project_id").notNull().references(() => growthProjects.id, { onDelete: "cascade" }), title: text("title").notNull(), done: integer("done", { mode: "boolean" }).notNull().default(false), dueDate: text("due_date"), priority: text("priority", { enum: ["LOW", "MEDIUM", "HIGH", "CRITICAL"] }).notNull().default("MEDIUM"), position: integer("position").notNull().default(0), createdAt }, (t) => [index("growth_project_tasks_project_idx").on(t.projectId)]);
+
+// Conhecimento transversal em Organização pessoal: links salvos (não mistura com leituras acadêmicas do Growth).
+export const savedLinks = sqliteTable("saved_links", {
+  id,
+  title: text("title").notNull(),
+  url: text("url").notNull(),
+  description: text("description"),
+  category: text("category"),
+  tags: text("tags", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  favorite: integer("favorite", { mode: "boolean" }).notNull().default(false),
+  archivedAt: integer("archived_at", { mode: "timestamp_ms" }),
+  createdAt,
+  updatedAt,
+}, (t) => [index("saved_links_category_idx").on(t.category), index("saved_links_favorite_idx").on(t.favorite), index("saved_links_url_idx").on(t.url)]);
