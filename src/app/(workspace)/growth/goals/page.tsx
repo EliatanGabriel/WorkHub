@@ -1,3 +1,5 @@
+"use client";
+
 import { GrowthGoals } from "@/components/growth/growth-goals";
 import { listGrowthGoals, listGrowthProjects } from "@/modules/growth/service";
 import { useSearchParams } from "next/navigation";
@@ -15,12 +17,12 @@ function PersonalGrowthGoalsPage() {
     listGrowthProjects().then(setProjects);
   }, []);
 
-  const projectIds = projects.map((p: any) => p.id);
+  const projectIds = projects.map((p) => p.id);
 
   let filtered = goals;
   if (q) {
     const normalized = q.trim().toLowerCase();
-    filtered = filtered.filter((g: any) =>
+    filtered = filtered.filter((g) =>
       g.title.toLowerCase().includes(normalized) || (g.description && g.description.toLowerCase().includes(normalized))
     );
   }
