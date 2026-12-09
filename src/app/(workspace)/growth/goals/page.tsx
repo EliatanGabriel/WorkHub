@@ -1,7 +1,7 @@
 import { GrowthGoals } from "@/components/growth/growth-goals";
 import { listGrowthGoals, listGrowthProjects } from "@/modules/growth/service";
-import { useSearchParams, useEffect } from "react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 function PersonalGrowthGoalsPage() {
   const searchParams = useSearchParams();

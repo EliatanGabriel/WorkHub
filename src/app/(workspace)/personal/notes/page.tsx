@@ -1,14 +1,15 @@
 import { PersonalNotes } from "@/components/personal/personal-notes";
 import { listPersonalNotes } from "@/modules/personal/service";
-import { useSearchParams, useEffect } from "react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
 function PersonalNotesPage() {
   const searchParams = useSearchParams();
   const q = searchParams.get("q") ?? undefined;
+  const category = searchParams.get("category");
   const sp = {
     q,
-    category: searchParams.get("category"),
+    category: category ?? undefined,
     favorites: searchParams.get("favorites") === "true",
     archived: searchParams.get("archived") === "true",
   };
