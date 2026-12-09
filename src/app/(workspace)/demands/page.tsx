@@ -6,7 +6,6 @@ import { listDemands } from "@/modules/demands/service";
 import { listMilestones, listProjects } from "@/modules/projects/service";
 import { listUsers } from "@/lib/users";
 import { DemandsView } from "@/components/demands/demands-view";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 export default async function DemandsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
@@ -19,15 +18,6 @@ export default async function DemandsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <TutorialHint
-        id="demands"
-        title="Como usar Demandas"
-        steps={[
-          { title: "Criar demanda", description: "Clique em 'Nova demanda', preencha título, tipo, prioridade e projeto." },
-          { title: "Quadro Kanban", description: "Arraste demandas entre colunas para atualizar o status." },
-          { title: "Filtros", description: "Use busca, filtros por projeto, tipo, prioridade e status para encontrar demandas." },
-        ]}
-      />
       <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Demandas</h1>

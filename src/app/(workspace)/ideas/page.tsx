@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { listIdeas } from "@/modules/ideas/service";
 import { listProjects } from "@/modules/projects/service";
 import { archiveIdeaAction, toggleIdeaFavoriteAction, unarchiveIdeaAction } from "@/modules/ideas/actions";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { IdeaView, type IdeaRow } from "@/components/ideas/idea-view";
 
 function serialize(rows: Awaited<ReturnType<typeof listIdeas>>): IdeaRow[] {
@@ -61,16 +60,6 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="ideas"
-        title="Como usar o Banco de Ideias"
-        steps={[
-          { title: "Registrar uma ideia", description: "Clique em 'Nova ideia', descreva o contexto e vincule a um projeto." },
-          { title: "Acompanhar", description: "Atualize o status para em análise, aprovada ou descartada." },
-          { title: "Organizar", description: "Use tags, prioridade e favoritos para encontrar o que importa." },
-        ]}
-      />
-
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2">

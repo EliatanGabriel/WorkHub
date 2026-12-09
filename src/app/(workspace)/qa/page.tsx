@@ -2,7 +2,6 @@ import Link from "next/link";
 import { ClipboardList, FlaskConical, ListChecks, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { QaFilters } from "@/components/qa/qa-filters";
 import { QaKpiGrid, QaRecentExecutions, QaRecentPlans, QaResultsPanel } from "@/components/qa/qa-dashboard";
 import { listProjects } from "@/modules/projects/service";
@@ -55,16 +54,6 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<S
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="qa"
-        title="Como usar a Central de QA"
-        steps={[
-          { title: "Criar plano", description: "Defina projeto, objetivo e escopo. Depois organize o trabalho em suítes." },
-          { title: "Cadastrar casos", description: "Registre passos, resultado esperado e critérios de aceite de cada caso." },
-          { title: "Executar e acompanhar", description: "Execute casos, registre resultados e acompanhe aprovação, falhas e bugs." },
-        ]}
-      />
-
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <DashboardGreeting

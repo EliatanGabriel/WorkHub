@@ -76,8 +76,7 @@ src/
 │   └── access/             # Página de acesso
 ├── components/
 │   ├── layout/             # Sidebar, Header
-│   ├── ui/                 # shadcn/ui components
-│   └── tutorial/           # Caixa de tutorial
+│   └── ui/                 # shadcn/ui components
 ├── lib/
 │   ├── backup/             # Módulo de backup/restore
 │   ├── db/                 # Drizzle ORM + schema

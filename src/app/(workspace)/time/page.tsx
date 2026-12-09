@@ -1,6 +1,5 @@
 import { Clock, ListChecks, CalendarDays } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { PomodoroTimer } from "@/components/pomodoro-timer";
 import { listTasks } from "@/modules/tasks/service";
 import { listProjects } from "@/modules/projects/service";
@@ -68,17 +67,6 @@ export default async function TimePage() {
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="time"
-        title="Como usar Registro de Tempo"
-        steps={[
-          { title: "Cronômetro", description: "Inicie o cronômetro vinculado a uma tarefa ou demanda." },
-          { title: "Pomodoro", description: "Use sessões de foco e pausas com o temporizador Pomodoro." },
-          { title: "Manual", description: "Registre apontamentos manuais com data, duração e descrição." },
-          { title: "Relatórios", description: "Visualize o tempo gasto por projeto, demanda e tarefa em Relatórios." },
-        ]}
-      />
-
       {/* 1. Cabeçalho */}
       <header className="flex flex-col gap-1">
         <div className="flex items-center gap-2">

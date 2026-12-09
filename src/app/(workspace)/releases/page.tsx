@@ -3,7 +3,6 @@ import { Plus, Package, CircleDot, CheckCircle2, CalendarClock, Rocket, Layers }
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { listProjects } from "@/modules/projects/service";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { listReleases } from "@/modules/releases/service";
 import { createReleaseAction, deleteReleaseAction } from "@/modules/releases/actions";
 import { ReleaseForm } from "@/components/releases/release-form";
@@ -31,18 +30,7 @@ export default async function ReleasesPage() {
 
   return (
     <div className="space-y-5">
-      {/* 1. Onboarding */}
-      <TutorialHint
-        id="releases"
-        title="Como usar Versões e Releases"
-        steps={[
-          { title: "Criar versão", description: "Defina nome, projeto, número e data de lançamento." },
-          { title: "Organizar entrega", description: "Acompanhe checklists e itens relacionados." },
-          { title: "Publicar release", description: "Registre o changelog e acompanhe o lançamento." },
-        ]}
-      />
-
-      {/* 2. Cabeçalho */}
+      {/* 1. Cabeçalho */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Package className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">Versões e Releases</h1></div>

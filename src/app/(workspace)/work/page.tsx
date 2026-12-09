@@ -4,7 +4,6 @@ import { getDashboardSnapshot } from "@/modules/dashboard/service";
 import { getDashboardSettings } from "@/modules/dashboard/actions";
 import { formatDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import {
   ActivityFeed,
@@ -33,16 +32,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="dashboard"
-        title="Bem-vindo ao WorkHub"
-        steps={[
-          { title: "Resumo do dia", description: "Veja o que precisa de atenção hoje: tarefas, prazos, compromissos e atrasos." },
-          { title: "Indicadores", description: "Acompanhe produtividade, projetos, demandas e qualidade em um só lugar." },
-          { title: "Análises e agenda", description: "Entenda seu fluxo de trabalho e consulte as próximas atividades." },
-        ]}
-      />
-
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <DashboardGreeting

@@ -4,7 +4,6 @@ import { listDemands } from "@/modules/demands/service";
 import { listMilestones, listProjects } from "@/modules/projects/service";
 import { listTasks } from "@/modules/tasks/service";
 import { listUsers } from "@/lib/users";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { TasksClient, type TaskItem } from "./tasks-client";
 
 function isOverdue(due: Date | null, status: string) {
@@ -61,15 +60,6 @@ export default async function TasksPage() {
 
   return (
     <div className="space-y-6">
-      <TutorialHint
-        id="tasks"
-        title="Como usar Tarefas"
-        steps={[
-          { title: "Crie rápido", description: "Use 'Nova tarefa' para adicionar o essencial: título, prioridade e prazo." },
-          { title: "Organize", description: "Filtre por status, prioridade, categoria ou busque pelo título." },
-          { title: "Acompanhe", description: "Conclua com um clique e veja seu progresso no resumo." },
-        ]}
-      />
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
           <CheckSquare className="size-6 text-primary" />

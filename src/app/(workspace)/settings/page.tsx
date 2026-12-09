@@ -9,7 +9,6 @@ import { runAutomationAction, saveAutomationSettingsAction, toggleAutomationActi
 import { getAutomationSettings, listAutomationRuns, listAutomations } from "@/modules/automations/service";
 import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction, runBackupAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { ThemeCustomizer } from "@/components/theme-customizer";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
 import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
@@ -66,15 +65,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h1 className="text-2xl font-semibold tracking-tight">Configurações</h1>
         <p className="text-sm text-muted-foreground">Preferências, exportações e parâmetros com persistência real.</p>
       </div>
-      <TutorialHint
-        id="settings"
-        title="Como usar Configurações"
-        steps={[
-          { title: "Backup", description: "Execute 'npm run db:backup' no terminal para criar um backup completo do banco e anexos." },
-          { title: "Retenção", description: "Configure a política de retenção para excluir backups antigos automaticamente (dry-run por segurança)." },
-          { title: "Exportações", description: "Exporte dados em CSV ou preferências em JSON usando os links disponíveis." },
-        ]}
-      />
       {error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p> : null}
       {saved ? <p role="status" className="rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">{saved}</p> : null}
 

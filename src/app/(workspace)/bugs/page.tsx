@@ -9,7 +9,6 @@ import { listBugs, getBugSummary, type BugSort } from "@/modules/bugs/service";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
 import { formatDate } from "@/lib/dates";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { SeverityBadge, StatusBadge, SEVERITY_LABELS, STATUS_LABELS } from "@/components/bugs/bug-badges";
 import { BugInlineUpdate } from "@/components/bugs/bug-inline-update";
 
@@ -52,16 +51,6 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="bugs"
-        title="Como usar Bugs"
-        steps={[
-          { title: "Registrar bug", description: "Bugs são criados a partir de falhas em execuções de QA. Acesse QA > Executar para registrar." },
-          { title: "Filtrar", description: "Use pesquisa, severidade, status, projeto e versão para encontrar bugs." },
-          { title: "Acompanhar", description: "Atualize o status, veja histórico, reaberturas e origem na execução de QA." },
-        ]}
-      />
-
       {/* 1. Cabeçalho */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>

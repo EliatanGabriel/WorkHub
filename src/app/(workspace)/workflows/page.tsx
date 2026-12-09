@@ -1,4 +1,3 @@
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { WorkflowsClient } from "@/components/workflows/workflows-client";
 import type { WorkflowStageItem, WorkflowStats } from "@/components/workflows/types";
 import { listProjects } from "@/modules/projects/service";
@@ -30,25 +29,6 @@ export default async function WorkflowsPage() {
 
   return (
     <div className="space-y-6">
-      <TutorialHint
-        id="workflows"
-        title="Como usar Workflows"
-        steps={[
-          {
-            title: "Criar etapa",
-            description: "Defina etapas personalizadas por projeto ou globais para demandas e tarefas.",
-          },
-          {
-            title: "Organizar o fluxo",
-            description: "Arraste as etapas ou use as setas para definir a ordem do processo.",
-          },
-          {
-            title: "Editar e excluir",
-            description: "Ajuste nome, cor e etapa final. A exclusão não altera demandas ou tarefas existentes.",
-          },
-        ]}
-      />
-
       <WorkflowsClient
         stages={items}
         projects={projects.map((project) => ({ id: project.id, name: project.name }))}

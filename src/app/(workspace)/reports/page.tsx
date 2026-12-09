@@ -1,6 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReportFilters } from "@/components/reports/report-filters";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { CountBarChart, DistributionPie } from "@/components/reports/report-charts-lazy";
 import { ReportTable } from "@/components/reports/report-table";
 import { parseReportFilters } from "@/modules/reports/filters";
@@ -19,15 +18,6 @@ export default async function ReportsOverviewPage({ searchParams }: { searchPara
   const exportHref = `/api/reports/export?report=overview${qs ? `&${qs}` : ""}`;
   return (
     <div className="space-y-4">
-      <TutorialHint
-        id="reports"
-        title="Como usar Relatórios"
-        steps={[
-          { title: "Filtrar", description: "Use os filtros de projeto, status, prioridade e período para refinar os dados." },
-          { title: "Visualizar", description: "Analise métricas, gráficos e tabelas por projeto, demanda, QA e produtividade." },
-          { title: "Exportar", description: "Clique em 'Exportar CSV' para baixar os dados filtrados." },
-        ]}
-      />
       <div className="flex justify-end gap-2"><Link href={exportHref} className="rounded-md border px-3 py-2 text-sm hover:bg-accent">Exportar CSV</Link><Link href="/api/export/pdf?type=overview" className="rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-sm hover:bg-accent">Exportar PDF</Link></div>
       <ReportFilters {...options} />
       <div className="grid gap-4 md:grid-cols-4">

@@ -8,7 +8,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { listNotifications, getNotificationPreferences, countUnread, listNotificationDeliveries } from "@/modules/notifications/service";
 import { markNotificationReadAction, markAllNotificationsReadAction, deleteNotificationAction, generateNotificationsAction, saveNotificationPreferencesAction, retryNotificationDeliveryAction } from "@/modules/notifications/actions";
 import { formatDateTime } from "@/lib/dates";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 
 const STATUS_STYLES: Record<string, string> = {
   SENT: "bg-emerald-600 text-white",
@@ -26,15 +25,6 @@ export default async function NotificationsPage() {
   ]);
   return (
     <div className="space-y-6">
-      <TutorialHint
-        id="notifications"
-        title="Como usar Notificações"
-        steps={[
-          { title: "Visualizar", description: "Veja alertas de prazos e pendências com deduplicação automática." },
-          { title: "Canais", description: "Ative e-mail, webhook ou push para receber alertas fora do app." },
-          { title: "Histórico", description: "Acompanhe cada tentativa de entrega e reenvie falhas." },
-        ]}
-      />
       <div><h1 className="text-2xl font-semibold tracking-tight">Notificações</h1><p className="text-sm text-muted-foreground">Alertas in-app e por canais externos, com histórico de entrega.</p></div>
 
       <div className="grid gap-4 lg:grid-cols-3">

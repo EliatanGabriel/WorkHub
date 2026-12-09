@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { TutorialHint } from "@/components/tutorial/tutorial-hint";
 import { answerAssistantQuestion, getAssistantSnapshot, type AssistantInsight } from "@/modules/assistant/service";
 import { fmtMinutes } from "@/components/time/format";
 
@@ -33,16 +32,6 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-5">
-      <TutorialHint
-        id="assistant"
-        title="Como usar o Assistente"
-        steps={[
-          { title: "Pergunte", description: "Faça perguntas sobre prazos, bugs, ideias, metas e produtividade." },
-          { title: "Insights", description: "O assistente destaca riscos e próximos passos a partir dos seus dados reais." },
-          { title: "Aja", description: "Use os atalhos para abrir o módulo relacionado e resolver o item." },
-        ]}
-      />
-
       <header className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Sparkles className="size-5" /></span>
