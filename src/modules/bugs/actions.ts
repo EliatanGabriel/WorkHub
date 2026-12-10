@@ -34,6 +34,8 @@ function bugFields(fd: FormData): BugCreateInput {
     stepsToReproduce: field(fd, "stepsToReproduce"),
     expectedResult: field(fd, "expectedResult"),
     actualResult: field(fd, "actualResult"),
+    registeredAt: field(fd, "registeredAt") || null,
+    resolvedAt: field(fd, "resolvedAt") || null,
     dueDate: field(fd, "dueDate") || null,
   };
 }

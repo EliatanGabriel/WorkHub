@@ -21,6 +21,8 @@ export type BugFormValue = {
   stepsToReproduce?: string;
   expectedResult?: string;
   actualResult?: string;
+  registeredAt?: string | null;
+  resolvedAt?: string | null;
   dueDate?: string | null;
 };
 
@@ -124,13 +126,15 @@ export function BugFormModal({
               </select>
             </label>
 
-            <label className="space-y-1.5">
-              <FieldLabel>Responsável</FieldLabel>
-              <select name="assigneeId" defaultValue={value?.assigneeId ?? ""} className={selectClass}>
-                <option value="">Sem responsável</option>
-                {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-              </select>
-            </label>
+            {mode === "edit" && (
+              <label className="space-y-1.5">
+                <FieldLabel>Responsável</FieldLabel>
+                <select name="assigneeId" defaultValue={value?.assigneeId ?? ""} className={selectClass}>
+                  <option value="">Sem responsável</option>
+                  {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
+                </select>
+              </label>
+            )}
           </div>
 
           <details className="group rounded-lg border bg-muted/20 px-3 py-2">
@@ -154,6 +158,14 @@ export function BugFormModal({
               <label className="space-y-1.5">
                 <FieldLabel>Prazo / vencimento</FieldLabel>
                 <Input name="dueDate" type="date" defaultValue={value?.dueDate ?? ""} />
+              </label>
+              <label className="space-y-1.5">
+                <FieldLabel>Data de registro</FieldLabel>
+                <Input name="registeredAt" type="date" defaultValue={value?.registeredAt ?? ""} />
+              </label>
+              <label className="space-y-1.5">
+                <FieldLabel>Data de resolvido</FieldLabel>
+                <Input name="resolvedAt" type="date" defaultValue={value?.resolvedAt ?? ""} />
               </label>
               {mode === "create" && (
                 <label className="space-y-1.5">

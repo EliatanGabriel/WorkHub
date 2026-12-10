@@ -191,6 +191,10 @@ export type BugCreateInput = {
   stepsToReproduce?: string;
   expectedResult?: string;
   actualResult?: string;
+  /** When the bug was registered. Defaults to now. Sets `demands.createdAt`. */
+  registeredAt?: string | Date | null;
+  /** When the bug was resolved. Defaults to `now` when status is resolved; sets `demands.resolvedAt`. */
+  resolvedAt?: string | Date | null;
   dueDate?: string | Date | null;
 };
 
@@ -208,19 +212,23 @@ export async function createBug(input: BugCreateInput) {
   const id = crypto.randomUUID();
   const now = new Date();
   const status = normBugStatus(input.status);
+  const registeredAt = normDate(input.registeredAt ?? null) ?? now;
+  const providedResolvedAt = normDate(input.resolvedAt ?? null);
+  const resolvedAt = providedResolvedAt ?? (isBugResolvedStatus(status) ? now : null);
   await db.transaction(async (tx) => {
     await tx.insert(demands).values({
       id, title, description: trimOrNull(input.description), type: "BUG",
       projectId: input.projectId || null, assigneeId: input.assigneeId || null,
       priority: normPriority(input.priority), status: legacyShadow(status),
       severity: normSeverity(input.severity), dueDate: normDate(input.dueDate ?? null),
-      acceptanceCriteria: null, technicalNotes: null, createdById: null, createdAt: now, updatedAt: now,
+      acceptanceCriteria: null, technicalNotes: null, createdById: null, createdAt: registeredAt, updatedAt: now,
+      resolvedAt, completedAt: resolvedAt,
     });
     await tx.insert(bugDetails).values({
       demandId: id, status, module: trimOrNull(input.module), stepsToReproduce: trimOrNull(input.stepsToReproduce),
       expectedResult: trimOrNull(input.expectedResult), actualResult: trimOrNull(input.actualResult), createdAt: now, updatedAt: now,
     });
-    await tx.insert(bugHistory).values({ id: crypto.randomUUID(), demandId: id, action: "CREATED", fromStatus: null, toStatus: status, note: null, createdAt: now });
+    await tx.insert(bugHistory).values({ id: crypto.randomUUID(), demandId: id, action: "CREATED", fromStatus: null, toStatus: status, note: null, createdAt: registeredAt });
   });
   return id;
 }
@@ -237,12 +245,15 @@ export async function updateBugFull(id: string, input: BugCreateInput) {
   const statusChanged = currentStatus !== status;
   const resolved = isBugResolvedStatus(status);
   const wasResolved = isBugResolvedStatus(currentStatus);
+  const registeredAt = normDate(input.registeredAt ?? null) ?? current.createdAt;
+  const providedResolvedAt = normDate(input.resolvedAt ?? null);
+  const resolvedAt = providedResolvedAt ?? (resolved ? now : null);
 
   await db.transaction(async (tx) => {
     await tx.update(demands).set({
       title, description: trimOrNull(input.description), projectId: input.projectId || null, assigneeId: input.assigneeId || null,
       severity: normSeverity(input.severity), priority: normPriority(input.priority), status: legacyShadow(status),
-      dueDate: normDate(input.dueDate ?? null), resolvedAt: resolved ? now : null, completedAt: resolved ? now : null,
+      dueDate: normDate(input.dueDate ?? null), createdAt: registeredAt, resolvedAt, completedAt: resolvedAt,
       reopenedCount: wasResolved && !resolved ? sql`${demands.reopenedCount} + 1` : current.reopenedCount, updatedAt: now,
     }).where(eq(demands.id, id));
 

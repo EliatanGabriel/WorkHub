@@ -134,6 +134,31 @@ describe("Bug Management complete (real DB)", () => {
     expect(await db.select().from(schema.bugHistory)).toHaveLength(0);
   });
 
+  it("registered + resolved dates persist on create; responsible removed from + Novo bug applies only at form level", async () => {
+    await db.insert(schema.projects).values({ id: "proj-dates", name: "Dates", identifier: "DT", status: "active", createdAt: new Date(), updatedAt: new Date() }).catch(() => undefined);
+    const id = await bugs.createBug({
+      title: "Bug com datas",
+      projectId: "proj-dates",
+      status: "CORRIGIDO",
+      registeredAt: "2026-12-01",
+      resolvedAt: "2026-12-05",
+      severity: "MEDIUM",
+      priority: "MEDIA",
+    });
+    const bug = await bugs.getBug(id);
+    expect(bug).toBeTruthy();
+    expect(bug!.demand.createdAt.toISOString().slice(0, 10)).toBe("2026-12-01"); // data de registro
+    expect(bug!.demand.resolvedAt).toBeTruthy();
+    expect(new Date(bug!.demand.resolvedAt!).toISOString().slice(0, 10)).toBe("2026-12-05"); // data de resolvido
+    expect(bug!.demand.completedAt).toBeTruthy();
+    // update preserves + changes dates
+    await bugs.updateBugFull(id, { title: "Bug com datas", registeredAt: "2026-12-02", resolvedAt: "2026-12-06", status: "FECHADO" });
+    const updated = await bugs.getBug(id);
+    expect(updated!.demand.createdAt.toISOString().slice(0, 10)).toBe("2026-12-02");
+    expect(new Date(updated!.demand.resolvedAt!).toISOString().slice(0, 10)).toBe("2026-12-06");
+    await bugs.deleteBug(id);
+  });
+
   it("evidence attachments can be added + listed + removed on a bug", async () => {
     await db.insert(schema.projects).values({ id: "proj2", name: "Evidence", identifier: "EV", status: "active", createdAt: new Date(), updatedAt: new Date() }).catch(() => undefined);
     const id = await bugs.createBug({ title: "Evidence bug", projectId: "proj2", severity: "LOW", priority: "BAIXA", status: "ABERTO" });

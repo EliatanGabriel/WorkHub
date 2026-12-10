@@ -64,6 +64,8 @@ export default async function BugDetailPage({ params }: { params: Promise<{ id: 
               stepsToReproduce: details?.stepsToReproduce ?? "",
               expectedResult: details?.expectedResult ?? "",
               actualResult: details?.actualResult ?? "",
+              registeredAt: dueKey(demand.createdAt),
+              resolvedAt: dueKey(demand.resolvedAt),
               dueDate: dueKey(demand.dueDate),
             }}
           />
