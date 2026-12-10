@@ -3,7 +3,6 @@ import Link from "next/link";
 const analyticsTabs = [
   { href: "/reports/analytics", label: "Visão geral" },
   { href: "/reports/projects", label: "Projetos" },
-  { href: "/reports/demands", label: "Demandas" },
   { href: "/reports/qa", label: "QA" },
   { href: "/reports/productivity", label: "Produtividade" },
 ];

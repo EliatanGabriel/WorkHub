@@ -112,9 +112,9 @@ export function ManualEntryForm({
                 </select>
               </label>
               <label className="flex flex-col gap-1.5">
-                <span className="text-xs font-medium text-muted-foreground">Demanda</span>
-                <select name="demandId" aria-label="Demanda" className={selectClass} defaultValue="">
-                  <option value="">Sem demanda</option>
+                <span className="text-xs font-medium text-muted-foreground">Bug</span>
+                <select name="demandId" aria-label="Bug" className={selectClass} defaultValue="">
+                  <option value="">Sem bug</option>
                   {demands.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
                 </select>
               </label>

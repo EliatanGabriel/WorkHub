@@ -100,7 +100,7 @@ export function GlobalSearch() {
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar projetos, tarefas, demandas, casos..."
+            placeholder="Buscar projetos, tarefas, bugs, casos..."
             className="h-9 border-0 bg-transparent shadow-none outline-none"
             aria-label="Termo da pesquisa"
             data-testid="global-search-input"

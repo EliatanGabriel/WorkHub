@@ -4,7 +4,6 @@ import { templates } from "@/lib/db/schema";
 import { templateFormSchema, type TemplateFormValues } from "@/lib/validations/workhub2";
 import { createProject } from "@/modules/projects/service";
 import { createTask } from "@/modules/tasks/service";
-import { createDemand } from "@/modules/demands/service";
 
 export type TemplateKind = "PROJECT" | "DEMAND" | "TEST_PLAN" | "TEST_CASE" | "CHECKLIST";
 
@@ -72,8 +71,6 @@ export async function instantiateTemplate(id: string, overrides: { title?: strin
     const projectName = title.trim().length >= 2 ? title : template.name;
     return { entityType: "project", entityId: await createProject({ name: projectName, description: String(payload.description ?? ""), identifier, category: "", status: "active", technologies: "", link1: "", link2: "", link3: "", startDate: "", endDate: "", notes: "" } as Parameters<typeof createProject>[0]) };
   }
-  if (template.kind === "CHECKLIST") {
-    return { entityType: "task", entityId: await createTask({ title, description: String(payload.description ?? ""), projectId: projectId ?? "", type: "PROFISSIONAL", priority: "MEDIA", status: "A_FAZER" } as Parameters<typeof createTask>[0]) };
-  }
-  return { entityType: "demand", entityId: await createDemand({ title, description: String(payload.description ?? ""), projectId: projectId ?? "", type: template.kind === "TEST_CASE" ? "TAREFA" : "MELHORIA", priority: "MEDIA", status: "BACKLOG" } as Parameters<typeof createDemand>[0]) };
+  // Bugs removida: modelos restantes instanciam tarefas reais em vez de criar registros inacessíveis.
+  return { entityType: "task", entityId: await createTask({ title, description: String(payload.description ?? ""), projectId: projectId ?? "", type: "PROFISSIONAL", priority: "MEDIA", status: "A_FAZER" } as Parameters<typeof createTask>[0]) };
 }

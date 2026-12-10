@@ -130,6 +130,6 @@ export async function createBugFromExecutionAction(executionId: string, formData
   if (!title) return { error: "Título obrigatório" };
   const res = await createBugFromExecution(executionId, { title, description, priority });
   if (!res.duplicate) await logActivity({ action: "bug_created_from_qa", entityType: "demand", entityId: res.demandId, metadata: { executionId } });
-  revalidatePath(`/qa/executions/${executionId}`); revalidatePath("/demands"); revalidatePath("/qa"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
+  revalidatePath(`/qa/executions/${executionId}`); revalidatePath("/bugs"); revalidatePath("/qa"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   return res;
 }

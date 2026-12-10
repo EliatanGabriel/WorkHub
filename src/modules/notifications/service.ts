@@ -202,7 +202,7 @@ export async function deleteNotification(id: string) {
   await db.delete(notifications).where(eq(notifications.id, id));
 }
 
-/** Gera notificações de prazo a partir de tarefas e demandas, respeitando preferências. */
+/** Gera notificações de prazo a partir de tarefas e bugs, respeitando preferências. */
 export async function generateDueNotifications(now = new Date()) {
   const prefs = await getNotificationPreferences();
   let created = 0;
@@ -227,8 +227,8 @@ export async function generateDueNotifications(now = new Date()) {
       const overdue = demand.dueDate < now;
       await createNotification({
         type: overdue ? "DEMAND_OVERDUE" : "DEMAND_DEADLINE",
-        title: overdue ? `Demanda atrasada: ${demand.title}` : `Prazo próximo: ${demand.title}`,
-        entityType: "demand", entityId: demand.id, link: `/demands/${demand.id}`,
+        title: overdue ? `Bug atrasado: ${demand.title}` : `Prazo próximo: ${demand.title}`,
+        entityType: "demand", entityId: demand.id, link: `/bugs/${demand.id}`,
         dedupeKey: `${overdue ? "overdue" : "deadline"}:demand:${demand.id}:${demand.dueDate.toISOString().slice(0, 10)}`,
       });
       created += 1;

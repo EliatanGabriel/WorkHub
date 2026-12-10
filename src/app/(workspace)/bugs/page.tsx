@@ -158,7 +158,6 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
                 <TableCell className="max-w-[280px]">
                   <Link href={`/bugs/${demand.id}`} className="font-medium hover:underline">{demand.title}</Link>
                   {demand.description && <p className="line-clamp-1 text-xs text-muted-foreground">{demand.description}</p>}
-                  <p className="text-[11px] text-muted-foreground"><Link href={`/demands/${demand.id}`} className="hover:underline">demanda</Link></p>
                 </TableCell>
                 <TableCell className="max-w-[140px] truncate text-muted-foreground">{project?.name ?? "—"}</TableCell>
                 <TableCell><SeverityBadge severity={demand.severity} /></TableCell>

@@ -10,10 +10,10 @@ export async function createProject(page: Page, name: string, identifier: string
 }
 
 export async function createDemand(page: Page, title: string) {
-  await page.goto("/demands/new");
+  await page.goto("/bugs");
   await page.getByTestId("demand-title").fill(title);
   await page.getByTestId("demand-submit").click();
-  await expect(page).toHaveURL(/\/demands\/.+/);
+  await expect(page).toHaveURL(/\/bugs\/.+/);
 }
 
 export const fixtureFile = path.resolve("tests/e2e/fixtures/evidence.txt");

@@ -149,7 +149,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
       .orderBy(asc(demands.dueDate)).limit(10);
     for (const d of overdueDemands) {
       const due = d.dueDate ? (d.dueDate as Date).toISOString().slice(0, 10) : null;
-      pending.push({ id: `work-demand-${d.id}`, title: d.title, space: "work", spaceLabel: spaceLabels.work, kind: d.type === "BUG" ? "Bug atrasado" : "Demanda atrasada", priority: taskPriorityToPending(d.priority), urgency: "overdue", date: due, href: `/demands/${d.id}` });
+      pending.push({ id: `work-demand-${d.id}`, title: d.title, space: "work", spaceLabel: spaceLabels.work, kind: d.type === "BUG" ? "Bug atrasado" : "Bug atrasado", priority: taskPriorityToPending(d.priority), urgency: "overdue", date: due, href: `/bugs/${d.id}` });
     }
   } catch { /* ignore */ }
 

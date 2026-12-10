@@ -3,7 +3,6 @@ import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "@/lib/db/client";
 import {
   demandChecklists,
-  demandHistory,
   demandPriorityValues,
   demandStatusValues,
   demandTypeValues,
@@ -15,8 +14,6 @@ import {
   type DemandStatus,
   type DemandType,
 } from "@/lib/db/schema";
-import { parseDateInput } from "@/lib/dates";
-import { demandFormSchema, type DemandFormValues } from "@/lib/validations/demand";
 
 const assigneeUser = alias(users, "demand_assignee");
 
@@ -85,120 +82,4 @@ export async function listDemandChecklistProgress() {
     total: sql<number>`count(*)`,
     done: sql<number>`coalesce(sum(case when ${demandChecklists.done} = 1 then 1 else 0 end), 0)`,
   }).from(demandChecklists).groupBy(demandChecklists.demandId);
-}
-
-export async function getDemandById(id: string): Promise<(DemandJoinRow & { checklists: (typeof demandChecklists.$inferSelect)[]; history: (typeof demandHistory.$inferSelect)[] }) | null> {
-  const [row] = await applyDemandJoins(db.select({ demand: demands, ...demandJoins() }).from(demands))
-    .where(eq(demands.id, id)).limit(1);
-  if (!row) return null;
-  const checklists = await db.select().from(demandChecklists).where(eq(demandChecklists.demandId, id)).orderBy(demandChecklists.position);
-  const history = await db.select().from(demandHistory).where(eq(demandHistory.demandId, id)).orderBy(desc(demandHistory.createdAt)).limit(30);
-  return { ...row, checklists, history };
-}
-
-export async function createDemand(input: DemandFormValues) {
-  const data = demandFormSchema.parse(input);
-  const now = new Date();
-  const id = crypto.randomUUID();
-  await db.transaction(async (tx) => {
-    await tx.insert(demands).values({
-      id,
-      title: data.title,
-      description: data.description || null,
-      type: data.type,
-      projectId: data.projectId || null,
-      assigneeId: data.assigneeId || null,
-      milestoneId: data.milestoneId || null,
-      priority: data.priority,
-      status: data.status,
-      dueDate: parseDateInput(data.dueDate),
-      acceptanceCriteria: data.acceptanceCriteria || null,
-      technicalNotes: data.technicalNotes || null,
-      completedAt: data.status === "CONCLUIDA" ? now : null,
-      createdById: null,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await tx.insert(demandHistory).values({ id: crypto.randomUUID(), demandId: id, userId: null, action: "created", createdAt: now });
-  });
-  return id;
-}
-
-export async function updateDemand(id: string, input: DemandFormValues) {
-  const data = demandFormSchema.parse(input);
-  const [existing] = await db.select().from(demands).where(eq(demands.id, id)).limit(1);
-  if (!existing) throw new Error("Demanda não encontrada");
-  const now = new Date();
-  const changes: Array<{ field: string; oldValue: string; newValue: string }> = [];
-  for (const field of ["title", "type", "priority", "status", "projectId", "assigneeId", "milestoneId"] as const) {
-    const oldV = String(existing[field] ?? "");
-    const newV = String(data[field] ?? "");
-    if (oldV !== newV) changes.push({ field, oldValue: oldV, newValue: newV });
-  }
-
-  await db.transaction(async (tx) => {
-    await tx.update(demands).set({
-      title: data.title,
-      description: data.description || null,
-      type: data.type,
-      projectId: data.projectId || null,
-      assigneeId: data.assigneeId || null,
-      milestoneId: data.milestoneId || null,
-      priority: data.priority,
-      status: data.status,
-      dueDate: parseDateInput(data.dueDate),
-      acceptanceCriteria: data.acceptanceCriteria || null,
-      technicalNotes: data.technicalNotes || null,
-      completedAt: data.status === "CONCLUIDA" ? (existing.completedAt ?? now) : null,
-      updatedAt: now,
-    }).where(eq(demands.id, id));
-    if (changes.length) {
-      await tx.insert(demandHistory).values(changes.map((c) => ({
-        id: crypto.randomUUID(), demandId: id, userId: null, action: "updated", field: c.field, oldValue: c.oldValue, newValue: c.newValue, createdAt: now,
-      })));
-    }
-  });
-}
-
-export async function updateDemandStatus(id: string, status: string) {
-  if (!demandStatusValues.includes(status as DemandStatus)) return;
-  const nextStatus = status as DemandStatus;
-  const [existing] = await db.select().from(demands).where(eq(demands.id, id)).limit(1);
-  if (!existing) return;
-  const now = new Date();
-  await db.transaction(async (tx) => {
-    await tx.update(demands).set({
-      status: nextStatus,
-      completedAt: nextStatus === "CONCLUIDA" ? (existing.completedAt ?? now) : null,
-      updatedAt: now,
-    }).where(eq(demands.id, id));
-    if (existing.status !== status) {
-      await tx.insert(demandHistory).values({
-        id: crypto.randomUUID(), demandId: id, userId: null, action: "status_changed", field: "status", oldValue: existing.status, newValue: status, createdAt: now,
-      });
-    }
-  });
-}
-
-export async function addChecklistItem(demandId: string, title: string) {
-  await db.transaction(async (tx) => {
-    const [row] = await tx.select({ max: sql<number>`coalesce(max(${demandChecklists.position}), -1)` }).from(demandChecklists).where(eq(demandChecklists.demandId, demandId));
-    await tx.insert(demandChecklists).values({
-      id: crypto.randomUUID(), demandId, title, done: false, position: Number(row?.max ?? -1) + 1, createdAt: new Date(), updatedAt: new Date(),
-    });
-  });
-}
-
-export async function toggleChecklistItem(demandId: string, id: string, done: boolean) {
-  const updated = await db.update(demandChecklists).set({ done, updatedAt: new Date() })
-    .where(and(eq(demandChecklists.id, id), eq(demandChecklists.demandId, demandId)))
-    .returning({ id: demandChecklists.id });
-  if (!updated.length) throw new Error("Item de checklist não encontrado para esta demanda");
-}
-
-export async function deleteChecklistItem(demandId: string, id: string) {
-  const deleted = await db.delete(demandChecklists)
-    .where(and(eq(demandChecklists.id, id), eq(demandChecklists.demandId, demandId)))
-    .returning({ id: demandChecklists.id });
-  if (!deleted.length) throw new Error("Item de checklist não encontrado para esta demanda");
 }

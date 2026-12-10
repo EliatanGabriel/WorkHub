@@ -8,7 +8,6 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: "📊" },
   { label: "Projetos", href: "/projects", icon: "📁" },
-  { label: "Demandas", href: "/demands", icon: "📋" },
   { label: "QA e testes", href: "/qa", icon: "🧪" },
   { label: "Tarefas", href: "/tasks", icon: "✅" },
   { label: "Calendário", href: "/calendar", icon: "📅" },

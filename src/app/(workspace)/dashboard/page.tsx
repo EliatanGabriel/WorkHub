@@ -9,7 +9,6 @@ import {
   Flame,
   FolderKanban,
   GraduationCap,
-  ListTodo,
   Target,
   UserRound,
   Wallet,
@@ -133,7 +132,6 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
   const metrics = [
     { label: "Projetos ativos", value: data.workSummary.activeProjects, hint: "Trabalho", href: "/projects", icon: FolderKanban, tone: "bg-blue-500/10 text-blue-600" },
     { label: "Tarefas pendentes", value: data.workSummary.pendingTasks + data.personalSummary.pendingTasks, hint: `${data.workSummary.pendingTasks} trabalho · ${data.personalSummary.pendingTasks} pessoal`, href: "/tasks", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-600" },
-    { label: "Demandas em aberto", value: data.workSummary.openDemands, hint: `${data.workSummary.inProgress} em andamento`, href: "/demands", icon: ListTodo, tone: "bg-violet-500/10 text-violet-600" },
     { label: "Bugs abertos", value: data.workSummary.openBugs, hint: "Qualidade", href: "/bugs", icon: Bug, tone: "bg-red-500/10 text-red-600" },
     { label: "Metas ativas", value: data.growthSummary.activeGoals, hint: `${data.growthSummary.averageGoalProgress}% progresso médio`, href: "/growth/goals", icon: Target, tone: "bg-indigo-500/10 text-indigo-600" },
     { label: "Hábitos pendentes", value: data.personalSummary.habitsPending, hint: `${data.personalSummary.habitsDone} concluídos hoje`, href: "/personal/habits", icon: Flame, tone: "bg-amber-500/10 text-amber-600" },
@@ -175,7 +173,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Projetos ativos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.activeProjects}</p></div>
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Tarefas pendentes</p><p className="mt-1 text-xl font-semibold">{data.workSummary.pendingTasks}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Demandas abertas</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openDemands}</p></div>
+            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Bugs abertos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openDemands}</p></div>
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Bugs abertos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openBugs}</p></div>
           </div>
           <div className="space-y-1">

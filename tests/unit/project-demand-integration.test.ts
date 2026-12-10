@@ -24,7 +24,6 @@ vi.mock("drizzle-orm", async (o) => { const a = await o() as Record<string, unkn
 vi.mock("node:crypto", () => ({ randomUUID: () => "uuid-1" }));
 
 import { getProjectDemandSummary } from "@/modules/projects/service";
-import { addChecklistItem, toggleChecklistItem, updateDemandStatus } from "@/modules/demands/service";
 
 describe("project-demand relations", () => {
   it("computes demand summary indicators", async () => {
@@ -35,19 +34,5 @@ describe("project-demand relations", () => {
     expect(s.CONCLUIDA).toBe(1);
   });
 
-  it("records status change history", async () => {
-    inserts.length = 0; updates.length = 0;
-    (selectQueue as unknown[]).push([{ status: "BACKLOG" }]);
-    await updateDemandStatus("d1", "EM_ANDAMENTO");
-    expect(updates.length).toBeGreaterThan(0);
-    expect(inserts.length).toBeGreaterThan(0);
-  });
 
-  it("handles checklist add/toggle", async () => {
-    inserts.length = 0; updates.length = 0;
-    await addChecklistItem("d1", "Item");
-    await toggleChecklistItem("d1", "c1", true);
-    expect(inserts.length).toBeGreaterThan(0);
-    expect(updates.length).toBeGreaterThan(0);
-  });
 });

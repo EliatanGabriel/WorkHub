@@ -21,18 +21,18 @@ export function CreateBugFromExecution({ executionId, defaultTitle, defaultDescr
   const [priority, setPriority] = useState("ALTA");
   const [pending, startTransition] = useTransition();
   const router = useRouter();
-  if (existingDemandId) return <div className="text-sm"><span className="text-muted-foreground">Bug vinculado: </span><a className="underline" href={`/demands/${existingDemandId}`}>{existingDemandId}</a></div>;
+  if (existingDemandId) return <div className="text-sm"><span className="text-muted-foreground">Bug vinculado: </span><a className="underline" href={`/bugs/${existingDemandId}`}>{existingDemandId}</a></div>;
   if (!canCreate) return <p className="text-sm text-muted-foreground">Disponível apenas para execuções reprovadas sem bug vinculado.</p>;
   return (
     <Card>
       <CardHeader><CardTitle className="text-base">Gerar BUG</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        {!open ? <Button onClick={() => setOpen(true)}>Criar demanda BUG</Button> : (
+        {!open ? <Button onClick={() => setOpen(true)}>Criar bug</Button> : (
           <form action={(fd) => startTransition(async () => {
             const res = await action(executionId, fd);
             if (res?.error) { toast.error(res.error); return; }
             toast.success(res?.duplicate ? "Bug já existente para esta execução" : "Bug criado");
-            if (res?.demandId) router.push(`/demands/${res.demandId}`);
+            if (res?.demandId) router.push(`/bugs/${res.demandId}`);
           })} className="space-y-3">
             <div className="space-y-1"><Label>Título</Label><Input name="title" defaultValue={defaultTitle} required /></div>
             <div className="space-y-1"><Label>Descrição</Label><Textarea name="description" defaultValue={defaultDescription} /></div>

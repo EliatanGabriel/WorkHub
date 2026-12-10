@@ -20,7 +20,7 @@ export default async function TemplatesPage() {
       {/* Cabeçalho */}
       <header>
         <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><LayoutTemplate className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">Modelos</h1></div>
-        <p className="mt-1 text-sm text-muted-foreground">Reutilize estruturas de projetos, demandas, testes e checklists.</p>
+        <p className="mt-1 text-sm text-muted-foreground">Reutilize estruturas de projetos, bugs, testes e checklists.</p>
       </header>
 
       {/* Cartão de criação — Novo modelo */}

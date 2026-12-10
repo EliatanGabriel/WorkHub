@@ -78,7 +78,7 @@ export default async function GanttPage() {
     assigneeId: demand.assigneeId,
     assigneeName: assignee?.name ?? null,
     progress: demandProgress.get(demand.id) ?? null,
-    href: `/demands/${demand.id}`,
+    href: `/bugs/${demand.id}`,
     createdAt: toDateKey(demand.createdAt),
     milestoneName: milestone?.name ?? null,
     demandTitle: null,

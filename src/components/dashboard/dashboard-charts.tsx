@@ -126,7 +126,7 @@ export function WorkMixChart({ data, hasData }: { data: OpenItem[]; hasData: boo
           <ChartEmpty
             icon={BarChart3}
             title="Nada em aberto"
-            description="Quando houver projetos, demandas ou tarefas pendentes, eles aparecerão aqui."
+            description="Quando houver projetos, bugs ou tarefas pendentes, eles aparecerão aqui."
           />
         ) : !mounted ? (
           <div className="flex h-full items-center">

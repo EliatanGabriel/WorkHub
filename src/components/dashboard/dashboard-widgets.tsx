@@ -49,7 +49,7 @@ function joinList(parts: string[]) {
 function dayMessage(counts: DashboardSnapshot["today"]["counts"]) {
   const parts: string[] = [];
   if (counts.tasks > 0) parts.push(`${counts.tasks} ${plural(counts.tasks, "tarefa", "tarefas")} para concluir hoje`);
-  if (counts.demands > 0) parts.push(`${counts.demands} ${plural(counts.demands, "demanda", "demandas")} com prazo hoje`);
+  if (counts.demands > 0) parts.push(`${counts.demands} ${plural(counts.demands, "bug", "bugs")} com prazo hoje`);
   if (counts.events > 0) parts.push(`${counts.events} ${plural(counts.events, "compromisso", "compromissos")} na agenda`);
   if (counts.overdue > 0) parts.push(`${counts.overdue} ${plural(counts.overdue, "tarefa atrasada", "tarefas atrasadas")}`);
   if (parts.length === 0) {
@@ -97,7 +97,7 @@ const ACTIVITY_TONE: Record<string, string> = {
 const ACTIVITY_TYPE_LABELS: Record<string, string> = {
   project: "Projeto",
   milestone: "Marco",
-  demand: "Demanda",
+  demand: "Bug",
   bug: "Bug",
   task: "Tarefa",
   qa_execution: "QA",
@@ -124,7 +124,7 @@ export function DaySummary({ snapshot }: { snapshot: DashboardSnapshot }) {
   const stats: { label: string; value: number; hint: string; href: string; icon: LucideIcon; warn?: boolean }[] = [
     { label: "Compromissos", value: today.counts.events, hint: "hoje", href: "/calendar", icon: CalendarDays },
     { label: "Tarefas", value: today.counts.tasks, hint: "para hoje", href: "/tasks", icon: ListChecks },
-    { label: "Prazos", value: today.counts.demands, hint: "de demandas", href: "/demands", icon: Clock },
+    { label: "Prazos", value: today.counts.demands, hint: "de bugs", href: "/bugs", icon: Clock },
     { label: "Atrasadas", value: today.counts.overdue, hint: "requer atenção", href: "/tasks", icon: AlertTriangle, warn: today.counts.overdue > 0 },
   ];
 
@@ -209,8 +209,8 @@ export function KpiGroups({ snapshot }: { snapshot: DashboardSnapshot }) {
       ],
     },
     {
-      title: "Projetos e demandas",
-      description: "Trabalho em andamento",
+      title: "Projetos",
+      description: "Projetos e bugs em andamento",
       icon: FolderKanban,
       items: [
         {
@@ -220,8 +220,7 @@ export function KpiGroups({ snapshot }: { snapshot: DashboardSnapshot }) {
           href: "/projects",
           icon: FolderKanban,
         },
-        { label: "Demandas abertas", value: work.openDemands, note: "backlog, a fazer e revisão", href: "/demands", icon: ListTodo },
-        { label: "Em andamento", value: work.inProgressDemands, note: "demandas ativas", href: "/demands", icon: Activity },
+
       ],
     },
     {
@@ -408,12 +407,12 @@ export function UpcomingPanel({ snapshot }: { snapshot: DashboardSnapshot }) {
                       <p className="truncate text-sm">{item.title}</p>
                       <p className="text-[11px] text-muted-foreground">
                         {formatDate(item.dueDate)}
-                        {item.dueTime ? ` · ${item.dueTime}` : ""} · {item.kind === "task" ? "Tarefa" : "Demanda"}
+                        {item.dueTime ? ` · ${item.dueTime}` : ""} · {item.kind === "task" ? "Tarefa" : "Bug"}
                         {item.context ? ` · ${item.context}` : ""}
                       </p>
                     </div>
                     <Badge variant="outline" className="shrink-0 text-[10px]">
-                      {item.kind === "task" ? "Tarefa" : "Demanda"}
+                      {item.kind === "task" ? "Tarefa" : "Bug"}
                     </Badge>
                   </Link>
                 </li>

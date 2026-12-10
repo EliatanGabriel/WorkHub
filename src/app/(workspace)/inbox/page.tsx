@@ -19,7 +19,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
   const activeStatus = sp.status ?? "NEW";
   return (
     <div className="space-y-6">
-      <div><h1 className="text-2xl font-semibold tracking-tight">Caixa de entrada</h1><p className="text-sm text-muted-foreground">Capture ideias rapidamente e converta em tarefas ou demandas.</p></div>
+      <div><h1 className="text-2xl font-semibold tracking-tight">Caixa de entrada</h1><p className="text-sm text-muted-foreground">Capture ideias rapidamente e converta em tarefas.</p></div>
 
       <Card><CardHeader><CardTitle>Captura rápida</CardTitle></CardHeader><CardContent>
         <form action={createInboxItemAction} className="grid gap-3 md:grid-cols-[140px_1fr_auto]">
@@ -41,7 +41,6 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
         <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo</TableHead><TableHead>Projeto</TableHead><TableHead>Prazo</TableHead><TableHead>Status</TableHead><TableHead>Ações</TableHead></TableRow></TableHeader>
         <TableBody>{items.map((item) => {
           const convertTask = convertInboxItemAction.bind(null, item.id, "task");
-          const convertDemand = convertInboxItemAction.bind(null, item.id, "demand");
           const discard = setInboxStatusAction.bind(null, item.id, "DISCARDED");
           return <TableRow key={item.id}><TableCell className="font-medium">{item.title}{item.content && <p className="line-clamp-1 text-xs text-muted-foreground">{item.content}</p>}</TableCell>
             <TableCell><Badge variant="secondary">{KIND_LABELS[item.kind]}</Badge></TableCell>
@@ -49,8 +48,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             <TableCell>{formatDate(item.dueDate)}</TableCell>
             <TableCell><Badge variant={item.status === "NEW" ? "default" : item.status === "PROCESSED" ? "secondary" : "outline"}>{STATUS_LABELS[item.status]}</Badge></TableCell>
             <TableCell><div className="flex flex-wrap gap-1">
-              {item.status === "NEW" && <><form action={convertTask}><Button type="submit" size="sm" variant="secondary">Tarefa</Button></form><form action={convertDemand}><Button type="submit" size="sm" variant="secondary">Demanda</Button></form><form action={discard}><Button type="submit" size="sm" variant="ghost">Descartar</Button></form></>}
-              {item.convertedEntityId && (item.convertedEntityType === "task" || item.convertedEntityType === "demand") && <Link className="text-sm text-primary hover:underline" href={`/${item.convertedEntityType === "task" ? "tasks" : "demands"}/${item.convertedEntityId}`}>Ver registro</Link>}
+              {item.status === "NEW" && <><form action={convertTask}><Button type="submit" size="sm" variant="secondary">Tarefa</Button></form><form action={discard}><Button type="submit" size="sm" variant="ghost">Descartar</Button></form></>}
+              {item.convertedEntityId && item.convertedEntityType === "task" && <Link className="text-sm text-primary hover:underline" href={`/tasks/${item.convertedEntityId}`}>Ver registro</Link>}
             </div></TableCell></TableRow>;
         })}
         {items.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">Nenhum item nesta visão.</TableCell></TableRow>}

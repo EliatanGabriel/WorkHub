@@ -75,7 +75,6 @@ export function ChartEmpty({ title, description, icon: Icon }: { title: string; 
 
 const KPI_ICONS: Record<string, LucideIcon> = {
   activeProjects: FolderKanban,
-  openDemands: ListTodo,
   pendingTasks: ListChecks,
   bugsRegistered: Bug,
   default: BarChart3,

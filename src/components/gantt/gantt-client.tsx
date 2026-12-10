@@ -93,7 +93,7 @@ const STATUS_GROUPS: { type: GanttItemType; label: string; statuses: string[] }[
   { type: "MILESTONE", label: "Milestones", statuses: ["PLANEJADA", "ATIVA", "CONCLUIDA", "CANCELADA"] },
   {
     type: "DEMAND",
-    label: "Demandas",
+    label: "Bugs",
     statuses: ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"],
   },
   { type: "TASK", label: "Tarefas", statuses: ["A_FAZER", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"] },
@@ -497,15 +497,15 @@ export function GanttClient({
             <EmptyState
               icon="calendar"
               title="Seu cronograma começa com datas"
-              description="O Gantt é montado a partir de projetos, milestones, demandas e tarefas com datas de início ou término definidas."
+              description="O Gantt é montado a partir de projetos, milestones, bugs e tarefas com datas de início ou término definidas."
               action={
                 <div className="flex flex-wrap items-center justify-center gap-2">
                   <Button size="sm" render={<Link href="/projects/new" />}>
                     <Plus className="size-3.5" />
                     Criar projeto
                   </Button>
-                  <Button size="sm" variant="outline" render={<Link href="/demands/new" />}>
-                    Nova demanda
+                  <Button size="sm" variant="outline" render={<Link href="/bugs" />}>
+                    Novo bug
                   </Button>
                   <Button size="sm" variant="outline" render={<Link href="/tasks/new" />}>
                     Nova tarefa
@@ -634,7 +634,7 @@ export function GanttClient({
               <SelectContent>
                 <SelectItem value="all">Todos os tipos</SelectItem>
                 <SelectItem value="MILESTONE">Milestones</SelectItem>
-                <SelectItem value="DEMAND">Demandas</SelectItem>
+                <SelectItem value="DEMAND">Bugs</SelectItem>
                 <SelectItem value="TASK">Tarefas</SelectItem>
               </SelectContent>
             </Select>
@@ -807,8 +807,8 @@ export function GanttClient({
                     <Button size="sm" variant="outline" render={<Link href="/projects" />}>
                       Ver projetos
                     </Button>
-                    <Button size="sm" variant="outline" render={<Link href="/demands" />}>
-                      Ver demandas
+                    <Button size="sm" variant="outline" render={<Link href="/bugs" />}>
+                      Ver bugs
                     </Button>
                     <Button size="sm" render={<Link href="/tasks" />}>
                       Ver tarefas
@@ -1007,7 +1007,7 @@ export function GanttClient({
                   </div>
                 )}
                 <p className="mt-2 text-[11px] text-muted-foreground">
-                  Adicione datas de início ou término em projetos, milestones, demandas e tarefas para planejá-los aqui.
+                  Adicione datas de início ou término em projetos, milestones, bugs e tarefas para planejá-los aqui.
                 </p>
               </CardContent>
             </Card>

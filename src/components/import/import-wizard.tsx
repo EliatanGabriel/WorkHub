@@ -9,29 +9,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 
 type PreviewRow = { index: number; label: string; action: "create" | "skip"; reason?: string };
 type Preview = {
-  type: "projects" | "demands";
+  type: "projects";
   dryRun: boolean;
   summary: { total: number; valid: number; invalid: number; duplicates: number };
   rows: PreviewRow[];
 };
 
-const SAMPLES: Record<"projects" | "demands", string> = {
+const SAMPLES: Record<"projects", string> = {
   projects: JSON.stringify({
     type: "projects",
     data: [
       { name: "Novo projeto", identifier: "NOVO", description: "Descrição", category: "Produto", status: "active" },
     ],
   }, null, 2),
-  demands: JSON.stringify({
-    type: "demands",
-    data: [
-      { title: "Nova demanda", type: "TAREFA", priority: "MEDIA", status: "BACKLOG", projectId: "" },
-    ],
-  }, null, 2),
 };
 
 export function ImportWizard() {
-  const [type, setType] = useState<"projects" | "demands">("projects");
+  const [type, setType] = useState<"projects">("projects");
   const [text, setText] = useState(SAMPLES.projects);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [result, setResult] = useState<{ imported: number; errors: string[] } | null>(null);
@@ -39,7 +33,7 @@ export function ImportWizard() {
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  function changeType(next: "projects" | "demands") {
+  function changeType(next: "projects") {
     setType(next);
     setText(SAMPLES[next]);
     setPreview(null);
@@ -59,7 +53,7 @@ export function ImportWizard() {
     if (Array.isArray(parsed)) return { type, data: parsed, dryRun };
     if (parsed && typeof parsed === "object") {
       const obj = parsed as { type?: unknown; data?: unknown };
-      const payloadType = obj.type === "projects" || obj.type === "demands" ? obj.type : type;
+      const payloadType = obj.type === "projects" ? obj.type : type;
       if (!Array.isArray(obj.data)) throw new Error("O JSON deve conter um array em 'data'.");
       return { type: payloadType, data: obj.data, dryRun };
     }
@@ -96,12 +90,11 @@ export function ImportWizard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><Upload className="size-4" /> 1. Selecione o tipo e os dados</CardTitle>
-          <CardDescription>Importe projetos ou demandas via JSON. O preview é obrigatório antes de gravar.</CardDescription>
+          <CardDescription>Importe projetos via JSON. O preview é obrigatório antes de gravar.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Tipo de importação">
             <Button type="button" size="sm" variant={type === "projects" ? "default" : "outline"} onClick={() => changeType("projects")} aria-pressed={type === "projects"}>Projetos</Button>
-            <Button type="button" size="sm" variant={type === "demands" ? "default" : "outline"} onClick={() => changeType("demands")} aria-pressed={type === "demands"}>Demandas</Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => fileRef.current?.click()}><FileJson className="size-4" /> Carregar arquivo .json</Button>
             <input
               ref={fileRef}
@@ -122,7 +115,7 @@ export function ImportWizard() {
             className="w-full rounded-md border border-border/70 bg-background p-3 font-mono text-xs"
             aria-describedby="import-help"
           />
-          <p id="import-help" className="text-xs text-muted-foreground">Formato aceito: <code>{`{ "type": "projects" | "demands", "data": [...] }`}</code> ou apenas o array.</p>
+          <p id="import-help" className="text-xs text-muted-foreground">Formato aceito: <code>{`{ "type": "projects", "data": [...] }`}</code> ou apenas o array.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => void run(true)} disabled={pending} variant="secondary">
               <Play className="size-4" /> {pending ? "Validando..." : "Validar (dry-run)"}

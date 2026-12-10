@@ -26,7 +26,6 @@ import {
   LayoutTemplate,
   Lightbulb,
   Link2,
-  ListTodo,
   PiggyBank,
   Receipt,
   Settings,
@@ -86,7 +85,6 @@ const WORK_NAV: NavGroup[] = [
     items: [
       { key: "projects", title: "Projetos", href: "/projects", icon: FolderKanban },
       { key: "ideas", title: "Ideias", href: "/ideas", icon: Lightbulb },
-      { key: "demands", title: "Demandas", href: "/demands", icon: ListTodo },
       { key: "qa", title: "Bugs e QA", href: "/qa", icon: FlaskConical },
       { key: "bugs", title: "Gestão de Bugs", href: "/bugs", icon: Bug },
       { key: "releases", title: "Versões", href: "/releases", icon: GitBranch },

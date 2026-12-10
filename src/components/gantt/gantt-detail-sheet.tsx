@@ -206,7 +206,7 @@ export function GanttDetailSheet({
                 </span>
               </Field>
               {item.milestoneName && <Field label="Milestone">{item.milestoneName}</Field>}
-              {item.demandTitle && <Field label="Demanda">{item.demandTitle}</Field>}
+              {item.demandTitle && <Field label="Bug">{item.demandTitle}</Field>}
             </dl>
 
             {item.progress !== null && (

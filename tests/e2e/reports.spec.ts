@@ -7,10 +7,6 @@ test("reports filters and csv export", async ({ page }) => {
   await page.locator('input[name="identifier"]').fill("REL");
   await page.getByTestId("project-submit").click();
 
-  await page.goto("/demands/new");
-  await page.getByTestId("demand-title").fill("Demanda Rel");
-  await page.getByTestId("demand-submit").click();
-
   await page.goto("/reports/analytics");
   await expect(page.getByText("Taxa aprovação QA")).toBeVisible();
   await page.waitForLoadState("networkidle");

@@ -104,7 +104,7 @@ export function WorkflowStageDialog({
           <DialogDescription>
             {editing
               ? "Atualize o nome, a cor ou o posicionamento desta etapa no fluxo."
-              : "Defina uma etapa para organizar o fluxo de demandas ou tarefas."}
+              : "Defina uma etapa para organizar o fluxo de bugs ou tarefas."}
           </DialogDescription>
         </DialogHeader>
 
@@ -132,7 +132,7 @@ export function WorkflowStageDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="DEMAND">Demandas</SelectItem>
+                  <SelectItem value="DEMAND">Bugs</SelectItem>
                   <SelectItem value="TASK">Tarefas</SelectItem>
                 </SelectContent>
               </Select>

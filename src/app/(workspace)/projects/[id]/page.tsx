@@ -9,7 +9,6 @@ import { getProjectById, listMilestoneDetails, listProjectLinks, migrateLegacyPr
 import { archiveProjectAction, createMilestoneAction, createProjectLinkAction, deleteMilestoneAction, deleteProjectLinkAction, updateMilestoneAction } from "@/modules/projects/actions";
 import { MilestoneManager } from "@/components/projects/milestone-manager";
 import { ProjectLinksPanel } from "@/components/projects/project-links-panel";
-import { listDemands } from "@/modules/demands/service";
 import { listBugs } from "@/modules/bugs/service";
 import { SeverityBadge, PriorityBadge, StatusBadge } from "@/components/bugs/bug-badges";
 import { listTasks } from "@/modules/tasks/service";
@@ -24,21 +23,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await getProjectById(id);
   if (!project) notFound();
   await migrateLegacyProjectLinks(project.id, [project.link1, project.link2, project.link3]).catch(() => []);
-  const [projectAttachments, relatedDemands, relatedTasks, relatedIdeas, milestones, projectLinks, relatedBugs] = await Promise.all([
+  const [projectAttachments, relatedTasks, relatedIdeas, milestones, projectLinks, relatedBugs] = await Promise.all([
     listAttachments("project", project.id),
-    listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listIdeas({ projectId: project.id }),
     listMilestoneDetails(project.id),
     listProjectLinks(project.id).catch(() => []),
     listBugs({ projectId: project.id, sort: "created_desc" }).catch(() => []),
   ]);
-  const demandSummary = relatedDemands.reduce((acc, { demand }) => {
-    acc.total += 1;
-    if (!["CONCLUIDA", "CANCELADA"].includes(demand.status)) acc.open += 1;
-    if (demand.status in acc) (acc as Record<string, number>)[demand.status] += 1;
-    return acc;
-  }, { BACKLOG: 0, A_FAZER: 0, EM_ANDAMENTO: 0, EM_REVISAO: 0, CONCLUIDA: 0, CANCELADA: 0, total: 0, open: 0 });
   const archive = archiveProjectAction.bind(null, project.id);
 
   return (
@@ -99,20 +91,6 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
         )}
       </section>
       <MilestoneManager projectId={project.id} milestones={milestones} createAction={createMilestoneAction} updateAction={updateMilestoneAction} deleteAction={deleteMilestoneAction} />
-
-      <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {[ ["Abertas", demandSummary.open], ["Backlog", demandSummary.BACKLOG], ["Em andamento", demandSummary.EM_ANDAMENTO], ["Em revisão", demandSummary.EM_REVISAO], ["Concluídas", demandSummary.CONCLUIDA], ["Total", demandSummary.total] ].map(([label, value]) => (
-          <Card key={String(label)}><CardContent className="pt-6"><div className="text-2xl font-semibold">{value}</div><p className="text-xs text-muted-foreground">{label}</p></CardContent></Card>
-        ))}
-      </div>
-
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Demandas relacionadas</CardTitle><Button variant="outline" size="sm" render={<Link href={`/demands?projectId=${project.id}`} />}>Ver no módulo</Button></CardHeader>
-        <CardContent><Table><TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo</TableHead><TableHead>Prioridade</TableHead><TableHead>Status</TableHead><TableHead>Prazo</TableHead></TableRow></TableHeader><TableBody>
-          {relatedDemands.map(({ demand }) => <TableRow key={demand.id}><TableCell className="font-medium"><Link href={`/demands/${demand.id}`} className="hover:underline">{demand.title}</Link></TableCell><TableCell><Badge variant="outline">{demand.type}</Badge></TableCell><TableCell>{demand.priority}</TableCell><TableCell>{demand.status}</TableCell><TableCell>{formatDate(demand.dueDate)}</TableCell></TableRow>)}
-          {relatedDemands.length === 0 && <TableRow><TableCell colSpan={5} className="text-muted-foreground">Nenhuma demanda vinculada.</TableCell></TableRow>}
-        </TableBody></Table></CardContent>
-      </Card>
 
       <Card>
         <CardHeader className="flex flex-row items-center justify-between"><CardTitle>Tarefas relacionadas</CardTitle><Button variant="outline" size="sm" render={<Link href={`/tasks?projectId=${project.id}`} />}>Ver no módulo</Button></CardHeader>

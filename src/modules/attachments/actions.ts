@@ -7,7 +7,7 @@ import type { AttachmentEntityType } from "@/lib/db/schema";
 
 function revalidateEntity(entityType: AttachmentEntityType, entityId: string) {
   if (entityType === "project") revalidatePath(`/projects/${entityId}`);
-  else if (entityType === "demand") { revalidatePath(`/demands/${entityId}`); revalidatePath("/bugs"); revalidatePath(`/bugs/${entityId}`); }
+  else if (entityType === "demand") { revalidatePath(`/bugs/${entityId}`); revalidatePath("/bugs"); revalidatePath(`/bugs/${entityId}`); }
   else if (entityType === "test_result") revalidatePath(`/qa/executions/${entityId}`);
   else if (entityType === "task") revalidatePath(`/tasks/${entityId}`);
   else if (entityType === "qa_plan") revalidatePath(`/qa/plans/${entityId}`);

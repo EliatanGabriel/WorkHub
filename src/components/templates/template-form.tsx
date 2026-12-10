@@ -10,7 +10,7 @@ import type { createTemplateAction, updateTemplateAction } from "@/modules/templ
 
 export const KIND_LABELS: Record<string, string> = {
   PROJECT: "Projeto",
-  DEMAND: "Demanda",
+  DEMAND: "Bug",
   TEST_PLAN: "Plano de teste",
   TEST_CASE: "Caso de teste",
   CHECKLIST: "Checklist",

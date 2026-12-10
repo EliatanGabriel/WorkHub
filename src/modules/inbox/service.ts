@@ -4,7 +4,6 @@ import { inboxItems } from "@/lib/db/schema";
 import { parseDateInput } from "@/lib/dates";
 import { inboxFormSchema, type InboxFormValues } from "@/lib/validations/workhub2";
 import { createTask } from "@/modules/tasks/service";
-import { createDemand } from "@/modules/demands/service";
 
 export async function listInboxItems(filters?: { status?: string; q?: string }) {
   const conditions = [];
@@ -36,7 +35,7 @@ export async function setInboxStatus(id: string, status: "NEW" | "PROCESSED" | "
   await db.update(inboxItems).set({ status, updatedAt: new Date() }).where(eq(inboxItems.id, id));
 }
 
-export type ConversionTarget = "task" | "demand";
+export type ConversionTarget = "task";
 
 /** Converte um item da caixa de entrada em registro real, mantendo rastreabilidade. */
 export async function convertInboxItem(id: string, target: ConversionTarget) {
@@ -44,9 +43,7 @@ export async function convertInboxItem(id: string, target: ConversionTarget) {
   if (!item) throw new Error("Item da caixa de entrada não encontrado");
   if (item.convertedEntityId) throw new Error("Este item já foi convertido");
 
-  let entityId: string;
-  if (target === "task") {
-    entityId = await createTask({
+  const entityId = await createTask({
       title: item.title,
       description: item.content ?? "",
       projectId: item.projectId ?? "",
@@ -54,18 +51,7 @@ export async function convertInboxItem(id: string, target: ConversionTarget) {
       priority: "MEDIA",
       status: "A_FAZER",
       type: "PROFISSIONAL",
-    } as Parameters<typeof createTask>[0]);
-  } else {
-    entityId = await createDemand({
-      title: item.title,
-      description: item.content ?? "",
-      projectId: item.projectId ?? "",
-      type: "TAREFA",
-      priority: "MEDIA",
-      status: "BACKLOG",
-      dueDate: item.dueDate ? item.dueDate.toISOString().slice(0, 10) : "",
-    } as Parameters<typeof createDemand>[0]);
-  }
+  } as Parameters<typeof createTask>[0]);
 
   await db.update(inboxItems).set({
     status: "PROCESSED",

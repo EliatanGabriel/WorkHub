@@ -54,11 +54,11 @@ test("workflows: create, filter, reorder, edit and delete stages", async ({ page
   await page.getByTestId("workflow-submit").click();
   await expect(stageCard("Validação")).toBeVisible();
 
-  // Filtro por tipo separa demandas e tarefas
+  // Filtro por tipo separa bugs e tarefas
   await page.getByRole("button", { name: /^Tarefas/ }).click();
   await expect(stageCard("Validação")).toBeVisible();
   await expect(stageCard("Aprovado")).toHaveCount(0);
-  await page.getByRole("button", { name: /^Demandas e tarefas/ }).click();
+  await page.getByRole("button", { name: /^Bugs e tarefas/ }).click();
 
   // Filtro de escopo: globais não exibem etapas de projeto
   await page.getByRole("button", { name: /^Globais/ }).click();

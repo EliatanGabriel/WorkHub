@@ -23,7 +23,7 @@ export default async function QaReportPage({ searchParams }: { searchParams: Pro
       <Metric title="Taxa de aprovação" value={`${report.approvalRate}%`} note="Aprovados / execuções consideradas" />
       <Metric title="Execuções" value={report.totalExecutions} note={`${report.totalCases} casos`} />
       <Metric title="Reprovados" value={report.REPROVADO} note="Execuções" />
-      <Metric title="Bugs de teste" value={report.bugsFromTests} note={`${report.linkedBugs} demandas vinculadas`} />
+      <Metric title="Bugs de teste" value={report.bugsFromTests} note={`${report.linkedBugs} bugs vinculadas`} />
       <Metric title="Cobertura de casos" value={`${report.coverageRate}%`} note={`${report.coveredCases}/${report.totalCases} casos executados`} />
       <Metric title="Bugs antigos" value={report.oldBugs} note={`${report.openBugs} bugs abertos`} />
       <Metric title="Retestes" value={report.retests} note={`${report.retestRate}% das execuções`} />
@@ -35,7 +35,7 @@ export default async function QaReportPage({ searchParams }: { searchParams: Pro
       <CountLineChart title="Execuções por período" data={report.byDay} />
       <CountBarChart title="Casos mais reprovados" data={report.mostFailed} />
     </div>
-    <ReportTable title="Bugs antigos" columns={["Demanda","Idade (dias)"]} rows={report.oldBugRows.map(r=>[r.title,r.ageDays])} />
+    <ReportTable title="Bugs antigos" columns={["Bug","Idade (dias)"]} rows={report.oldBugRows.map(r=>[r.title,r.ageDays])} />
     <ReportTable title="Histórico por projeto/execução" columns={["Caso","Projeto","Resultado","Executado em","Bug"]} rows={report.table.map(r=>[r.caseCode,r.project,r.result,formatDateTime(r.executedAt),r.bug?"Sim":"Não"])} />
   </div>;
 }

@@ -363,7 +363,7 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
           <Card className="border-dashed border-border/70 md:col-span-2 xl:col-span-3"><CardContent className="flex flex-col items-center justify-center py-14 text-center">
             <div className="mb-4 rounded-full bg-primary/10 p-3 text-primary"><FolderKanban className="size-6" /></div>
             <h3 className="text-base font-semibold">Nenhum projeto ainda</h3>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Crie seu primeiro projeto para organizar demandas, tarefas e links em um só lugar.</p>
+            <p className="mt-1 max-w-sm text-sm text-muted-foreground">Crie seu primeiro projeto para organizar bugs, tarefas e links em um só lugar.</p>
             <Button onClick={openCreate} className="mt-5"><Plus className="size-4" />Criar primeiro projeto</Button>
           </CardContent></Card>
         ) : (

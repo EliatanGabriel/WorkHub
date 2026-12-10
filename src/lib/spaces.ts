@@ -15,7 +15,7 @@ export type SpaceConfig = {
 
 export const SPACES: Record<SpaceId, SpaceConfig> = {
   work: {
-    id: "work", name: "Trabalho", shortName: "Trabalho", description: "Projetos, demandas, QA, workflows e produtividade profissional.", href: "/work", icon: "work", color: "#1a73e8", accent: "blue",
+    id: "work", name: "Trabalho", shortName: "Trabalho", description: "Projetos, bugs, QA, workflows e produtividade profissional.", href: "/work", icon: "work", color: "#1a73e8", accent: "blue",
   },
   personal: {
     id: "personal", name: "Organização pessoal", shortName: "Pessoal", description: "Rotina, tarefas, calendário, hábitos, anotações, metas, estudos, leituras, competências e diário.", href: "/personal", icon: "personal", color: "#33b679", accent: "green",
@@ -30,7 +30,7 @@ export const SPACE_LIST = SPACE_IDS.map((id) => SPACES[id]);
 export function isSpaceId(value: string | null | undefined): value is SpaceId { return Boolean(value && (SPACE_IDS as readonly string[]).includes(value)); }
 
 const WORK_PREFIXES = [
-  "/work", "/projects", "/tasks", "/demands", "/bugs", "/qa", "/workflows", "/reports", "/activity", "/knowledge", "/calendar", "/inbox", "/time", "/templates", "/ideas", "/gantt", "/releases", "/assistant", "/import", "/settings", "/notifications",
+  "/work", "/projects", "/tasks", "/bugs", "/bugs", "/qa", "/workflows", "/reports", "/activity", "/knowledge", "/calendar", "/inbox", "/time", "/templates", "/ideas", "/gantt", "/releases", "/assistant", "/import", "/settings", "/notifications",
 ];
 
 export function getSpaceForPathname(pathname: string): SpaceScope {

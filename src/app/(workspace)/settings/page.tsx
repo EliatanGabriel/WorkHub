@@ -17,7 +17,7 @@ import { isAccessProtectionEnabled } from "@/lib/security/access-cookie";
 const exports = [
   ["Visão geral", "/api/reports/export?report=overview"],
   ["Projetos", "/api/reports/export?report=projects"],
-  ["Demandas", "/api/reports/export?report=demands"],
+  ["Bugs", "/api/reports/export?report=bugs"],
   ["QA", "/api/reports/export?report=qa"],
   ["Produtividade", "/api/reports/export?report=productivity"],
 ] as const;
@@ -25,7 +25,7 @@ const exports = [
 const pdfExports = [
   ["Visão geral (PDF)", "/api/export/pdf?type=overview"],
   ["Projetos (PDF)", "/api/export/pdf?type=projects"],
-  ["Demandas (PDF)", "/api/export/pdf?type=demands"],
+  ["Bugs (PDF)", "/api/export/pdf?type=bugs"],
   ["Produtividade (PDF)", "/api/export/pdf?type=productivity"],
 ] as const;
 
@@ -113,7 +113,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </div>
           <div className="space-y-2 border-t pt-4">
             <h2 className="text-sm font-semibold">Backup via Cron (API)</h2>
-            <p className="text-sm text-muted-foreground">Execute um backup sob demanda usando o endpoint de cron. O resultado aparece no histórico abaixo.</p>
+            <p className="text-sm text-muted-foreground">Execute um backup sob bug usando o endpoint de cron. O resultado aparece no histórico abaixo.</p>
             <form action={runBackupAction} className="flex gap-2">
               <Button type="submit" size="sm" variant="outline">Executar backup agora</Button>
             </form>
@@ -132,7 +132,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               ? "A proteção por senha está ativa. Todas as páginas e APIs exigem o cookie de acesso."
               : "A proteção por senha está desativada. Defina WORKHUB_ACCESS_PASSWORD para exigir login."}
           </p>
-          <p className="text-muted-foreground">Usuários cadastrados podem ser usados na atribuição de demandas e tarefas.</p>
+          <p className="text-muted-foreground">Usuários cadastrados podem ser usados na atribuição de bugs e tarefas.</p>
           {isAccessProtectionEnabled() && (
             <form action="/api/access/logout" method="post">
               <Button type="submit" size="sm" variant="outline">Sair / bloquear novamente</Button>

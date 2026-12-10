@@ -195,12 +195,12 @@ export async function GET(request: Request) {
           rows: rows as unknown as Array<Record<string, unknown>>,
         },
       });
-    } else if (type === "demands") {
+    } else if (type === "bugs") {
       const rows = await db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id));
       const tableRows = rows.map(({ demand, project }) => ({ ...demand, projectName: project?.name ?? "-" }));
       pdf = await buildReport({
-        title: "Relatorio de Demandas",
-        subtitle: `${tableRows.length} demanda(s) registrada(s), com distribuicao por status, prioridade e projeto.`,
+        title: "Relatorio de Bugs",
+        subtitle: `${tableRows.length} bug(s) registrada(s), com distribuicao por status, prioridade e projeto.`,
         metrics: [
           { label: "Total", value: String(tableRows.length) },
           { label: "Abertas", value: String(tableRows.filter((r) => !["CONCLUIDA", "CANCELADA"].includes(r.status)).length) },
@@ -250,12 +250,12 @@ export async function GET(request: Request) {
       const overdue = openTasks.filter((row) => row.dueDate && row.dueDate < new Date());
       pdf = await buildReport({
         title: "Relatorio de Produtividade",
-        subtitle: "Panorama de tarefas e demandas, com foco em prazos e conclusao.",
+        subtitle: "Panorama de tarefas e bugs, com foco em prazos e conclusao.",
         metrics: [
           { label: "Tarefas", value: String(tasksRows.length) },
           { label: "Abertas", value: String(openTasks.length) },
           { label: "Atrasadas", value: String(overdue.length) },
-          { label: "Demandas", value: String(demandRows.length) },
+          { label: "Bugs", value: String(demandRows.length) },
         ],
         distribution: countBy(tasksRows, (row) => row.status),
         table: {
@@ -272,11 +272,11 @@ export async function GET(request: Request) {
       const [projectRows, demandRows] = await Promise.all([db.select().from(projects), db.select().from(demands)]);
       pdf = await buildReport({
         title: "Relatorio WorkHub - Visao Geral",
-        subtitle: "Resumo executivo de projetos e demandas do WorkHub.",
+        subtitle: "Resumo executivo de projetos e bugs do WorkHub.",
         metrics: [
           { label: "Projetos", value: String(projectRows.length) },
           { label: "Ativos", value: String(projectRows.filter((r) => r.status === "active").length) },
-          { label: "Demandas", value: String(demandRows.length) },
+          { label: "Bugs", value: String(demandRows.length) },
           { label: "Bugs abertos", value: String(demandRows.filter((r) => r.type === "BUG" && !["CONCLUIDA", "CANCELADA"].includes(r.status)).length) },
         ],
         distribution: countBy(demandRows, (row) => row.status),

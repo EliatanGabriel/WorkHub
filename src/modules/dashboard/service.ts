@@ -445,12 +445,12 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     },
     {
       key: "openDemands",
-      label: "Demandas abertas",
+      label: "Bugs abertos",
       value: openDemands.length,
       description: `${demandsCreatedInPeriod.length} novas no período`,
-      href: "/demands",
+      href: "/bugs",
       comparison: comparePeriods(demandsCreatedInPeriod.length, demandsCreatedInPrevPeriod.length),
-      comparisonBasis: "novas demandas no período vs período anterior",
+      comparisonBasis: "novas bugs no período vs período anterior",
     },
     {
       key: "pendingTasks",
@@ -484,7 +484,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   const comparatives = {
     productivity: { ...productivityEvolution, metric: "tarefas concluídas no período" },
     projects: { created: comparePeriods(projectsCreatedInPeriod.length, projectsCreatedInPrevPeriod.length), metric: "projetos criados" },
-    demands: { created: comparePeriods(demandsCreatedInPeriod.length, demandsCreatedInPrevPeriod.length), completed: comparePeriods(demandsCompletedInPeriod.length, demandsCompletedInPrevPeriod.length), metric: "demandas criadas e concluídas" },
+    demands: { created: comparePeriods(demandsCreatedInPeriod.length, demandsCreatedInPrevPeriod.length), completed: comparePeriods(demandsCompletedInPeriod.length, demandsCompletedInPrevPeriod.length), metric: "bugs criadas e concluídas" },
     quality: {
       bugsCreated: comparePeriods(bugsCreatedInPeriod.length, bugsCreatedInPrevPeriod.length),
       bugsResolved: comparePeriods(bugsResolvedInPeriod.length, bugsResolvedInPrevPeriod.length),
@@ -498,7 +498,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   /* ============================ Legacy open items ============================ */
   const openItems = [
     { key: "projects", label: "Projetos", count: activeProjects, href: "/projects" },
-    { key: "demands", label: "Demandas", count: openDemands.length, href: "/demands" },
+    { key: "demands", label: "Bugs", count: openDemands.length, href: "/bugs" },
     { key: "tasks", label: "Tarefas", count: pendingTasks.length, href: "/tasks" },
     { key: "bugs", label: "Bugs", count: openBugs.length, href: "/bugs" },
   ];
@@ -526,7 +526,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
         dueTime: null,
         priority: demand.priority,
         context: project?.name ?? null,
-        href: `/demands/${demand.id}`,
+        href: `/bugs/${demand.id}`,
       })),
   ]
     .sort((a, b) => {

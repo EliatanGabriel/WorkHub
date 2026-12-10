@@ -42,7 +42,7 @@ function formToMilestoneInput(formData: FormData) {
 function revalidateMilestonePaths(projectId: string) {
   revalidatePath("/projects");
   revalidatePath(`/projects/${projectId}`);
-  revalidatePath("/demands");
+  revalidatePath("/bugs");
   revalidatePath("/tasks");
 }
 

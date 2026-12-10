@@ -109,7 +109,7 @@ test.describe("UI - Persistência das configurações", () => {
 
     await expect(page.getByRole("link", { name: /Visão geral \(CSV\)/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Projetos \(CSV\)/ })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Demandas \(CSV\)/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Bugs \(CSV\)/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /QA \(CSV\)/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /Preferências \(JSON\)/ })).toBeVisible();
   });

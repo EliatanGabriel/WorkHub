@@ -12,7 +12,6 @@ function refresh() {
   revalidatePath("/inbox");
   revalidatePath("/dashboard");
   revalidatePath("/tasks");
-  revalidatePath("/demands");
 }
 
 export async function createInboxItemAction(fd: FormData) {

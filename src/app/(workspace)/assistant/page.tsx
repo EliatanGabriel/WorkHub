@@ -19,7 +19,7 @@ const QUICK_QUESTIONS = [
   "Como estão os bugs e o QA?",
   "Quantas ideias estão pendentes?",
   "Como está meu tempo esta semana?",
-  "Quais demandas estão paradas?",
+  "Quais bugs estão paradas?",
 ];
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

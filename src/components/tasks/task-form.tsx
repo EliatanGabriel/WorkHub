@@ -88,7 +88,7 @@ export function TaskForm({ action, projects, categories, users = [], milestones 
               </FormField>
             </div>
           </FormSection>
-          <FormSection title="Vínculos" description="Responsável, milestone, demanda e tarefa pai.">
+          <FormSection title="Vínculos" description="Responsável, milestone, bug e tarefa pai.">
             <div className="grid gap-4 md:grid-cols-2">
               <FormField label="Responsável" hint="Opcional.">
                 <Select value={assigneeId || "__none"} onValueChange={(v) => setAssigneeId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Responsável"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem responsável</SelectItem>{users.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}</SelectContent></Select>
@@ -96,8 +96,8 @@ export function TaskForm({ action, projects, categories, users = [], milestones 
               <FormField label="Milestone" hint="Marco ou sprint.">
                 <Select value={milestoneId || "__none"} onValueChange={(v) => setMilestoneId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Milestone"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem milestone</SelectItem>{milestones.map((m) => <SelectItem key={m.id} value={m.id}>{m.name}</SelectItem>)}</SelectContent></Select>
               </FormField>
-              <FormField label="Demanda" hint="Vincula a tarefa a uma demanda.">
-                <Select value={demandId || "__none"} onValueChange={(v) => setDemandId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Demanda"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem demanda</SelectItem>{demands.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}</SelectContent></Select>
+              <FormField label="Bug" hint="Vincula a tarefa a um bug.">
+                <Select value={demandId || "__none"} onValueChange={(v) => setDemandId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Bug"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem bug</SelectItem>{demands.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}</SelectContent></Select>
               </FormField>
               <FormField label="Tarefa pai" hint="Deixe vazio para uma tarefa raiz.">
                 <Select value={parentTaskId || "__none"} onValueChange={(v) => setParentTaskId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Tarefa pai"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem tarefa pai</SelectItem>{parentTasks.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>

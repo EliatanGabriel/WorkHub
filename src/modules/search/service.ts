@@ -32,7 +32,7 @@ export type SearchGroup = { category: SearchCategory; label: string; results: Se
 
 export const SEARCH_CATEGORY_LABELS: Record<SearchCategory, string> = {
   projects: "Projetos",
-  demands: "Demandas",
+  demands: "Bugs",
   tasks: "Tarefas",
   qa_cases: "Casos de teste",
   releases: "Versões",
@@ -84,7 +84,7 @@ export async function globalSearch(rawQuery: string, rawLimit = 8): Promise<Sear
 
   const groups: SearchGroup[] = [
     { category: "projects", label: SEARCH_CATEGORY_LABELS.projects, results: projectRows.map((r) => ({ category: "projects" as const, id: r.id, title: r.name, subtitle: r.identifier, href: `/projects/${r.id}` })) },
-    { category: "demands", label: SEARCH_CATEGORY_LABELS.demands, results: demandRows.map((r) => ({ category: "demands" as const, id: r.id, title: r.title, subtitle: r.type, href: `/demands/${r.id}` })) },
+    { category: "demands", label: SEARCH_CATEGORY_LABELS.demands, results: demandRows.map((r) => ({ category: "demands" as const, id: r.id, title: r.title, subtitle: r.type, href: `/bugs/${r.id}` })) },
     { category: "tasks", label: SEARCH_CATEGORY_LABELS.tasks, results: taskRows.map((r) => ({ category: "tasks" as const, id: r.id, title: r.title, subtitle: r.status, href: `/tasks/${r.id}` })) },
     { category: "qa_cases", label: SEARCH_CATEGORY_LABELS.qa_cases, results: caseRows.map((r) => ({ category: "qa_cases" as const, id: r.id, title: r.title, subtitle: r.code, href: `/qa/cases/${r.id}` })) },
     { category: "releases", label: SEARCH_CATEGORY_LABELS.releases, results: versionRows.map((r) => ({ category: "releases" as const, id: r.id, title: r.number ? `${r.number} — ${r.name}` : r.name, subtitle: r.number, href: `/projects/${r.projectId}/releases?version=${r.id}` })) },

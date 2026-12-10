@@ -135,7 +135,7 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
       id: "ideas",
       tone: "info",
       title: `${pendingIdeas} ideia${pendingIdeas === 1 ? "" : "s"} aguardando análise`,
-      description: "Ideias novas ou em análise podem virar demandas. Revise as mais promissoras e aprove ou descarte.",
+      description: "Ideias novas ou em análise podem virar bugs. Revise as mais promissoras e aprove ou descarte.",
       href: "/ideas?status=NOVA",
       action: "Ver ideias",
     });
@@ -144,10 +144,10 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
     insights.push({
       id: "stale",
       tone: "warning",
-      title: `${staleDemands} demanda${staleDemands === 1 ? "" : "s"} parada${staleDemands === 1 ? "" : "s"} há 14+ dias`,
+      title: `${staleDemands} bug${staleDemands === 1 ? "" : "s"} parada${staleDemands === 1 ? "" : "s"} há 14+ dias`,
       description: "Itens em andamento sem atualização podem estar bloqueados. Atualize o status ou registre o impedimento.",
-      href: "/demands?status=EM_ANDAMENTO",
-      action: "Revisar demandas",
+      href: "/bugs?status=EM_ANDAMENTO",
+      action: "Revisar bugs",
     });
   }
   if (minutesToday === 0 && (now.getHours() >= 14)) {
@@ -205,7 +205,7 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
 
   if (/atras|vencid|overdue/.test(normalized)) {
     add("Tarefas atrasadas", "/tasks");
-    add("Demandas", "/demands");
+    add("Bugs", "/bugs");
     answer = snapshot.overdueTasks
       ? `Você tem ${snapshot.overdueTasks} tarefa(s) atrasada(s). Comece por elas para reduzir o acúmulo. Há também ${snapshot.todayTasks} tarefa(s) com prazo hoje.`
       : `Não há tarefas atrasadas agora. Você tem ${snapshot.todayTasks} tarefa(s) com prazo para hoje.`;
@@ -225,9 +225,9 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
     add("Registro de tempo", "/time");
     add("Relatórios", "/reports/productivity");
     answer = `Hoje você registrou ${fmtMinutes(snapshot.minutesToday)} e nos últimos 7 dias ${fmtMinutes(snapshot.minutesWeek)}. Sessões Pomodoro são gravadas automaticamente como apontamentos.`;
-  } else if (/demanda|andamento/.test(normalized)) {
-    add("Demandas", "/demands");
-    answer = `Há ${snapshot.staleDemands} demanda(s) em andamento sem atualização há mais de 14 dias. Vale revisar bloqueios e próximos passos.`;
+  } else if (/bug|andamento/.test(normalized)) {
+    add("Bugs", "/bugs");
+    answer = `Há ${snapshot.staleDemands} bug(s) em andamento sem atualização há mais de 14 dias. Vale revisar bloqueios e próximos passos.`;
   } else {
     add("Dashboard", "/dashboard");
     add("Relatórios", "/reports");

@@ -49,7 +49,7 @@ type FlowGroup = {
 };
 
 const ENTITY_LABEL: Record<WorkflowEntityType, string> = {
-  DEMAND: "Demandas",
+  DEMAND: "Bugs",
   TASK: "Tarefas",
 };
 
@@ -231,7 +231,7 @@ export function WorkflowsClient({
     <EmptyState
       icon="empty"
       title="Nenhuma etapa configurada"
-      description="As etapas personalizadas ajudam a enxergar o fluxo de demandas e tarefas. Crie a primeira etapa para começar. Sem etapas configuradas, os Kanbans seguem usando os status padrão do sistema."
+      description="As etapas personalizadas ajudam a enxergar o fluxo de bugs e tarefas. Crie a primeira etapa para começar. Sem etapas configuradas, os Kanbans seguem usando os status padrão do sistema."
       action={
         <Button onClick={() => openCreate()}>
           <Plus className="size-4" />
@@ -277,7 +277,7 @@ export function WorkflowsClient({
             </div>
             <p className="mt-2 text-2xl font-semibold">{stats.total}</p>
             <p className="mt-0.5 text-[11px] text-muted-foreground">
-              {stats.demands} em demandas · {stats.tasks} em tarefas
+              {stats.demands} em bugs · {stats.tasks} em tarefas
             </p>
           </CardContent>
         </Card>
@@ -316,7 +316,7 @@ export function WorkflowsClient({
       <div className="flex items-start gap-3 rounded-xl border border-border/60 bg-muted/30 p-3">
         <Info className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <p className="text-xs leading-relaxed text-muted-foreground">
-          As etapas abaixo descrevem a organização visual do fluxo. Os Kanbans de demandas e tarefas continuam usando os
+          As etapas abaixo descrevem a organização visual do fluxo. Os Kanbans de bugs e tarefas continuam usando os
           status padrão do sistema — quando não há etapas personalizadas, nada muda no Kanban.
         </p>
       </div>
@@ -374,8 +374,8 @@ export function WorkflowsClient({
           <span className="text-xs font-medium text-muted-foreground">Tipo</span>
           {(
             [
-              { id: "all", label: "Demandas e tarefas", count: entityCounts.all },
-              { id: "DEMAND", label: "Demandas", count: entityCounts.DEMAND },
+              { id: "all", label: "Bugs e tarefas", count: entityCounts.all },
+              { id: "DEMAND", label: "Bugs", count: entityCounts.DEMAND },
               { id: "TASK", label: "Tarefas", count: entityCounts.TASK },
             ] as const
           ).map((option) => (
@@ -633,7 +633,7 @@ export function WorkflowsClient({
                 {deleteTarget.isFinal && <Badge variant="outline">Final</Badge>}
               </div>
               <p className="text-xs text-muted-foreground">
-                Demandas e tarefas já existentes não serão alteradas. Apenas a configuração desta etapa será removida.
+                Bugs e tarefas já existentes não serão alteradas. Apenas a configuração desta etapa será removida.
               </p>
             </div>
           )}

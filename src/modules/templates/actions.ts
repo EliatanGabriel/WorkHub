@@ -47,5 +47,5 @@ export async function instantiateTemplateAction(id: string, fd: FormData) {
   const result = await instantiateTemplate(id, { title: field(fd, "title"), projectId: field(fd, "projectId") });
   await logActivity({ action: "instantiated", entityType: "template", entityId: id, metadata: result });
   revalidatePath("/templates");
-  revalidatePath(`/${result.entityType === "project" ? "projects" : result.entityType === "task" ? "tasks" : "demands"}`);
+  revalidatePath(`/${result.entityType === "project" ? "projects" : "tasks"}`);
 }

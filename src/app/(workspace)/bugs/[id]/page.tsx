@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, FolderKanban, Tag, Calendar, Clock, History , GitBranch, RotateCcw, FlaskConical, FileText, ExternalLink, User, Box, ListChecks, Target, Activity, CircleDot } from "lucide-react";
+import { ArrowLeft, FolderKanban, Tag, Calendar, Clock, History , GitBranch, RotateCcw, FlaskConical, FileText, User, Box, ListChecks, Target, Activity, CircleDot } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -89,7 +89,6 @@ export default async function BugDetailPage({ params }: { params: Promise<{ id: 
           {demand.resolvedAt && <span className="inline-flex items-center gap-1"><Tag className="size-3.5" />Resolvido {formatDateTime(demand.resolvedAt)}</span>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" render={<Link href={`/demands/${demand.id}`} />}><ExternalLink className="size-4" /> Abrir demanda</Button>
           {project && <Button size="sm" variant="outline" render={<Link href={`/projects/${project.id}`} />}><FolderKanban className="size-4" /> Projeto</Button>}
         </div>
       </header>

@@ -13,7 +13,7 @@ export type WorkflowActionResult =
 
 function refresh() {
   revalidatePath("/workflows");
-  revalidatePath("/demands");
+  revalidatePath("/bugs");
   revalidatePath("/tasks");
 }
 

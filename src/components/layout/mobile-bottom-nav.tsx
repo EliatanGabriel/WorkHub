@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, ListTodo, CheckSquare, CalendarDays, Settings } from "lucide-react";
+import { LayoutDashboard, CheckSquare, CalendarDays, Settings } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getDictionary } from "@/lib/i18n";
 
 const MOBILE_NAV_ITEMS = [
   { key: "dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { key: "demands", href: "/demands", icon: ListTodo },
   { key: "tasks", href: "/tasks", icon: CheckSquare },
   { key: "calendar", href: "/calendar", icon: CalendarDays },
   { key: "settings", href: "/settings", icon: Settings },

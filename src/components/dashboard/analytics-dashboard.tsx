@@ -168,8 +168,6 @@ function ComparativesCard({ comparatives, productivity }: { comparatives: Dashbo
       <div className="space-y-1">
         <ComparisonRow label="Produtividade (tarefas concluídas)" comparison={comparatives.productivity} />
         <ComparisonRow label="Projetos criados" comparison={comparatives.projects.created} />
-        <ComparisonRow label="Demandas criadas" comparison={comparatives.demands.created} />
-        <ComparisonRow label="Demandas concluídas" comparison={comparatives.demands.completed} />
         <ComparisonRow label="Bugs registrados" comparison={comparatives.quality.bugsCreated} />
         <ComparisonRow label="Bugs resolvidos" comparison={comparatives.quality.bugsResolved} />
         <ComparisonRow label="Execuções de QA" comparison={comparatives.quality.qaExecutions} />
@@ -192,30 +190,6 @@ function ComparativesCard({ comparatives, productivity }: { comparatives: Dashbo
         </div>
       </div>
     </SectionCard>
-  );
-}
-
-/* ----------------------------- Demands distribution (row2 right) ----------------------------- */
-
-function DemandsDistribution({ demands }: { demands: DashboardSnapshot["analytics"]["demands"] }) {
-  return (
-    <div className="flex h-full flex-col gap-4">
-      <StatusDistributionChart
-        data={demands.byStatus}
-        title="Demandas por status"
-        subtitle="Distribuição atual"
-        labels={DEMAND_STATUS_LABELS}
-        emptyTitle="Nenhuma demanda"
-        emptyDescription="Demandas registradas aparecerão aqui."
-        icon={ListTodo}
-      />
-      {demands.byType.length > 0 && (
-        <StatusDistributionChart data={demands.byType} title="Demandas por tipo" labels={DEMAND_TYPE_LABELS} icon={ListChecks} />
-      )}
-      {demands.byCategory.length > 0 && (
-        <StatusDistributionChart data={demands.byCategory} title="Demandas por categoria" icon={FolderKanban} />
-      )}
-    </div>
   );
 }
 
@@ -244,10 +218,9 @@ export function AnalyticsDashboard({ snapshot, period, customFrom, customTo, sho
         {kpis.map((kpi) => <AnalyticsKpiCard key={kpi.key} kpi={kpi} />)}
       </section>
 
-      {/* ROW 2 — productivity + demands */}
-      <section className="grid gap-4 lg:grid-cols-5">
-        <div className="lg:col-span-3"><ProductivityChart data={a.productivity.flow} hasData={a.productivity.hasData} /></div>
-        <div className="lg:col-span-2"><DemandsDistribution demands={a.demands} /></div>
+      {/* ROW 2 — productivity */}
+      <section className="grid gap-4">
+        <div className="lg:col-span-5"><ProductivityChart data={a.productivity.flow} hasData={a.productivity.hasData} /></div>
       </section>
 
       {/* ROW 3 — projects + QA */}

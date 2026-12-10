@@ -27,7 +27,7 @@ const ptBR: Dictionary = {
     notifications: "Notificações",
     projects: "Projetos",
     ideas: "Ideias",
-    demands: "Demandas",
+    demands: "Bugs",
     qa: "QA e testes",
     releases: "Versões",
     bugs: "Bugs",

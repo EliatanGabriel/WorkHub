@@ -19,10 +19,10 @@ export default async function ProjectsReportPage({ searchParams }: { searchParam
     <ReportFilters {...options} />
     <div className="grid gap-4 xl:grid-cols-2">
       <CountBarChart title="Projetos por status" data={report.byStatus} />
-      <DistributionPie title="Prioridade das demandas relacionadas" data={report.byPriority} />
-      <CountBarChart title="Demandas por projeto" data={report.byProject} nameKey="name" />
-      <CountLineChart title="Evolução das demandas" data={report.evolution} />
+      <DistributionPie title="Prioridade das bugs relacionadas" data={report.byPriority} />
+      <CountBarChart title="Bugs por projeto" data={report.byProject} nameKey="name" />
+      <CountLineChart title="Evolução das bugs" data={report.evolution} />
     </div>
-    <ReportTable title="Projetos" columns={["Projeto","Status","Demandas","Abertas","Bugs"]} rows={report.table.map(r=>[r.name,r.status,r.demands,r.open,r.bugs])} />
+    <ReportTable title="Projetos" columns={["Projeto","Status","Bugs","Abertas","Bugs"]} rows={report.table.map(r=>[r.name,r.status,r.demands,r.open,r.bugs])} />
   </div>;
 }

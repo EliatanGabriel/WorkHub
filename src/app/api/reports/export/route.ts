@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { parseReportFilters } from "@/modules/reports/filters";
-import { getDemandsReport, getOverviewSummary, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
+import { getBugsReport, getOverviewSummary, getProductivityReport, getProjectsReport, getQaReport } from "@/modules/reports/service";
 import { csvResponse, toCsv } from "@/lib/csv";
 import { formatDate, formatDateTime, toDateInputValue } from "@/lib/dates";
 
@@ -16,7 +16,7 @@ const filterExportKeys = [
   ["caseId", "Caso"],
   ["projectVersionId", "Versão"],
   ["platform", "Plataforma"],
-  ["demandId", "Demanda"],
+  ["demandId", "Bug"],
   ["bugOnly", "Somente bugs"],
 ] as const;
 
@@ -43,22 +43,22 @@ export async function GET(req: NextRequest) {
   if (report === "projects") {
     const r = await getProjectsReport(filters);
     return csvResponse(toCsv(r.table.map((t) => ({ ...t, ...extra.values })), [
-      { key:"name", header:"Projeto" }, { key:"status", header:"Status" }, { key:"demands", header:"Demandas" }, { key:"open", header:"Abertas" }, { key:"bugs", header:"Bugs" },
+      { key:"name", header:"Projeto" }, { key:"status", header:"Status" }, { key:"demands", header:"Bugs" }, { key:"open", header:"Abertas" }, { key:"bugs", header:"Bugs" },
       ...extra.columns,
     ]), `relatorio-projetos-${stamp}.csv`);
   }
-  if (report === "demands") {
-    const r = await getDemandsReport(filters);
+  if (report === "bugs") {
+    const r = await getBugsReport(filters);
     return csvResponse(toCsv(r.table.map((t)=>({...t, ...extra.values, dueDate: t.dueDate ? formatDate(t.dueDate) : ""})), [
       { key:"title", header:"Título" }, { key:"project", header:"Projeto" }, { key:"type", header:"Tipo" }, { key:"priority", header:"Prioridade" }, { key:"status", header:"Status" }, { key:"dueDate", header:"Vencimento" },
       ...extra.columns,
-    ]), `relatorio-demandas-${stamp}.csv`);
+    ]), `relatorio-bugs-${stamp}.csv`);
   }
   if (report === "qa") {
     const r = await getQaReport(filters);
     return csvResponse(toCsv(r.table.map((t)=>({...t, ...extra.values, executedAt: formatDateTime(t.executedAt), bug: t.bug ? "Sim" : "Não", retest: t.retest ? "Sim" : "Não"})), [
       { key:"caseCode", header:"Caso" }, { key:"project", header:"Projeto" }, { key:"result", header:"Resultado" }, { key:"executedAt", header:"Executado em" }, { key:"bug", header:"Bug" },
-      { key:"plan", header:"Plano" }, { key:"suite", header:"Suíte" }, { key:"version", header:"Versão" }, { key:"platform", header:"Plataforma" }, { key:"demand", header:"Demanda" }, { key:"retest", header:"Reteste" },
+      { key:"plan", header:"Plano" }, { key:"suite", header:"Suíte" }, { key:"version", header:"Versão" }, { key:"platform", header:"Plataforma" }, { key:"demand", header:"Bug" }, { key:"retest", header:"Reteste" },
       ...extra.columns,
     ]), `relatorio-qa-${stamp}.csv`);
   }
@@ -73,7 +73,7 @@ export async function GET(req: NextRequest) {
   return csvResponse(toCsv([
     ...extra.rows,
     { section:"Projetos", metric:"Total", value:summary.projects },
-    { section:"Demandas", metric:"Total", value:summary.demands },
+    { section:"Bugs", metric:"Total", value:summary.demands },
     { section:"QA", metric:"Execuções", value:summary.executions },
     { section:"QA", metric:"Taxa de aprovação (%)", value:summary.approvalRate },
     { section:"QA", metric:"Casos", value:summary.totalCases },

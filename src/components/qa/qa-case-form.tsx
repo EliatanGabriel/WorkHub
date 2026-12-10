@@ -93,8 +93,8 @@ export function QaCaseForm({ action, projects, plans, suites, demands = [], defa
           <FormField label="Suíte" hint="Opcional.">
             <Select value={effectiveSuiteId || "__none"} onValueChange={(v) => setSuiteId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Suíte"><SelectValue placeholder="Sem suíte" /></SelectTrigger><SelectContent><SelectItem value="__none">Sem suíte</SelectItem>{suiteOptions.map((s) => <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>)}</SelectContent></Select>
           </FormField>
-          <FormField label="Demanda vinculada" hint="Opcional; traz critérios e checklist da demanda quando vazios.">
-            <Select value={effectiveDemandId || "__none"} onValueChange={selectDemand}><SelectTrigger aria-label="Demanda vinculada"><SelectValue placeholder="Sem demanda" /></SelectTrigger><SelectContent><SelectItem value="__none">Sem demanda</SelectItem>{demandOptions.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}</SelectContent></Select>
+          <FormField label="Bug vinculado" hint="Opcional; traz critérios e checklist do bug quando vazios.">
+            <Select value={effectiveDemandId || "__none"} onValueChange={selectDemand}><SelectTrigger aria-label="Bug vinculado"><SelectValue placeholder="Sem bug" /></SelectTrigger><SelectContent><SelectItem value="__none">Sem bug</SelectItem>{demandOptions.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}</SelectContent></Select>
           </FormField>
           <FormField label="Prioridade" hint="Padrão: Média.">
             <Select value={priority} onValueChange={(v) => setPriority(v ?? "MEDIA")}><SelectTrigger aria-label="Prioridade"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="BAIXA">Baixa</SelectItem><SelectItem value="MEDIA">Média</SelectItem><SelectItem value="ALTA">Alta</SelectItem><SelectItem value="CRITICA">Crítica</SelectItem></SelectContent></Select>
@@ -133,8 +133,8 @@ export function QaCaseForm({ action, projects, plans, suites, demands = [], defa
           <Textarea id="qa-case-expected" name="expectedResult" defaultValue={defaultValues?.expectedResult ?? ""} placeholder="Ex.: acesso negado com mensagem clara" />
         </FormField>
       </FormSection>
-      <FormSection title="Critérios de aceite" description="Texto e itens copiados da demanda vinculada quando deixados em branco.">
-        <FormField label="Critérios de aceite" htmlFor="qa-case-acceptance" hint="Opcional;preenchido automaticamente pela demanda se vazio.">
+      <FormSection title="Critérios de aceite" description="Texto e itens copiados do bug vinculado quando deixados em branco.">
+        <FormField label="Critérios de aceite" htmlFor="qa-case-acceptance" hint="Opcional;preenchido automaticamente pelo bug se vazio.">
           <Textarea id="qa-case-acceptance" value={acceptanceCriteria} onChange={(e) => setAcceptanceCriteria(e.target.value)} placeholder="Ex.: o acesso deve ser negado com mensagem clara" />
         </FormField>
         <div className="flex items-center justify-between gap-2">

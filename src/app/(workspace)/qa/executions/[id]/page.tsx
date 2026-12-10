@@ -25,7 +25,7 @@ export default async function QaExecutionDetailPage({ params }: { params: Promis
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div><div className="flex items-center gap-2"><h1 className="text-2xl font-semibold tracking-tight">Execução {execution.id.slice(0, 8)}</h1><Badge variant={execution.result === "REPROVADO" ? "destructive" : "secondary"}>{execution.result}</Badge>{execution.isRetest ? <Badge variant="outline">Reteste</Badge> : null}</div><p className="text-sm text-muted-foreground">{c ? <Link href={`/qa/cases/${c.id}`} className="hover:underline">{c.code} — {c.title}</Link> : "—"}</p></div>
-        {demand ? <Link href={`/demands/${demand.id}`} className="text-sm underline">Bug: {demand.title}</Link> : null}
+        {demand ? <Link href={`/bugs/${demand.id}`} className="text-sm underline">Bug: {demand.title}</Link> : null}
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">

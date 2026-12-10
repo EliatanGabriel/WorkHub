@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 const shortcuts: Record<string, string> = {
-  "n": "/demands/new",
+  "n": "/bugs/new",
   "p": "/projects/new",
   "t": "/tasks/new",
   "c": "/calendar/new",

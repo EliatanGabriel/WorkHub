@@ -37,7 +37,7 @@ test("qa flow creates bug from failed execution", async ({ page }) => {
   await page.getByTestId("qa-submit").click();
   await expect(page.getByRole("heading", { name: /Execução/ })).toBeVisible(); await expect(page.getByText("REPROVADO").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Criar demanda BUG" }).click();
+  await page.getByRole("button", { name: "Criar bug" }).click();
   await page.getByRole("button", { name: "Confirmar criação" }).click();
   // action may redirect to demand or show link; accept either
   await expect(page.getByText("Origem QA")).toBeVisible({ timeout: 10000 });

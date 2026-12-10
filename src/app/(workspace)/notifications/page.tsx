@@ -53,7 +53,7 @@ export default async function NotificationsPage() {
           <div className="flex-1"><div className="flex flex-wrap items-center gap-2"><Badge variant={item.isRead ? "outline" : "default"}>{item.type}</Badge><span className="font-medium">{item.title}</span></div>{item.message && <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>}<p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p></div>
           <div className="flex gap-1">{item.link && <Button variant="ghost" size="sm" render={<Link href={item.link} />}>Abrir</Button>}{!item.isRead && <form action={markNotificationReadAction.bind(null, item.id)}><Button type="submit" size="sm" variant="secondary">Ler</Button></form>}<form action={deleteNotificationAction.bind(null, item.id)}><Button type="submit" size="sm" variant="ghost">Excluir</Button></form></div>
         </div>)}
-        {items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground" role="status">Nenhuma notificação. Use “Gerar notificações de prazo” para criar alertas a partir de tarefas e demandas.</p>}
+        {items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground" role="status">Nenhuma notificação. Use “Gerar notificações de prazo” para criar alertas a partir de tarefas e bugs.</p>}
       </CardContent></Card>
 
       <Card>

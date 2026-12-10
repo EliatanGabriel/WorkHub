@@ -326,8 +326,8 @@ export const TYPE_META: Record<
     text: "text-amber-700 dark:text-amber-300",
   },
   DEMAND: {
-    label: "Demanda",
-    shortLabel: "Demanda",
+    label: "Bug",
+    shortLabel: "Bug",
     dot: "bg-violet-500",
     soft: "bg-violet-500/18",
     strong: "bg-violet-500/80",
