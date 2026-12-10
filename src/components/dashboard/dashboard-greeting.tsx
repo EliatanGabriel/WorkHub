@@ -35,10 +35,30 @@ export function DashboardGreeting({
   const [hour, setHour] = useState(fallbackHour);
 
   useEffect(() => {
-    const update = () => setHour(new Date().getHours());
-    update();
-    const timer = window.setInterval(update, 30_000);
-    return () => window.clearInterval(timer);
+    let cancelled = false;
+    let idleId: number | undefined;
+    let timeoutId: number | undefined;
+
+    // Defer state updates out of RSC/Flight stream processing; prevents Next
+    // Flight `chunk.reason.enqueueModel` crashes on concurrent navigation.
+    const applyHour = () => { if (!cancelled) setHour(new Date().getHours()); };
+    const scheduleUpdate = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(applyHour);
+      } else {
+        timeoutId = window.setTimeout(applyHour, 0);
+      }
+    };
+
+    scheduleUpdate();
+    const timer = window.setInterval(scheduleUpdate, 30_000);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      if (idleId !== undefined && typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(idleId);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
   }, []);
 
   return (
