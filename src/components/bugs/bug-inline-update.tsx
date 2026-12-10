@@ -3,7 +3,8 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronDown } from "lucide-react";
-import { updateBugAction } from "@/modules/bugs/actions";
+import { setBugPriorityAction, updateBugAction } from "@/modules/bugs/actions";
+import { BUG_PRIORITY_LABELS } from "@/lib/bugs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SEVERITY_LABELS, STATUS_LABELS } from "@/components/bugs/bug-badges";
@@ -16,6 +17,7 @@ interface BugInlineUpdateProps {
     status: string;
     versionId: string | null;
     resolutionNotes: string | null;
+    priority?: string | null;
   };
   releases: { version: { id: string; name: string } }[];
 }
@@ -40,6 +42,11 @@ export function BugInlineUpdate({ demand, releases }: BugInlineUpdateProps) {
         setError("Não foi possível salvar as alterações.");
       }
     });
+  }
+
+  async function changePriority(value: string) {
+    await setBugPriorityAction(demand.id, value);
+    router.refresh();
   }
 
   return (
@@ -69,6 +76,20 @@ export function BugInlineUpdate({ demand, releases }: BugInlineUpdateProps) {
               className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
             >
               {Object.entries(SEVERITY_LABELS).map(([key, label]) => (
+                <option key={key} value={key}>{label}</option>
+              ))}
+            </select>
+          </label>
+
+          <label className="text-[10px] text-muted-foreground">
+            Prioridade
+            <select
+              name="priority"
+              value={demand.priority ?? "MEDIA"}
+              onChange={(event) => { void changePriority(event.target.value); }}
+              className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
+            >
+              {Object.entries(BUG_PRIORITY_LABELS).filter(([key]) => key === "URGENTE" || key === "ALTA" || key === "MEDIA" || key === "BAIXA").map(([key, label]) => (
                 <option key={key} value={key}>{label}</option>
               ))}
             </select>

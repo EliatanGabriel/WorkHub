@@ -4,7 +4,7 @@ import { users } from "./auth";
 import { milestones, projectVersions, projects } from "./projects";
 
 export const demandTypeValues = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
-export const demandPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA"] as const;
+export const demandPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA", "URGENTE"] as const;
 export const demandStatusValues = ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"] as const;
 export const bugSeverityValues = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
 

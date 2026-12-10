@@ -19,7 +19,7 @@ import { ActivityFeed } from "./dashboard-widgets";
 import { AnalyticsPeriodSelector } from "./analytics-period-selector";
 
 const PROJECT_STATUS_LABELS: Record<string, string> = { not_started: "Não iniciado", active: "Ativo", paused: "Pausado", completed: "Concluído", archived: "Arquivado" };
-const DEMAND_STATUS_LABELS: Record<string, string> = { BACKLOG: "Backlog", A_FAZER: "A fazer", EM_ANDAMENTO: "Em andamento", EM_REVISAO: "Em revisão", CONCLUIDA: "Concluída", CANCELADA: "Cancelada" };
+const DEMAND_STATUS_LABELS: Record<string, string> = { BACKLOG: "Backlog", A_FAZER: "A fazer", EM_ANDAMENTO: "Em andamento", EM_REVISAO: "Em revisão", CONCLUIDA: "Concluída", CANCELADA: "Cancelada", ABERTO: "Aberto", EM_ANALISE: "Em análise", EM_DESENVOLVIMENTO: "Em desenvolvimento", CORRIGIDO: "Corrigido", AGUARDANDO_RETESTE: "Aguardando reteste", REPROVADO: "Reprovado", FECHADO: "Fechado" };
 const DEMAND_TYPE_LABELS: Record<string, string> = { BUG: "Bugs", MELHORIA: "Melhorias", IMPLEMENTACAO: "Implementações", TAREFA: "Tarefas" };
 
 function pctLabel(value: number | null) { return value === null ? "—" : `${value}%`; }

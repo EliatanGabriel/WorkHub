@@ -10,6 +10,8 @@ import { archiveProjectAction, createMilestoneAction, createProjectLinkAction, d
 import { MilestoneManager } from "@/components/projects/milestone-manager";
 import { ProjectLinksPanel } from "@/components/projects/project-links-panel";
 import { listDemands } from "@/modules/demands/service";
+import { listBugs } from "@/modules/bugs/service";
+import { SeverityBadge, PriorityBadge, StatusBadge } from "@/components/bugs/bug-badges";
 import { listTasks } from "@/modules/tasks/service";
 import { listIdeas } from "@/modules/ideas/service";
 import { listAttachments } from "@/modules/attachments/service";
@@ -22,13 +24,14 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await getProjectById(id);
   if (!project) notFound();
   await migrateLegacyProjectLinks(project.id, [project.link1, project.link2, project.link3]).catch(() => []);
-  const [projectAttachments, relatedDemands, relatedTasks, relatedIdeas, milestones, projectLinks] = await Promise.all([
+  const [projectAttachments, relatedDemands, relatedTasks, relatedIdeas, milestones, projectLinks, relatedBugs] = await Promise.all([
     listAttachments("project", project.id),
     listDemands({ projectId: project.id }),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listIdeas({ projectId: project.id }),
     listMilestoneDetails(project.id),
     listProjectLinks(project.id).catch(() => []),
+    listBugs({ projectId: project.id, sort: "created_desc" }).catch(() => []),
   ]);
   const demandSummary = relatedDemands.reduce((acc, { demand }) => {
     acc.total += 1;
@@ -73,6 +76,28 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
       />
       {project.notes ? <Card><CardHeader><CardTitle>Observações</CardTitle></CardHeader><CardContent className="text-sm whitespace-pre-wrap">{project.notes}</CardContent></Card> : null}
       <AttachmentsPanel entityType="project" entityId={project.id} attachments={projectAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
+
+      {/* Bugs do projeto */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 text-base font-semibold">Bugs do projeto <span className="text-sm font-normal text-muted-foreground">({relatedBugs.length})</span></h2>
+          <Link href={`/bugs?projectId=${project.id}`} className="text-xs font-medium text-primary hover:underline">Ver todos</Link>
+        </div>
+        {relatedBugs.length === 0 ? <Card><CardContent className="py-8 text-center text-sm text-muted-foreground pt-8">Nenhum bug registrado para este projeto.</CardContent></Card> : (
+          <Card><CardContent className="pt-4"><div className="overflow-x-auto"><Table>
+            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Prioridade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs">Atualizado</TableHead></TableRow></TableHeader>
+            <TableBody>{relatedBugs.slice(0, 50).map(({ demand }) => (
+              <TableRow key={demand.id}>
+                <TableCell className="max-w-[320px]"><Link href={`/bugs/${demand.id}`} className="font-medium hover:underline">{demand.title}</Link></TableCell>
+                <TableCell><SeverityBadge severity={demand.severity} /></TableCell>
+                <TableCell><PriorityBadge priority={demand.priority} /></TableCell>
+                <TableCell><StatusBadge status={demand.status} /></TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.updatedAt)}</TableCell>
+              </TableRow>
+            ))}</TableBody>
+          </Table></div></CardContent></Card>
+        )}
+      </section>
       <MilestoneManager projectId={project.id} milestones={milestones} createAction={createMilestoneAction} updateAction={updateMilestoneAction} deleteAction={deleteMilestoneAction} />
 
       <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">

@@ -138,6 +138,17 @@ export const releaseChecklists = sqliteTable("release_checklists", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 }, (t) => [index("release_checklists_version_idx").on(t.versionId)]);
 
+export const bugDetails = sqliteTable("bug_details", {
+  demandId: text("demand_id").primaryKey().references(() => demands.id, { onDelete: "cascade" }),
+  status: text("status", { enum: ["ABERTO", "EM_ANALISE", "EM_DESENVOLVIMENTO", "CORRIGIDO", "AGUARDANDO_RETESTE", "REPROVADO", "FECHADO"] }).notNull().default("ABERTO"),
+  module: text("module"),
+  stepsToReproduce: text("steps_to_reproduce"),
+  expectedResult: text("expected_result"),
+  actualResult: text("actual_result"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+});
+
 export const bugHistory = sqliteTable("bug_history", {
   id: text("id").primaryKey(),
   demandId: text("demand_id").notNull().references(() => demands.id, { onDelete: "cascade" }),
@@ -147,6 +158,15 @@ export const bugHistory = sqliteTable("bug_history", {
   note: text("note"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 }, (t) => [index("bug_history_demand_idx").on(t.demandId)]);
+
+export const bugComments = sqliteTable("bug_comments", {
+  id: text("id").primaryKey(),
+  bugId: text("bug_id").notNull().references(() => demands.id, { onDelete: "cascade" }),
+  authorName: text("author_name").notNull().default("Eliatan"),
+  content: text("content").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
+}, (t) => [index("bug_comments_bug_idx").on(t.bugId)]);
 
 export const workflowStages = sqliteTable("workflow_stages", {
   id: text("id").primaryKey(),

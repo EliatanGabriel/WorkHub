@@ -88,7 +88,7 @@ const WORK_NAV: NavGroup[] = [
       { key: "ideas", title: "Ideias", href: "/ideas", icon: Lightbulb },
       { key: "demands", title: "Demandas", href: "/demands", icon: ListTodo },
       { key: "qa", title: "Bugs e QA", href: "/qa", icon: FlaskConical },
-      { key: "bugs", title: "Bugs", href: "/bugs", icon: Bug },
+      { key: "bugs", title: "Gestão de Bugs", href: "/bugs", icon: Bug },
       { key: "releases", title: "Versões", href: "/releases", icon: GitBranch },
       { key: "workflows", title: "Workflows", href: "/workflows", icon: GitMerge },
       { key: "gantt", title: "Cronograma", href: "/gantt", icon: GanttChartSquare },

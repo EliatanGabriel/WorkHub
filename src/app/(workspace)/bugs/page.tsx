@@ -1,86 +1,119 @@
 import Link from "next/link";
-import { Bug, AlertTriangle, CircleDot, CheckCircle2, RotateCcw, Search, Filter, X, ChevronDown } from "lucide-react";
+import { Bug, AlertTriangle, CircleDot, CheckCircle2, RotateCcw, Search, Filter, X, ChevronDown, KanbanSquare, Table2, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listBugs, getBugSummary, type BugSort } from "@/modules/bugs/service";
+import { listBugs, getBugSummary, getBugQaDashboard, getBugsEvolution, type BugSort } from "@/modules/bugs/service";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
+import { listUsers } from "@/lib/users";
 import { formatDate } from "@/lib/dates";
-import { SeverityBadge, StatusBadge, SEVERITY_LABELS, STATUS_LABELS } from "@/components/bugs/bug-badges";
+import { SEVERITY_LABELS, PRIORITY_LABELS, PriorityBadge, SeverityBadge, StatusBadge } from "@/components/bugs/bug-badges";
+import { BUG_PRIORITY_LABELS, BUG_STATUS_LABELS } from "@/lib/bugs";
 import { BugInlineUpdate } from "@/components/bugs/bug-inline-update";
+import { BugCreateButton } from "@/components/bugs/bug-create-button";
+import { BugKanban } from "@/components/bugs/bug-kanban";
+import { BugsEvolutionChart } from "@/components/dashboard/analytics-charts";
 
 const SORTS: { value: BugSort; label: string }[] = [
-  { value: "severity", label: "Maior severidade" },
+  { value: "created_desc", label: "Data de criação (recente)" },
+  { value: "created_asc", label: "Data de criação (antiga)" },
+  { value: "priority", label: "Prioridade" },
+  { value: "severity", label: "Severidade" },
   { value: "updated_desc", label: "Mais recentemente atualizados" },
   { value: "updated_asc", label: "Mais antigos (atualização)" },
-  { value: "created_desc", label: "Mais recentes" },
-  { value: "created_asc", label: "Mais antigos" },
   { value: "reopened", label: "Mais reaberturas" },
   { value: "status", label: "Status" },
 ];
 
 const selectClass = "h-9 rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
+const REQUIRED_STATUS_OPTIONS = [
+  "ABERTO", "EM_ANALISE", "EM_DESENVOLVIMENTO", "CORRIGIDO", "AGUARDANDO_RETESTE", "REPROVADO", "FECHADO",
+  "BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA",
+].map((k) => [k, BUG_STATUS_LABELS[k] ?? k] as const);
+
+const PRIORITY_OPTIONS = [...Object.entries(PRIORITY_LABELS).filter(([k]) => k === "URGENTE" || k === "ALTA" || k === "MEDIA" || k === "BAIXA"), ["CRITICA", "Crítica"] as const];
+
 export default async function BugsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const from = sp.from ? new Date(sp.from) : undefined;
   const to = sp.to ? new Date(`${sp.to}T23:59:59`) : undefined;
-  const sort = (SORTS.some((s) => s.value === sp.sort) ? sp.sort : "severity") as BugSort;
+  const sort = (SORTS.some((s) => s.value === sp.sort) ? sp.sort : "created_desc") as BugSort;
+  const view = sp.view === "kanban" ? "kanban" : "table";
 
-  const [bugs, summary, releases, projects] = await Promise.all([
-    listBugs({ severity: sp.severity, status: sp.status, projectId: sp.projectId, versionId: sp.versionId, q: sp.q, from, to, sort, openOnly: sp.openOnly === "1" }),
+  const [bugs, summary, qaDashboard, evolution, releases, projects, users] = await Promise.all([
+    listBugs({ severity: sp.severity, status: sp.status, projectId: sp.projectId, assigneeId: sp.assigneeId, priority: sp.priority, versionId: sp.versionId, q: sp.q, from, to, sort, openOnly: sp.openOnly === "1", overdue: sp.overdue === "1" }),
     getBugSummary(),
+    getBugQaDashboard(),
+    getBugsEvolution(30),
     listReleases(),
     listProjects(),
+    listUsers().catch(() => []),
   ]);
 
-  const open = summary.filter((s) => s.status !== "CONCLUIDA" && s.status !== "CANCELADA").reduce((a, s) => a + s.count, 0);
-  const total = summary.reduce((a, s) => a + s.count, 0);
-  const critical = summary.filter((s) => s.severity === "CRITICAL" && s.status !== "CONCLUIDA").reduce((a, s) => a + s.count, 0);
-  const inProgress = summary.filter((s) => s.status === "EM_ANDAMENTO").reduce((a, s) => a + s.count, 0);
-  const resolved = summary.filter((s) => s.status === "CONCLUIDA").reduce((a, s) => a + s.count, 0);
-  const reopened = summary.reduce((a, s) => a + Number(s.reopened ?? 0), 0);
-
-  const versionName = (vid?: string | null) => releases.find((r) => r.version.id === vid)?.version.name ?? null;
-  const hasActiveFilters = Boolean(sp.q || sp.severity || sp.status || sp.projectId || sp.versionId || sp.from || sp.to || sp.openOnly);
+  const hasActiveFilters = Boolean(sp.q || sp.severity || sp.status || sp.projectId || sp.assigneeId || sp.priority || sp.versionId || sp.from || sp.to || sp.openOnly || sp.overdue);
   const filtered = hasActiveFilters;
   const projectLabel = (id?: string) => projects.find((p) => p.id === id)?.name ?? id ?? null;
+
+  const kanbanBugs = bugs.map(({ demand, project, assignee, bugStatus }) => ({
+    id: demand.id,
+    title: demand.title,
+    status: bugStatus,
+    severity: demand.severity,
+    priority: demand.priority,
+    projectName: project?.name ?? null,
+    assigneeName: assignee?.name ?? null,
+    createdAt: demand.createdAt,
+  }));
+
+  const versionName = (vid?: string | null) => releases.find((r) => r.version.id === vid)?.version.name ?? null;
 
   return (
     <div className="space-y-5">
       {/* 1. Cabeçalho */}
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bug className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">Bugs</h1></div>
-          <p className="mt-1 text-sm text-muted-foreground">Gerencie defeitos, acompanhe correções e monitore problemas identificados nos testes.</p>
+          <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Bug className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">Gestão de Bugs</h1></div>
+          <p className="mt-1 text-sm text-muted-foreground">Registre, priorize, acompanhe e solucione problemas identificados em testes e uso dos projetos.</p>
         </div>
-        <p className="text-xs text-muted-foreground">Bugs são criados a partir de execuções de QA (QA › Executar).</p>
+        <BugCreateButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} users={users} />
       </header>
 
-      {/* 2. Indicadores */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Indicadores de bugs">
-        <Stat icon={<Bug className="size-4" />} value={total} label="Total de bugs" href="/bugs" />
-        <Stat icon={<CircleDot className="size-4" />} value={open} label="Bugs abertos" tint="orange" href="/bugs?openOnly=1" />
-        <Stat icon={<AlertTriangle className="size-4" />} value={critical} label="Críticos em aberto" tint="red" href="/bugs?severity=CRITICAL&openOnly=1" />
-        <Stat icon={<CircleDot className="size-4" />} value={inProgress} label="Em correção" tint="amber" href="/bugs?status=EM_ANDAMENTO" />
-        <Stat icon={<CheckCircle2 className="size-4" />} value={resolved} label="Resolvidos" tint="emerald" href="/bugs?status=CONCLUIDA" />
-        <Stat icon={<RotateCcw className="size-4" />} value={reopened} label="Reabertos" tint="red" href={`/bugs?sort=reopened`} />
+      {/* 2. Dashboard de QA */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8" aria-label="Indicadores de QA">
+        <Stat icon={<Bug className="size-4" />} value={qaDashboard.total} label="Total registrados" href="/bugs" />
+        <Stat icon={<CircleDot className="size-4" />} value={qaDashboard.open} label="Bugs abertos" tint="orange" href="/bugs?openOnly=1" />
+        <Stat icon={<FlaskConical className="size-4" />} value={qaDashboard.inDevelopment} label="Em desenvolvimento" tint="amber" href="/bugs?status=EM_DESENVOLVIMENTO" />
+        <Stat icon={<CheckCircle2 className="size-4" />} value={qaDashboard.corrected} label="Corrigidos" tint="emerald" href="/bugs?status=CORRIGIDO" />
+        <Stat icon={<CircleDot className="size-4" />} value={qaDashboard.awaitingRetest} label="Aguardando reteste" tint="amber" href="/bugs?status=AGUARDANDO_RETESTE" />
+        <Stat icon={<AlertTriangle className="size-4" />} value={qaDashboard.reproved} label="Reprovados" tint="red" href="/bugs?status=REPROVADO" />
+        <Stat icon={<AlertTriangle className="size-4" />} value={qaDashboard.critical} label="Bugs críticos" tint="red" href="/bugs?severity=CRITICAL&openOnly=1" />
+        <Stat icon={<CheckCircle2 className="size-4" />} value={qaDashboard.resolutionRate === null ? "—" : `${qaDashboard.resolutionRate}%`} label="Taxa de resolução" tint="emerald" href="/bugs?status=FECHADO" />
       </section>
+
+      {/* legacy summary retained */}
+      <div className="hidden">{summary.length}</div>
+
+      {/* Evolution */}
+      <div className="h-[300px]"><BugsEvolutionChart data={evolution} hasData={evolution.some((item) => item.created > 0 || item.resolved > 0)} /></div>
 
       {/* 3. Pesquisa e filtros */}
       <Card><CardContent className="space-y-3 pt-4">
         <form method="get" className="space-y-3">
           <input type="hidden" name="sort" value={sort} />
+          <input type="hidden" name="view" value={view} />
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[200px] flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input name="q" placeholder="Buscar título ou descrição" defaultValue={sp.q ?? ""} className="h-9 pl-8" aria-label="Pesquisar" /></div>
             <select name="severity" defaultValue={sp.severity ?? ""} className={selectClass} aria-label="Severidade"><option value="">Severidade</option>{Object.entries(SEVERITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            <select name="status" defaultValue={sp.status ?? ""} className={selectClass} aria-label="Status"><option value="">Status</option>{Object.entries(STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <select name="status" defaultValue={sp.status ?? ""} className={selectClass} aria-label="Status"><option value="">Status</option>{REQUIRED_STATUS_OPTIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <select name="projectId" defaultValue={sp.projectId ?? ""} className={selectClass} aria-label="Projeto"><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <select name="assigneeId" defaultValue={sp.assigneeId ?? ""} className={selectClass} aria-label="Responsável"><option value="">Responsável</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
+            <select name="priority" defaultValue={sp.priority ?? ""} className={selectClass} aria-label="Prioridade"><option value="">Prioridade</option>{PRIORITY_OPTIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             <Button type="submit" variant="secondary" size="sm"><Filter className="size-4" /> Filtrar</Button>
-            {hasActiveFilters && <Button variant="ghost" size="sm" render={<Link href="/bugs" />}><X className="size-4" /> Limpar</Button>}
+            {hasActiveFilters && <Button variant="ghost" size="sm" render={<Link href={`/bugs?view=${view}`} />}><X className="size-4" /> Limpar</Button>}
           </div>
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><ChevronDown className="size-3.5 transition-transform group-open:rotate-180" /> Filtros avançados</summary>
@@ -88,43 +121,52 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
               <select name="versionId" defaultValue={sp.versionId ?? ""} className={selectClass} aria-label="Versão"><option value="">Versão</option>{releases.map((r) => <option key={r.version.id} value={r.version.id}>{r.version.name}</option>)}</select>
               <Input type="date" name="from" defaultValue={sp.from ?? ""} className="h-9 w-[150px] text-xs" aria-label="Atualização de" />
               <Input type="date" name="to" defaultValue={sp.to ?? ""} className="h-9 w-[150px] text-xs" aria-label="Atualização até" />
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" name="openOnly" value="1" defaultChecked={sp.openOnly === "1"} /> Somente pendentes</label>
+              <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" name="overdue" value="1" defaultChecked={sp.overdue === "1"} /> Atrasados</label>
             </div>
           </details>
         </form>
-        {hasActiveFilters && <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-3 text-xs"><span className="text-muted-foreground">Filtros ativos:</span>{sp.q && <Chip label={`busca: ${sp.q}`} />}{sp.severity && <Chip label={`severidade: ${SEVERITY_LABELS[sp.severity] ?? sp.severity}`} />}{sp.status && <Chip label={`status: ${STATUS_LABELS[sp.status] ?? sp.status}`} />}{sp.projectId && <Chip label={`projeto: ${projectLabel(sp.projectId)}`} />}{sp.versionId && <Chip label={`versão: ${versionName(sp.versionId) ?? sp.versionId}`} />}{sp.from && <Chip label={`de ${sp.from}`} />}{sp.to && <Chip label={`até ${sp.to}`} />}</div>}
+        {hasActiveFilters && <div className="flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-3 text-xs"><span className="text-muted-foreground">Filtros ativos:</span>{sp.q && <Chip label={`busca: ${sp.q}`} />}{sp.severity && <Chip label={`severidade: ${SEVERITY_LABELS[sp.severity] ?? sp.severity}`} />}{sp.status && <Chip label={`status: ${BUG_STATUS_LABELS[sp.status] ?? sp.status}`} />}{sp.projectId && <Chip label={`projeto: ${projectLabel(sp.projectId)}`} />}{sp.assigneeId && <Chip label={`responsável: ${users.find((u) => u.id === sp.assigneeId)?.name ?? sp.assigneeId}`} />}{sp.priority && <Chip label={`prioridade: ${BUG_PRIORITY_LABELS[sp.priority] ?? sp.priority}`} />}{sp.versionId && <Chip label={`versão: ${versionName(sp.versionId) ?? sp.versionId}`} />}{sp.from && <Chip label={`de ${sp.from}`} />}{sp.to && <Chip label={`até ${sp.to}`} />}{sp.openOnly === "1" && <Chip label="somente pendentes" />}{sp.overdue === "1" && <Chip label="atrasados" />}</div>}
       </CardContent></Card>
 
-      {/* 4. Listagem */}
+      {/* 4. Listagem / Kanban */}
       <Card><CardContent className="pt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-medium">Bugs <span className="text-sm text-muted-foreground">({bugs.length})</span></h2>
-          <form method="get" className="flex items-center gap-2"><HiddenFilters sp={sp} /><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<select name="sort" defaultValue={sort} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs">{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label><Button type="submit" size="sm" variant="ghost" className="h-8 px-2 text-xs">Aplicar</Button></form>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1 rounded-lg border bg-muted/20 p-0.5" role="group" aria-label="Visualização">
+              <Button type="button" size="sm" variant={view === "table" ? "default" : "ghost"} className="h-8 px-2.5" render={<Link href={`/bugs?${new URLSearchParams({ ...definedParams(sp), view: "table" }).toString()}`} />}><Table2 className="size-3.5" /> Tabela</Button>
+              <Button type="button" size="sm" variant={view === "kanban" ? "default" : "ghost"} className="h-8 px-2.5" render={<Link href={`/bugs?${new URLSearchParams({ ...definedParams(sp), view: "kanban" }).toString()}`} />}><KanbanSquare className="size-3.5" /> Kanban</Button>
+            </div>
+            <form method="get" className="flex items-center gap-2"><HiddenFilters sp={sp} /><input type="hidden" name="view" value={view} /><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<select name="sort" defaultValue={sort} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs">{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label><Button type="submit" size="sm" variant="ghost" className="h-8 px-2 text-xs">Aplicar</Button></form>
+          </div>
         </div>
 
         {bugs.length === 0 ? (
           filtered ? (
-            <EmptyState icon="search" title="Nenhum resultado" description="Nenhum bug corresponde à pesquisa ou filtros selecionados." action={<Button size="sm" variant="outline" render={<Link href="/bugs" />}>Limpar filtros</Button>} />
+            <EmptyState icon="search" title="Nenhum resultado" description="Nenhum bug corresponde à pesquisa ou filtros selecionados." action={<Button size="sm" variant="outline" render={<Link href={`/bugs?view=${view}`} />}>Limpar filtros</Button>} />
           ) : (
-            <EmptyState icon="empty" title="Nenhum bug registrado" description="Os bugs identificados nas execuções de QA aparecerão aqui. Registre uma falha em QA > Executar." />
+            <EmptyState icon="empty" title="Nenhum bug registrado" description="Registre um novo bug com + Novo bug ou identifique uma falha em QA > Executar." action={<BugCreateButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} users={users} />} />
           )
+        ) : view === "kanban" ? (
+          <BugKanban bugs={kanbanBugs} />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border/60"><Table>
-            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="text-xs">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs">Versão</TableHead><TableHead className="text-center text-xs">Reaberturas</TableHead><TableHead className="text-xs">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>
-            <TableBody>{bugs.map(({ demand, project, history }) => {
-              const last = history[0];
-              const ver = versionName(demand.versionId) ?? "—";
+            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="text-xs">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Prioridade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs">Responsável</TableHead><TableHead className="text-xs">Criado</TableHead><TableHead className="text-xs">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>
+            <TableBody>{bugs.map(({ demand, project, assignee, bugStatus }) => {
               return <TableRow key={demand.id}>
-                <TableCell className="max-w-[300px]">
+                <TableCell className="max-w-[280px]">
                   <Link href={`/bugs/${demand.id}`} className="font-medium hover:underline">{demand.title}</Link>
                   {demand.description && <p className="line-clamp-1 text-xs text-muted-foreground">{demand.description}</p>}
-                  <p className="text-[11px] text-muted-foreground">Criado {formatDate(demand.createdAt)} · <Link href={`/demands/${demand.id}`} className="hover:underline">demanda</Link></p>
+                  <p className="text-[11px] text-muted-foreground"><Link href={`/demands/${demand.id}`} className="hover:underline">demanda</Link></p>
                 </TableCell>
                 <TableCell className="max-w-[140px] truncate text-muted-foreground">{project?.name ?? "—"}</TableCell>
                 <TableCell><SeverityBadge severity={demand.severity} /></TableCell>
-                <TableCell><StatusBadge status={demand.status} /></TableCell>
-                <TableCell className="text-muted-foreground">{ver}</TableCell>
-                <TableCell className="text-center"><span className={`text-sm font-medium tabular-nums ${demand.reopenedCount > 1 ? "text-red-600 dark:text-red-400" : ""}`}>{demand.reopenedCount}</span></TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.updatedAt)}{last && <p className="text-[10px]">{last.action === "REOPENED" ? "reaberto" : last.action === "UPDATED" ? "atualizado" : last.action}</p>}</TableCell>
+                <TableCell><PriorityBadge priority={demand.priority} /></TableCell>
+                <TableCell><StatusBadge status={bugStatus} /></TableCell>
+                <TableCell className="max-w-[120px] truncate text-muted-foreground">{assignee?.name ?? "—"}</TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.createdAt)}</TableCell>
+                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.updatedAt)}</TableCell>
                 <TableCell className="text-right"><BugInlineUpdate demand={demand} releases={releases} /></TableCell>
               </TableRow>;
             })}</TableBody>
@@ -135,16 +177,18 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
   );
 }
 
+function definedParams(sp: Record<string, string | undefined>) { return Object.fromEntries(Object.entries(sp).filter(([, v]) => Boolean(v))) as Record<string, string>; }
+
 function HiddenFilters({ sp }: { sp: Record<string, string | undefined> }) {
-  const keys = ["q", "severity", "status", "projectId", "versionId", "from", "to"];
+  const keys = ["q", "severity", "status", "projectId", "assigneeId", "priority", "versionId", "from", "to", "openOnly", "overdue"];
   return <>{keys.filter((k) => sp[k]).map((k) => <input key={k} type="hidden" name={k} value={sp[k]} />)}</>;
 }
 
 function Chip({ label }: { label: string }) { return <span className="rounded-md border border-border/60 bg-muted/40 px-1.5 py-0.5">{label}</span>; }
 
-function Stat({ icon, value, label, tint = "primary", href }: { icon: React.ReactNode; value: number; label: string; tint?: string; href?: string }) {
+function Stat({ icon, value, label, tint = "primary", href }: { icon: React.ReactNode; value: number | string; label: string; tint?: string; href?: string }) {
   const tints: Record<string, string> = { primary: "bg-primary/10 text-primary", red: "bg-red-500/10 text-red-600 dark:text-red-400", orange: "bg-orange-500/10 text-orange-600 dark:text-orange-400", amber: "bg-amber-500/10 text-amber-600 dark:text-amber-400", emerald: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", muted: "bg-muted text-muted-foreground" };
-  const body = (<CardContent className="flex items-center gap-3 p-4"><span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${tints[tint] ?? tints.primary}`}>{icon}</span><div className="min-w-0"><p className="text-2xl font-semibold leading-none tabular-nums">{value}</p><p className="mt-1 truncate text-xs font-medium text-muted-foreground">{label}</p></div></CardContent>);
+  const body = (<CardContent className="flex items-center gap-3 p-3"><span className={`flex size-8 shrink-0 items-center justify-center rounded-lg ${tints[tint] ?? tints.primary}`}>{icon}</span><div className="min-w-0"><p className="text-xl font-semibold leading-none tabular-nums">{value}</p><p className="mt-1 truncate text-[11px] font-medium text-muted-foreground">{label}</p></div></CardContent>);
   const inner = href ? <Link href={href} className="block transition-shadow hover:ring-1 hover:ring-border">{body}</Link> : body;
   return <Card className="transition-shadow">{inner}</Card>;
 }

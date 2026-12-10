@@ -80,9 +80,11 @@ export const releaseChecklistFormSchema = z.object({
   title: z.string().trim().min(1).max(200),
 });
 
+export const BUG_STATUS_VALUES_FULL = ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA", "ABERTO", "EM_ANALISE", "EM_DESENVOLVIMENTO", "CORRIGIDO", "AGUARDANDO_RETESTE", "REPROVADO", "FECHADO"] as const;
+
 export const bugUpdateSchema = z.object({
   severity: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
-  status: z.enum(["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]),
+  status: z.enum(BUG_STATUS_VALUES_FULL),
   resolutionNotes: z.string().trim().max(5000).optional().or(z.literal("")),
   versionId: optionalId,
 });

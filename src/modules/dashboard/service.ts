@@ -3,10 +3,11 @@ import { db } from "@/lib/db/client";
 import { calendarEvents, categories, demands, projects, qaExecutions, tasks } from "@/lib/db/schema";
 import { toDateKey } from "@/lib/dates";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
+import { isBugResolved } from "@/lib/bugs";
 import { getSettings } from "@/modules/settings/service";
 
-const priorityRank: Record<string, number> = { CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
-const CLOSED_STATUSES = ["CONCLUIDA", "CANCELADA"];
+const priorityRank: Record<string, number> = { URGENTE: 0, CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
+const CLOSED_STATUSES = ["CONCLUIDA", "CANCELADA", "FECHADO"];
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function startOfDay(date: Date) {
@@ -178,7 +179,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   try { settings = await getSettings(); } catch (e) { console.warn("Dashboard: failed to fetch settings", e); }
 
   const isOpen = (status: string) => !CLOSED_STATUSES.includes(status);
-  const isBugResolved = (status: string) => status === "CONCLUIDA";
+  // `isBugResolved` imported from @/lib/bugs (CORRIGIDO / FECHADO / CONCLUIDA).
 
   /* ---------- Tasks (existing) ---------- */
   const openTasks = taskRows.filter(({ task }) => isOpen(task.status));
@@ -254,7 +255,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   const bugsCreatedInPeriod = bugRows.filter(({ demand }) => inPeriod(demand.createdAt, start, end));
   const bugsCreatedInPrevPeriod = bugRows.filter(({ demand }) => inPeriod(demand.createdAt, previousStart, previousEnd));
   const bugCompletedAt = ({ demand }: { demand: { completedAt?: Date | null; resolvedAt?: Date | null; updatedAt?: Date | null; status: string } }) =>
-    demand.completedAt ?? demand.resolvedAt ?? (demand.status === "CONCLUIDA" ? demand.updatedAt : null);
+    demand.completedAt ?? demand.resolvedAt ?? (isBugResolved(demand.status) ? demand.updatedAt : null);
   const bugsResolvedInPeriod = bugRows.filter((row) => isBugResolved(row.demand.status) && inPeriod(bugCompletedAt(row), start, end));
   const bugsResolvedInPrevPeriod = bugRows.filter((row) => isBugResolved(row.demand.status) && inPeriod(bugCompletedAt(row), previousStart, previousEnd));
   const bugsResolvedTotal = bugRows.filter(({ demand }) => isBugResolved(demand.status)).length;
@@ -360,7 +361,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   const progressListSorted = [...progressList].sort((a, b) => (b.progress ?? -1) - (a.progress ?? -1)).slice(0, 8);
 
   /* ============================ Demands analysis ============================ */
-  const DEMAND_STATUSES = ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"] as const;
+  const DEMAND_STATUSES = ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA", "ABERTO", "EM_ANALISE", "EM_DESENVOLVIMENTO", "CORRIGIDO", "AGUARDANDO_RETESTE", "REPROVADO", "FECHADO"] as const;
   const DEMAND_TYPES = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
   const demandByStatus = DEMAND_STATUSES.map((status) => ({ key: status, count: demandRows.filter(({ demand }) => demand.status === status).length })).filter((s) => s.count > 0);
   const demandByType = DEMAND_TYPES.map((type) => ({ key: type, count: demandRows.filter(({ demand }) => demand.type === type).length })).filter((s) => s.count > 0);
