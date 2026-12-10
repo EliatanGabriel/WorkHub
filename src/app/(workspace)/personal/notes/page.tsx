@@ -1,28 +1,29 @@
-"use client";
-
 import { PersonalNotes } from "@/components/personal/personal-notes";
-import { listPersonalNotes } from "@/modules/personal/service";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { listPersonalNoteCategories, listPersonalNotes } from "@/modules/personal/service";
 
-function PersonalNotesPage() {
-  const searchParams = useSearchParams();
-  const q = searchParams.get("q") ?? undefined;
-  const category = searchParams.get("category"); // can be string | null
-  const sp = {
-    q,
-    category: category ?? undefined, // convert null to undefined
-    favorites: searchParams.get("favorites") === "true",
-    archived: searchParams.get("archived") === "true",
-  };
+type Note = {
+  id: string;
+  title: string;
+  content: string;
+  category: string | null;
+  favorite: boolean;
+  archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+};
 
-  const [notes, setNotes] = useState<any[]>([]);
+export default async function PersonalNotesPage() {
+  const [active, archived, knownCategories] = await Promise.all([
+    listPersonalNotes(),
+    listPersonalNotes({ archived: true }),
+    listPersonalNoteCategories(),
+  ]);
 
-  useEffect(() => {
-    listPersonalNotes(sp).then(setNotes);
-  }, [sp]);
+  const notes: Note[] = [
+    ...(active as Note[]),
+    ...(archived as Note[]),
+  ];
+  const categories = (knownCategories as string[]) ?? [];
 
-  return <PersonalNotes notes={notes} pathname={window.location.pathname} />;
+  return <PersonalNotes notes={notes} categories={categories} />;
 }
-
-export default PersonalNotesPage;

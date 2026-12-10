@@ -253,10 +253,15 @@ function TaskCard({
               <Tag className="size-3" aria-hidden={true} />
               {task.categoryName ?? "Sem categoria"}
             </span>
-            {dueLabel && (
+            {dueLabel ? (
               <span className={`inline-flex items-center gap-1 ${overdue ? "text-destructive" : ""}`}>
                 <CalendarDays className="size-3" aria-hidden={true} />
                 {dueLabel}
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays className="size-3" aria-hidden={true} />
+                Sem vencimento
               </span>
             )}
             {task.subtasks.length > 0 && <span>{doneSubtasks}/{task.subtasks.length} subtarefas</span>}
@@ -264,7 +269,7 @@ function TaskCard({
           </span>
         </button>
 
-        <span className="hidden shrink-0 items-center gap-1 text-[11px] text-muted-foreground sm:inline-flex">
+        <span className="shrink-0 items-center gap-1 text-[11px] text-muted-foreground inline-flex">
           <PriorityIcon priority={task.priority} />
           {PRIORITY_LABELS[task.priority]}
         </span>
