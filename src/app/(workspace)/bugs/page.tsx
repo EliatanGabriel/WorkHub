@@ -5,7 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
-import { listBugs, getBugSummary, getBugQaDashboard, getBugsEvolution, type BugSort } from "@/modules/bugs/service";
+import { listBugs, getBugQaDashboard, getBugsEvolution, type BugSort } from "@/modules/bugs/service";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
 import { listUsers } from "@/lib/users";
@@ -15,7 +15,10 @@ import { BUG_PRIORITY_LABELS, BUG_STATUS_LABELS } from "@/lib/bugs";
 import { BugInlineUpdate } from "@/components/bugs/bug-inline-update";
 import { BugCreateButton } from "@/components/bugs/bug-create-button";
 import { BugKanban } from "@/components/bugs/bug-kanban";
-import { BugsEvolutionChart } from "@/components/dashboard/analytics-charts";
+import { BugsEvolutionChart } from "@/components/dashboard/bugs-evolution-lazy";
+
+
+
 
 const SORTS: { value: BugSort; label: string }[] = [
   { value: "created_desc", label: "Data de criação (recente)" },
@@ -44,9 +47,8 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
   const sort = (SORTS.some((s) => s.value === sp.sort) ? sp.sort : "created_desc") as BugSort;
   const view = sp.view === "kanban" ? "kanban" : "table";
 
-  const [bugs, summary, qaDashboard, evolution, releases, projects, users] = await Promise.all([
+  const [bugs, qaDashboard, evolution, releases, projects, users] = await Promise.all([
     listBugs({ severity: sp.severity, status: sp.status, projectId: sp.projectId, assigneeId: sp.assigneeId, priority: sp.priority, versionId: sp.versionId, q: sp.q, from, to, sort, openOnly: sp.openOnly === "1", overdue: sp.overdue === "1" }),
-    getBugSummary(),
     getBugQaDashboard(),
     getBugsEvolution(30),
     listReleases(),
@@ -93,9 +95,6 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
         <Stat icon={<AlertTriangle className="size-4" />} value={qaDashboard.critical} label="Bugs críticos" tint="red" href="/bugs?severity=CRITICAL&openOnly=1" />
         <Stat icon={<CheckCircle2 className="size-4" />} value={qaDashboard.resolutionRate === null ? "—" : `${qaDashboard.resolutionRate}%`} label="Taxa de resolução" tint="emerald" href="/bugs?status=FECHADO" />
       </section>
-
-      {/* legacy summary retained */}
-      <div className="hidden">{summary.length}</div>
 
       {/* Evolution */}
       <div className="h-[300px]"><BugsEvolutionChart data={evolution} hasData={evolution.some((item) => item.created > 0 || item.resolved > 0)} /></div>

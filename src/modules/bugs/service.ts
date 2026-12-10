@@ -56,6 +56,7 @@ export type BugFilters = {
   sort?: BugSort;
   openOnly?: boolean;
   overdue?: boolean;
+  includeHistory?: boolean;
 };
 
 function baseConditions(filters?: BugFilters) {
@@ -97,7 +98,9 @@ export async function listBugs(filters?: BugFilters) {
     .leftJoin(users, eq(demands.assigneeId, users.id))
     .leftJoin(bugDetails, eq(bugDetails.demandId, demands.id))
     .where(and(...conditions)).orderBy(orderFor(filters?.sort)).limit(500);
-  const history = await db.select().from(bugHistory).orderBy(desc(bugHistory.createdAt)).limit(2000);
+  const history = filters?.includeHistory
+    ? await db.select().from(bugHistory).orderBy(desc(bugHistory.createdAt)).limit(2000)
+    : [];
   let mapped = rows.map((row) => {
     const bugStatus = effectiveBugStatus(row.demand.status, row.details?.status);
     return { ...row, bugStatus, details: row.details, history: history.filter((h) => h.demandId === row.demand.id) };

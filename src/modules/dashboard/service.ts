@@ -156,7 +156,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
 
   const period = resolveAnalyticsPeriod(options, now);
 
-  // Try each query independently; if one fails, use empty defaults so the rest of the dashboard still renders
+  // Independent reads run concurrently; per-query failures use empty defaults.
   /* eslint-disable @typescript-eslint/no-explicit-any */
   let projectRows: any[] = [];
   let demandRows: any[] = [];
@@ -167,16 +167,37 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   let settings: any = {};
   /* eslint-enable @typescript-eslint/no-explicit-any */
 
-  try { projectRows = await db.select().from(projects); } catch (e) { console.warn("Dashboard: failed to fetch projects", e); }
-  try { demandRows = await db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch demands", e); }
-  try { taskRows = await db.select({ task: tasks, category: categories, project: projects }).from(tasks).leftJoin(categories, eq(tasks.categoryId, categories.id)).leftJoin(projects, eq(tasks.projectId, projects.id)); } catch (e) { console.warn("Dashboard: failed to fetch tasks", e); }
-  try { eventRows = await db.select({ event: calendarEvents, project: projects }).from(calendarEvents).leftJoin(projects, eq(calendarEvents.projectId, projects.id)).where(gte(calendarEvents.startAt, dayStart)).orderBy(calendarEvents.startAt).limit(12); } catch (e) { console.warn("Dashboard: failed to fetch events", e); }
-  try {
-    const rows = await db.select({ result: qaExecutions.result, executedAt: qaExecutions.executedAt, demandId: qaExecutions.demandId, caseId: qaExecutions.caseId, isRetest: qaExecutions.isRetest }).from(qaExecutions);
-    qaExecutionRows = rows.map((r) => ({ result: r.result, executedAt: r.executedAt ? new Date(r.executedAt) : new Date(0), demandId: r.demandId ?? null, caseId: r.caseId, isRetest: Boolean(r.isRetest) }));
-  } catch (e) { console.warn("Dashboard: failed to fetch QA data", e); }
-  try { recent = await getRecentActivities(12); } catch (e) { console.warn("Dashboard: failed to fetch recent activities", e); }
-  try { settings = await getSettings(); } catch (e) { console.warn("Dashboard: failed to fetch settings", e); }
+  async function safe<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
+    try { return await promise; } catch (e) { console.warn(`Dashboard: failed to fetch ${label}`, e); return fallback; }
+  }
+
+  const [
+    projectResult,
+    demandResult,
+    taskResult,
+    eventResult,
+    qaExecutionResult,
+    recentResult,
+    settingsResult,
+  ] = await Promise.all([
+    safe("projects", db.select().from(projects), []),
+    safe("demands", db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id)), []),
+    safe("tasks", db.select({ task: tasks, category: categories, project: projects }).from(tasks).leftJoin(categories, eq(tasks.categoryId, categories.id)).leftJoin(projects, eq(tasks.projectId, projects.id)), []),
+    safe("events", db.select({ event: calendarEvents, project: projects }).from(calendarEvents).leftJoin(projects, eq(calendarEvents.projectId, projects.id)).where(gte(calendarEvents.startAt, dayStart)).orderBy(calendarEvents.startAt).limit(12), []),
+    safe("QA data", db.select({ result: qaExecutions.result, executedAt: qaExecutions.executedAt, demandId: qaExecutions.demandId, caseId: qaExecutions.caseId, isRetest: qaExecutions.isRetest }).from(qaExecutions).then((rows) =>
+      rows.map((r) => ({ result: r.result, executedAt: r.executedAt ? new Date(r.executedAt) : new Date(0), demandId: r.demandId ?? null, caseId: r.caseId, isRetest: Boolean(r.isRetest) })),
+    ), [] as QaExecutionRow[]),
+    safe("recent activities", getRecentActivities(12), []),
+    safe("settings", getSettings(), {} as Awaited<ReturnType<typeof getSettings>>),
+  ]);
+
+  projectRows = projectResult as any[];
+  demandRows = demandResult as any[];
+  taskRows = taskResult as any[];
+  eventRows = eventResult as any[];
+  qaExecutionRows = qaExecutionResult as QaExecutionRow[];
+  recent = recentResult as any[];
+  settings = settingsResult;
 
   const isOpen = (status: string) => !CLOSED_STATUSES.includes(status);
   // `isBugResolved` imported from @/lib/bugs (CORRIGIDO / FECHADO / CONCLUIDA).

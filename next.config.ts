@@ -11,6 +11,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   reactCompiler: true,
   turbopack: { root: __dirname },
+  experimental: { optimizePackageImports: ["lucide-react", "recharts"] },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
