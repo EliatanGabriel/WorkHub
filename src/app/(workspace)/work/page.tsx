@@ -1,18 +1,11 @@
 import Link from "next/link";
 import { BarChart3, CalendarDays } from "lucide-react";
-import { getDashboardSnapshot } from "@/modules/dashboard/service";
+import { getDashboardSnapshot, normalizeAnalyticsPeriod, type AnalyticsPeriod } from "@/modules/dashboard/service";
 import { getDashboardSettings } from "@/modules/dashboard/actions";
 import { formatDate } from "@/lib/dates";
-import { cn } from "@/lib/utils";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
-import {
-  ActivityFeed,
-  DashboardEmptyNote,
-  DaySummary,
-  KpiGroups,
-  UpcomingPanel,
-} from "@/components/dashboard/dashboard-widgets";
-import { TaskFlowChart, WorkMixChart } from "@/components/dashboard/dashboard-charts";
+import { AnalyticsDashboard } from "@/components/dashboard/analytics-dashboard";
+import { DashboardEmptyNote, DaySummary, UpcomingPanel } from "@/components/dashboard/dashboard-widgets";
 
 const WEEKDAY = new Intl.DateTimeFormat("pt-BR", { weekday: "long" });
 
@@ -20,9 +13,21 @@ function capitalize(value: string) {
   return value.charAt(0).toUpperCase() + value.slice(1);
 }
 
-export default async function DashboardPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+function firstParam(value: string | string[] | undefined): string | undefined {
+  if (Array.isArray(value)) return value[0];
+  return value ?? undefined;
+}
+
+export default async function DashboardPage({ searchParams }: { searchParams?: Promise<SearchParams> }) {
+  const sp = (await searchParams) ?? {};
+  const period: AnalyticsPeriod = normalizeAnalyticsPeriod(firstParam(sp.period));
+  const customFrom = firstParam(sp.from);
+  const customTo = firstParam(sp.to);
+
   const [snapshot, dashboardSettings] = await Promise.all([
-    getDashboardSnapshot(),
+    getDashboardSnapshot({ period, from: customFrom, to: customTo }),
     getDashboardSettings(),
   ]);
   const visible = new Set<string>(dashboardSettings.widgets);
@@ -31,18 +36,14 @@ export default async function DashboardPage() {
   const dateChip = `${capitalize(WEEKDAY.format(snapshot.today.date))}, ${formatDate(snapshot.today.date)}`;
 
   return (
-    <div className="space-y-5">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <DashboardGreeting
-            name="Eliatan"
-            fallbackHour={new Date().getHours()}
-            as="h1"
-            className="text-2xl font-semibold tracking-tight"
-          />
-          <p className="text-sm text-muted-foreground">Visão geral da sua produtividade.</p>
+    <div className="space-y-4">
+      <header className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <DashboardGreeting name="Eliatan" fallbackHour={new Date().getHours()} as="h1" className="text-sm font-medium text-muted-foreground" />
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight">Analytics / Visão geral</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Indicadores e análises da sua produtividade.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="hidden items-center gap-1.5 rounded-md border border-border/60 bg-card px-2.5 py-1.5 text-xs text-muted-foreground sm:inline-flex">
             <CalendarDays className="size-3.5" />
             {dateChip}
@@ -57,34 +58,18 @@ export default async function DashboardPage() {
         </div>
       </header>
 
+      <AnalyticsDashboard
+        snapshot={snapshot}
+        period={period}
+        customFrom={customFrom}
+        customTo={customTo}
+        showRecentActivity={showActivity}
+      />
+
+      {/* Preserved existing dashboard functionality */}
       {visible.has("summary") && <DaySummary snapshot={snapshot} />}
-      {visible.has("metrics") && <KpiGroups snapshot={snapshot} />}
 
-      {visible.has("charts") && (
-        <div className="grid gap-4 xl:grid-cols-5">
-          <div className="xl:col-span-3">
-            <TaskFlowChart data={snapshot.charts.flow} hasData={snapshot.charts.hasFlowData} />
-          </div>
-          <div className="xl:col-span-2">
-            <WorkMixChart data={snapshot.charts.openItems} hasData={snapshot.charts.hasOpenItems} />
-          </div>
-        </div>
-      )}
-
-      {(showActivity || showAgenda) && (
-        <div className={cn("grid gap-4", showActivity && showAgenda && "lg:grid-cols-2 xl:grid-cols-3")}>
-          {showActivity && (
-            <div className={cn(showAgenda && "xl:col-span-2")}>
-              <ActivityFeed activities={snapshot.recent} />
-            </div>
-          )}
-          {showAgenda && (
-            <div>
-              <UpcomingPanel snapshot={snapshot} />
-            </div>
-          )}
-        </div>
-      )}
+      {showAgenda && <UpcomingPanel snapshot={snapshot} />}
 
       {visible.size === 0 && <DashboardEmptyNote />}
     </div>

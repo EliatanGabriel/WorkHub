@@ -94,6 +94,22 @@ const ACTIVITY_TONE: Record<string, string> = {
   time_entry: "bg-orange-500/10 text-orange-600 dark:text-orange-400",
 };
 
+const ACTIVITY_TYPE_LABELS: Record<string, string> = {
+  project: "Projeto",
+  milestone: "Marco",
+  demand: "Demanda",
+  bug: "Bug",
+  task: "Tarefa",
+  qa_execution: "QA",
+  qa_run: "QA",
+  inbox_item: "Inbox",
+  timer: "Tempo",
+  time_entry: "Tempo",
+  release: "Release",
+  template: "Template",
+  activity_report: "Relatório",
+};
+
 const PRIORITY_DOT: Record<string, string> = {
   CRITICA: "bg-red-500",
   ALTA: "bg-amber-500",
@@ -299,12 +315,17 @@ export function ActivityFeed({ activities }: { activities: RecentActivity[] }) {
               const content = (
                 <span className="block text-sm leading-snug text-foreground group-hover:text-primary">{item.text}</span>
               );
+              const typeLabel = ACTIVITY_TYPE_LABELS[item.entityType] ?? "Atividade";
               return (
                 <li key={item.id} className="flex items-start gap-3 py-2.5 first:pt-1 last:pb-1">
                   <div className={cn("mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg", tone)}>
                     <Icon className="size-4" />
                   </div>
                   <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted-foreground">{typeLabel}</span>
+                      <span className="truncate text-[11px] text-muted-foreground">{formatDateTime(item.date)}</span>
+                    </div>
                     {item.href ? (
                       <Link href={item.href} className="group block">
                         {content}
@@ -312,7 +333,6 @@ export function ActivityFeed({ activities }: { activities: RecentActivity[] }) {
                     ) : (
                       content
                     )}
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{formatDateTime(item.date)}</p>
                   </div>
                 </li>
               );
