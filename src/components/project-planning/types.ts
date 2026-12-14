@@ -73,6 +73,8 @@ export type StrategyRecord = {
   valueProposition: string | null;
   revenueSources: string | null;
   requirementsConstraints: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type ArchitectureRecord = {
@@ -92,6 +94,8 @@ export type ArchitectureRecord = {
   flowDescription: string | null;
   importantFlows: string | null;
   businessRules: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type DataModelRecord = {
@@ -106,6 +110,8 @@ export type DataModelRecord = {
   integrityRules: string | null;
   notes: string | null;
   diagram: string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type TechnologyRecord = {
@@ -118,6 +124,8 @@ export type TechnologyRecord = {
   notes: string | null;
   status: TechnologyStatus;
   position: number;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type ModuleRecord = {
@@ -126,6 +134,8 @@ export type ModuleRecord = {
   name: string;
   description: string | null;
   position: number;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type FeatureRecord = {
@@ -140,6 +150,8 @@ export type FeatureRecord = {
   requirements: string | null;
   technicalNotes: string | null;
   position: number;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type StageRecord = {
@@ -153,6 +165,8 @@ export type StageRecord = {
   priority: PlanningPriority;
   notes: string | null;
   position: number;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type DocumentRecord = {
@@ -175,6 +189,8 @@ export type AdrRecord = {
   rationale: string | null;
   consequences: string | null;
   decisionDate: Date | string | null;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
 };
 
 export type ProjectPlanningBundle = {
