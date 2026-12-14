@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const dashboards = ["/dashboard", "/work", "/personal", "/growth", "/finance", "/qa"] as const;
+const dashboards = ["/dashboard", "/work", "/qa"] as const;
 
 for (const [label, hour] of [
   ["Bom dia", 8],

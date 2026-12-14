@@ -27,6 +27,12 @@ Monólito modular Next.js 16.4.6 App Router, TypeScript strict, Drizzle/libSQL, 
 - Reuso: tabela `projects` para dados compartilhados; `assertAccess()`, `logActivity()`, `revalidatePath()` e componentes `ui/*`/`shared/form-parts`. **Conforme**.
 - Limitação: o WorkHub não possui sessão por usuário (`assertAccess()` é no-op e o gate é senha compartilhada via proxy). A autorização por usuário depende de autenticação real (Better Auth) e não é garantida por este módulo. **Pendente**.
 
+## Espaços (remoção de Pessoal/Finanças)
+- Único espaço restante: **Trabalho** (`src/lib/spaces.ts` com `SPACE_IDS = ["work"]`). **Implementado**.
+- Removidos rotas/módulos/componentes de Organização Pessoal (`/personal`), Desenvolvimento pessoal (`/growth`) e Finanças (`/finance`), incluindo APIs `/api/finance/*` e cron de recorrência financeira. **Implementado**.
+- Dashboard geral e sidebar passaram a operar somente com o espaço Trabalho (métricas, pendências e atividades). **Implementado**.
+- Tabelas removidas via migration `0025_remove_personal_finance_spaces.sql` (36 tabelas `personal_*`/`growth_*`/`finance_*`/`saved_links`), com limpeza do calendário pessoal (`calendar-personal-life`) e de `space_settings` órfãos. **Implementado**.
+
 ## Anexos
 - Upload: valida/entidade existe -> gera `storagePath` determinístico -> registra `PENDING_UPLOAD` antes da escrita -> salva storage -> insere metadado -> COMPLETED; falhas registram FAILED com `storagePath`/fase/compensação. **Implementado/Testado localmente**.
 - Delete: PENDING_DELETE -> remove metadado DB -> remove storage -> COMPLETED/FAILED. Idempotente. **Implementado/Testado localmente**.

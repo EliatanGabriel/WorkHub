@@ -6,14 +6,8 @@ import {
   CalendarDays,
   CheckCircle2,
   Clock3,
-  Flame,
   FolderKanban,
-  GraduationCap,
-  Target,
-  UserRound,
-  Wallet,
   Bug,
-  Activity,
   ChevronRight,
   FileText,
 } from "lucide-react";
@@ -21,14 +15,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { getGeneralDashboard, type PendingItem, type SpaceKey } from "@/modules/dashboard/general-service";
-import { formatMinor } from "@/modules/finance/money";
 
 export const dynamic = "force-dynamic";
 
 const spaceMeta: Record<SpaceKey, { label: string; href: string; tone: string; soft: string; icon: React.ComponentType<{ className?: string }> }> = {
   work: { label: "Trabalho", href: "/work", tone: "text-blue-600", soft: "bg-blue-500/10 text-blue-700", icon: Briefcase },
-  personal: { label: "Organização pessoal", href: "/personal", tone: "text-emerald-600", soft: "bg-emerald-500/10 text-emerald-700", icon: UserRound },
-  finance: { label: "Finanças", href: "/finance", tone: "text-orange-600", soft: "bg-orange-500/10 text-orange-700", icon: Wallet },
 };
 
 const urgencyMeta: Record<PendingItem["urgency"], { label: string; className: string }> = {
@@ -111,18 +102,11 @@ function PendingBadge({ item }: { item: PendingItem }) {
   return <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-medium ${urg.className}`}>{urg.label}</span>;
 }
 
-function buildHref(base: string, params: Record<string, string | undefined>) {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) { if (v) sp.set(k, v); }
-  const q = sp.toString();
-  return q ? `${base}?${q}` : base;
-}
-
 export default async function GeneralDashboard({ searchParams }: { searchParams?: Promise<{ period?: string; space?: string }> }) {
   const sp = (await searchParams) ?? {};
   const period = ["7d", "30d", "90d"].includes(sp.period ?? "") ? sp.period! : "7d";
   const rawSpace = sp.space ?? "";
-  const spaceFilter = rawSpace === "growth" ? "personal" : ["all", "work", "personal", "finance"].includes(rawSpace) ? rawSpace : "all";
+  const spaceFilter = rawSpace === "work" ? "work" : "all";
   const data = await getGeneralDashboard({ period, activitySpace: spaceFilter, activityLimit: 12 });
 
   const now = new Date();
@@ -131,12 +115,9 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
 
   const metrics = [
     { label: "Projetos ativos", value: data.workSummary.activeProjects, hint: "Trabalho", href: "/projects", icon: FolderKanban, tone: "bg-blue-500/10 text-blue-600" },
-    { label: "Tarefas pendentes", value: data.workSummary.pendingTasks + data.personalSummary.pendingTasks, hint: `${data.workSummary.pendingTasks} trabalho · ${data.personalSummary.pendingTasks} pessoal`, href: "/tasks", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-600" },
+    { label: "Tarefas pendentes", value: data.workSummary.pendingTasks, hint: "Trabalho", href: "/tasks", icon: CheckCircle2, tone: "bg-emerald-500/10 text-emerald-600" },
     { label: "Bugs abertos", value: data.workSummary.openBugs, hint: "Qualidade", href: "/bugs", icon: Bug, tone: "bg-red-500/10 text-red-600" },
-    { label: "Metas ativas", value: data.growthSummary.activeGoals, hint: `${data.growthSummary.averageGoalProgress}% progresso médio`, href: "/growth/goals", icon: Target, tone: "bg-indigo-500/10 text-indigo-600" },
-    { label: "Hábitos pendentes", value: data.personalSummary.habitsPending, hint: `${data.personalSummary.habitsDone} concluídos hoje`, href: "/personal/habits", icon: Flame, tone: "bg-amber-500/10 text-amber-600" },
-    { label: "Saldo consolidado", value: formatMinor(data.financeSummary.totalBalanceMinor), hint: "Contas e carteiras", href: "/finance/accounts", icon: Wallet, tone: "bg-orange-500/10 text-orange-600" },
-    { label: "Compromissos hoje", value: data.upcoming.length, hint: `${data.workEventsCount} trabalho · ${data.personalEventsCount} pessoal`, href: "/calendar", icon: CalendarDays, tone: "bg-sky-500/10 text-sky-600" },
+    { label: "Compromissos hoje", value: data.upcoming.length, hint: "Agenda de trabalho", href: "/calendar", icon: CalendarDays, tone: "bg-sky-500/10 text-sky-600" },
   ];
 
   return (
@@ -151,15 +132,13 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
               as="h1"
               className="text-2xl font-semibold tracking-tight md:text-3xl"
             />
-            <p className="text-sm text-muted-foreground">{capitalizedDate}. Aqui está o panorama real dos seus espaços.</p>
+            <p className="text-sm text-muted-foreground">{capitalizedDate}. Aqui está o panorama real do seu trabalho.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-2 rounded-full border bg-background/80 px-3 py-1.5 text-xs text-muted-foreground">
               <Clock3 className="size-3.5" /> {data.today}
             </span>
             <Link href="/work" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Trabalho</Link>
-            <Link href="/personal" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Pessoal</Link>
-            <Link href="/finance" className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">Finanças</Link>
           </div>
         </div>
       </header>
@@ -197,46 +176,6 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           />
         </SpaceCard>
 
-        <SpaceCard title="Organização pessoal" href="/personal" icon={UserRound} tone="bg-emerald-500/10 text-emerald-600">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Tarefas do dia</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.todayTasks}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Tarefas atrasadas</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.overdueTasks}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Próximos eventos</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.upcomingEvents}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Hábitos pendentes</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.habitsPending}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Hábitos concluídos</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.habitsDone}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Progresso diário</p><p className="mt-1 text-xl font-semibold">{data.personalSummary.dailyProgress}%</p></div>
-          </div>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between px-2"><p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Progresso de hoje</p><span className="text-xs text-muted-foreground">{data.personalSummary.dailyProgress}%</span></div>
-            <div className="mx-2 h-2 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.min(100, data.personalSummary.dailyProgress)}%` }} /></div>
-          </div>
-          <div className="space-y-1 border-t pt-3">
-            <p className="flex items-center gap-1.5 px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"><GraduationCap className="size-3.5" /> Desenvolvimento</p>
-            <StatRow label="Metas em andamento" value={data.growthSummary.activeGoals} href="/growth/goals" />
-            <StatRow label="Progresso médio" value={`${data.growthSummary.averageGoalProgress}%`} href="/growth/goals" />
-            <StatRow label="Estudos programados" value={data.growthSummary.scheduledStudies} href="/growth/studies" />
-            <StatRow label="Projetos pessoais" value={data.growthSummary.activeProjects} href="/growth/projects" />
-          </div>
-        </SpaceCard>
-
-        <SpaceCard title="Finanças" href="/finance" icon={Wallet} tone="bg-orange-500/10 text-orange-600">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Saldo consolidado</p><p className="mt-1 text-lg font-semibold">{formatMinor(data.financeSummary.totalBalanceMinor)}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Resultado do mês</p><p className={`mt-1 text-lg font-semibold ${data.financeSummary.resultMinor >= 0 ? "text-emerald-600" : "text-red-600"}`}>{formatMinor(data.financeSummary.resultMinor)}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Receitas do mês</p><p className="mt-1 text-lg font-semibold text-emerald-600">{formatMinor(data.financeSummary.incomeMinor)}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Despesas do mês</p><p className="mt-1 text-lg font-semibold text-red-600">{formatMinor(data.financeSummary.expensesMinor)}</p></div>
-          </div>
-          <div className="space-y-1">
-            <p className="px-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Próximos vencimentos</p>
-            <StatRow label="Contas a pagar pendentes" value={data.financeSummary.payablesCount} href="/finance/payables" />
-            {data.financeSummary.nextDue.length ? data.financeSummary.nextDue.map((p) => (
-              <Link key={p.id} href="/finance/payables" className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60">
-                <span className="truncate">{p.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{formatDateLabel(p.dueDate)} · {formatMinor(p.amountMinor)}</span>
-              </Link>
-            )) : <p className="px-2 py-2 text-sm text-muted-foreground">Nenhum vencimento próximo.</p>}
-          </div>
-        </SpaceCard>
       </div>
 
       <div className="grid gap-4 xl:grid-cols-3">
@@ -244,7 +183,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
             <div>
               <CardTitle className="text-base">Central de pendências</CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Itens que merecem atenção, com origem preservada e acesso direto ao espaço correto.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Itens que merecem atenção, com acesso direto ao registro.</p>
             </div>
             <Badge variant="outline">{data.pending.length} itens</Badge>
           </CardHeader>
@@ -275,7 +214,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
               <div className="rounded-lg border border-dashed p-8 text-center">
                 <CheckCircle2 className="mx-auto size-8 text-emerald-500" />
                 <p className="mt-2 text-sm font-medium">Nenhuma pendência crítica no momento</p>
-                <p className="mt-1 text-xs text-muted-foreground">Os espaços estão sem atrasos ou vencimentos próximos detectados.</p>
+                <p className="mt-1 text-xs text-muted-foreground">O trabalho está sem atrasos ou vencimentos próximos detectados.</p>
               </div>
             )}
           </CardContent>
@@ -307,7 +246,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           <CardHeader className="flex flex-col gap-3 pb-3 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <CardTitle className="text-base">Atividades recentes</CardTitle>
-              <p className="mt-1 text-xs text-muted-foreground">Linha do tempo consolidada (somente leitura). Cada item leva ao registro ou espaço de origem.</p>
+              <p className="mt-1 text-xs text-muted-foreground">Linha do tempo consolidada (somente leitura). Cada item leva ao registro de origem.</p>
             </div>
             <form className="flex flex-wrap items-center gap-2">
               <select name="period" defaultValue={period} className="h-9 rounded-md border bg-background px-2 text-xs">
@@ -316,10 +255,8 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
                 <option value="90d">90 dias</option>
               </select>
               <select name="space" defaultValue={spaceFilter} className="h-9 rounded-md border bg-background px-2 text-xs">
-                <option value="all">Todos os espaços</option>
+                <option value="all">Todas as atividades</option>
                 <option value="work">Trabalho</option>
-                <option value="personal">Pessoal</option>
-                <option value="finance">Finanças</option>
               </select>
               <button type="submit" className="h-9 rounded-md border bg-background px-3 text-xs font-medium hover:bg-muted">Filtrar</button>
             </form>
@@ -359,14 +296,13 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
               <CardTitle className="text-base">Próximos compromissos</CardTitle>
               <Link href="/calendar" className="text-xs font-medium text-primary hover:underline">Agenda</Link>
             </div>
-            <p className="text-xs text-muted-foreground">Eventos de hoje consolidados de trabalho e pessoal.</p>
+            <p className="text-xs text-muted-foreground">Eventos de hoje da agenda de trabalho.</p>
           </CardHeader>
           <CardContent className="space-y-2">
             {data.upcoming.length ? data.upcoming.map((event) => {
-              const isPersonal = event.calendarId === "calendar-personal-life";
-              const meta = isPersonal ? spaceMeta.personal : spaceMeta.work;
+              const meta = spaceMeta.work;
               return (
-                <Link key={event.instanceId} href={isPersonal ? `/personal/calendar?event=${event.eventId}` : `/calendar?event=${event.eventId}`} className="flex items-start gap-3 rounded-lg border p-3 hover:bg-muted/40">
+                <Link key={event.instanceId} href={`/calendar?event=${event.eventId}`} className="flex items-start gap-3 rounded-lg border p-3 hover:bg-muted/40">
                   <div className={`rounded-md px-2 py-1 text-center text-[10px] font-medium ${meta.soft}`}>
                     <div>{event.allDay ? "Dia" : formatTime(event.startAt)}</div>
                   </div>
@@ -384,7 +320,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Navegação rápida</CardTitle>
-          <p className="text-xs text-muted-foreground">Acesse cada espaço para gerenciar registros. O dashboard geral apenas consolida e direciona.</p>
+          <p className="text-xs text-muted-foreground">Acesse o espaço de trabalho para gerenciar registros. O dashboard geral apenas consolida e direciona.</p>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {(Object.keys(spaceMeta) as SpaceKey[]).map((key) => {

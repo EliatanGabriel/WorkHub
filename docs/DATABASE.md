@@ -40,3 +40,8 @@
 - Turso produção: `db:backup --origin=turso` gera export lógico remoto com manifesto `partial`; não há restore binário direto. Use procedimento oficial Turso para DR completo. **Dependente de validação externa**.
 - Tabelas multi-escrita (anexos, QA→bug, demandas, checklists) usam transações Drizzle/libSQL para manter metadados/histórico atômicos. **Implementado**.
 - `instrumentation.ts` registra falha de inicialização do DB e permite que o servidor continue; erros de DB continuam sendo reportados nas rotas que dependem dele. **Implementado**.
+
+## Remoção dos espaços Pessoal e Finanças (migration 0025)
+- Migration `0025_remove_personal_finance_spaces.sql` remove 36 tabelas: `personal_*` (9), `growth_*` (15), `finance_*` (11) e `saved_links`. **Implementado**.
+- Limpeza prévia na mesma migration: eventos e calendário `calendar-personal-life`, linhas órfãs em `space_settings` (`personal`/`finance`) e renomeação do calendário padrão `calendar-personal` para "Trabalho". **Implementado**.
+- Mantidos: `work_notes`, `activity_reports` e `space_settings` (apenas espaço `work`). **Implementado**.

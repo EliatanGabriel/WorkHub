@@ -5,38 +5,24 @@ import { usePathname } from "next/navigation";
 import {
   Activity,
   BarChart3,
-  BookOpen,
   Briefcase,
   CalendarDays,
   CheckSquare,
   ChevronDown,
-  ClipboardCheck,
   ClipboardList,
-  Clock3,
-  CreditCard,
   FlaskConical,
   FolderKanban,
   GanttChartSquare,
   GitBranch,
   GitMerge,
-  GraduationCap,
-  Home,
   Inbox,
   LayoutDashboard,
   LayoutTemplate,
   Lightbulb,
-  Link2,
-  PiggyBank,
-  Receipt,
   Settings,
   Sparkles,
-  StickyNote,
-  Target,
   Timer,
-  TrendingUp,
   Upload,
-  UserRound,
-  Wallet,
   Bug,
   Bell,
 } from "lucide-react";
@@ -94,7 +80,7 @@ const WORK_NAV: NavGroup[] = [
     ],
   },
   {
-    key: "personal",
+    key: "productivity",
     label: "Produtividade",
     items: [
       { key: "tasks", title: "Tarefas", href: "/tasks", icon: CheckSquare },
@@ -116,117 +102,12 @@ const WORK_NAV: NavGroup[] = [
   },
 ];
 
-const PERSONAL_NAV: NavGroup[] = [
-  {
-    key: "overview",
-    label: "Organização",
-    items: [
-      { key: "dashboard", title: "Dashboard pessoal", href: "/personal", icon: Home },
-      { key: "today", title: "Meu dia", href: "/personal/day", icon: ClipboardList },
-    ],
-  },
-  {
-    key: "planning",
-    label: "Planejamento",
-    items: [
-      { key: "tasks", title: "Tarefas pessoais", href: "/personal/tasks", icon: CheckSquare },
-      { key: "calendar", title: "Calendário", href: "/personal/calendar", icon: CalendarDays },
-      { key: "habits", title: "Hábitos", href: "/personal/habits", icon: Sparkles },
-      { key: "routines", title: "Rotinas", href: "/personal/routines", icon: Timer },
-    ],
-  },
-  {
-    key: "personal",
-    label: "Conteúdo",
-    items: [
-      { key: "notes", title: "Notas pessoais", href: "/personal/notes", icon: BookOpen },
-      { key: "links", title: "Links salvos", href: "/personal/links", icon: Link2 },
-    ],
-  },
-  {
-    key: "growth-overview",
-    label: "Desenvolvimento",
-    items: [{ key: "growth-dashboard", title: "Dashboard desenvolvimento", href: "/growth", icon: LayoutDashboard }],
-  },
-  {
-    key: "growth-objectives",
-    label: "Objetivos",
-    items: [
-      { key: "goals", title: "Metas e objetivos", href: "/growth/goals", icon: Target },
-      { key: "projects", title: "Projetos pessoais", href: "/growth/projects", icon: FolderKanban },
-    ],
-  },
-  {
-    key: "growth-study",
-    label: "Estudos",
-    items: [
-      { key: "studies", title: "Estudos", href: "/growth/studies", icon: GraduationCap },
-      { key: "focus", title: "Modo Foco", href: "/growth/focus", icon: Timer },
-      { key: "readings", title: "Leituras", href: "/growth/readings", icon: BookOpen },
-    ],
-  },
-  {
-    key: "growth-evolution",
-    label: "Evolução",
-    items: [
-      { key: "reviews", title: "Revisão semanal", href: "/growth/reviews", icon: ClipboardCheck },
-      { key: "skills", title: "Competências", href: "/growth/skills", icon: Sparkles },
-      { key: "journal", title: "Diário pessoal", href: "/growth/journal", icon: StickyNote },
-    ],
-  },
-  {
-    key: "system",
-    label: "Sistema",
-    items: [{ key: "settings", title: "Configurações", href: "/personal/settings", icon: Settings }],
-  },
-];
-
-const FINANCE_NAV: NavGroup[] = [
-  {
-    key: "overview",
-    label: "Finanças",
-    items: [
-      { key: "dashboard", title: "Dashboard financeiro", href: "/finance", icon: Wallet },
-      { key: "annual", title: "Resumo anual", href: "/finance/annual", icon: CalendarDays },
-    ],
-  },
-  {
-    key: "money",
-    label: "Movimentações",
-    items: [
-      { key: "transactions", title: "Transações", href: "/finance/transactions", icon: Receipt },
-      { key: "accounts", title: "Contas e carteiras", href: "/finance/accounts", icon: Briefcase },
-      { key: "cards", title: "Cartões", href: "/finance/cards", icon: CreditCard },
-      { key: "fixed", title: "Contas fixas/recorrentes", href: "/finance/fixed", icon: Clock3 },
-    ],
-  },
-  {
-    key: "planning",
-    label: "Planejamento",
-    items: [
-      { key: "budgets", title: "Orçamentos e limites", href: "/finance/budgets", icon: BarChart3 },
-      { key: "payables", title: "Contas a pagar", href: "/finance/payables", icon: ClipboardList },
-      { key: "receivables", title: "Contas a receber", href: "/finance/receivables", icon: CheckSquare },
-      { key: "planning", title: "Metas e planejamento", href: "/finance/planning", icon: PiggyBank },
-      { key: "investments", title: "Investimentos", href: "/finance/investments", icon: TrendingUp },
-    ],
-  },
-  { key: "reports", label: "Análises", items: [{ key: "reports", title: "Relatórios", href: "/finance/reports", icon: BarChart3 }] },
-  {
-    key: "system",
-    label: "Sistema",
-    items: [{ key: "settings", title: "Configurações", href: "/finance/settings", icon: Settings }],
-  },
-];
-
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
 /* -------------------------------------------------------------------------- */
 
 const SPACE_ICONS: Record<SpaceId, NavIcon> = {
   work: Briefcase,
-  personal: UserRound,
-  finance: Wallet,
 };
 
 function SpaceIcon({ space, className }: { space: SpaceScope; className?: string }) {
@@ -406,14 +287,8 @@ export function AppSidebar({ locale }: { locale?: string }) {
   void locale;
   const pathname = usePathname();
   const scope = getSpaceForPathname(pathname);
-  const spaceId: SpaceId = scope === "general" ? "work" : scope;
 
-  const spaceNav =
-    spaceId === "personal"
-      ? PERSONAL_NAV
-      : spaceId === "finance"
-        ? FINANCE_NAV
-        : WORK_NAV;
+  const spaceNav = WORK_NAV;
 
   const isGeneral = scope === "general";
 
@@ -430,7 +305,7 @@ export function AppSidebar({ locale }: { locale?: string }) {
           <WorkHubMark className="size-9 shrink-0 rounded-xl shadow-sm group-data-[collapsible=icon]:size-8" />
           <div className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
             <span className="truncate text-[15px] font-bold tracking-tight text-sidebar-foreground">WorkHub</span>
-            <span className="truncate text-[11px] text-muted-foreground">Plataforma multi-espaços</span>
+            <span className="truncate text-[11px] text-muted-foreground">Plataforma de trabalho</span>
           </div>
         </div>
 
@@ -476,7 +351,7 @@ export function AppSidebar({ locale }: { locale?: string }) {
       <SidebarFooter className="border-t border-sidebar-border/60 px-4 py-3 text-[11px] text-muted-foreground group-data-[collapsible=icon]:hidden">
         <div className="flex items-center justify-between gap-2">
           <span className="truncate">WorkHub v0.1.0</span>
-          <span className="truncate text-muted-foreground">Multi-espaços</span>
+          <span className="truncate text-muted-foreground">Trabalho</span>
         </div>
       </SidebarFooter>
       <SidebarRail />

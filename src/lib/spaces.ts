@@ -1,4 +1,4 @@
-export const SPACE_IDS = ["work", "personal", "finance"] as const;
+export const SPACE_IDS = ["work"] as const;
 export type SpaceId = (typeof SPACE_IDS)[number];
 export type SpaceScope = SpaceId | "general";
 
@@ -8,7 +8,7 @@ export type SpaceConfig = {
   shortName: string;
   description: string;
   href: string;
-  icon: "work" | "personal" | "finance";
+  icon: "work";
   color: string;
   accent: string;
 };
@@ -17,12 +17,6 @@ export const SPACES: Record<SpaceId, SpaceConfig> = {
   work: {
     id: "work", name: "Trabalho", shortName: "Trabalho", description: "Projetos, bugs, QA, workflows e produtividade profissional.", href: "/work", icon: "work", color: "#1a73e8", accent: "blue",
   },
-  personal: {
-    id: "personal", name: "Organização pessoal", shortName: "Pessoal", description: "Rotina, tarefas, calendário, hábitos, anotações, metas, estudos, leituras, competências e diário.", href: "/personal", icon: "personal", color: "#33b679", accent: "green",
-  },
-  finance: {
-    id: "finance", name: "Finanças", shortName: "Finanças", description: "Contas, transações, orçamentos, cartões, recebimentos e pagamentos.", href: "/finance", icon: "finance", color: "#f4511e", accent: "orange",
-  },
 };
 
 export const SPACE_LIST = SPACE_IDS.map((id) => SPACES[id]);
@@ -30,14 +24,11 @@ export const SPACE_LIST = SPACE_IDS.map((id) => SPACES[id]);
 export function isSpaceId(value: string | null | undefined): value is SpaceId { return Boolean(value && (SPACE_IDS as readonly string[]).includes(value)); }
 
 const WORK_PREFIXES = [
-  "/work", "/projects", "/tasks", "/bugs", "/bugs", "/qa", "/workflows", "/reports", "/activity", "/knowledge", "/calendar", "/inbox", "/time", "/templates", "/ideas", "/gantt", "/releases", "/assistant", "/import", "/settings", "/notifications",
+  "/work", "/projects", "/tasks", "/bugs", "/qa", "/workflows", "/reports", "/activity", "/knowledge", "/calendar", "/inbox", "/time", "/templates", "/ideas", "/gantt", "/releases", "/assistant", "/import", "/settings", "/notifications",
 ];
 
 export function getSpaceForPathname(pathname: string): SpaceScope {
   if (pathname === "/dashboard") return "general";
-  if (pathname.startsWith("/personal")) return "personal";
-  if (pathname.startsWith("/growth")) return "personal";
-  if (pathname.startsWith("/finance")) return "finance";
   if (WORK_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return "work";
   return "work";
 }

@@ -18,7 +18,6 @@ const ptBR: Dictionary = {
   groups: {
     overview: "Visão geral",
     management: "Gestão",
-    personal: "Organização pessoal",
     insights: "Insights e sistema",
   },
   nav: {
@@ -56,7 +55,6 @@ const en: Dictionary = {
   groups: {
     overview: "Overview",
     management: "Management",
-    personal: "Personal organization",
     insights: "Insights & system",
   },
   nav: {

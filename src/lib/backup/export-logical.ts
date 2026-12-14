@@ -70,12 +70,7 @@ export function getLogicalExportTableOrder(): string[] {
     "categories", "tasks", "task_checklists",
     "calendar_calendars", "calendar_events", "calendar_event_exceptions", "calendar_reminder_sends", "knowledge_notes",
     "space_settings",
-    "personal_categories", "personal_tasks", "personal_subtasks", "personal_habits", "personal_habit_entries",
-    "personal_routines", "personal_routine_items", "personal_routine_checks", "personal_notes",
-    "growth_goals", "growth_steps", "growth_goal_history", "growth_subjects", "growth_study_sessions", "growth_study_plans",
-    "growth_projects", "growth_project_steps", "growth_project_tasks", "growth_topics", "growth_reviews", "growth_readings", "growth_skills", "growth_skill_history", "growth_journal",
-    "finance_categories", "finance_subcategories", "finance_accounts", "finance_transactions", "finance_cards", "finance_card_purchases", "finance_card_installments",
-    "finance_payables", "finance_receivables", "finance_budgets", "finance_planning", "work_notes", "activity_reports",
+    "work_notes", "activity_reports",
   ];
   const actual = getAllSchemaTables().map(getTableName);
   const ordered = preferred.filter((t) => actual.includes(t));
