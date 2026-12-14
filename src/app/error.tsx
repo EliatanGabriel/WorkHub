@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 export default function GlobalError({
-  error,
   retry,
   reset,
 }: {
@@ -20,14 +19,14 @@ export default function GlobalError({
           <AlertTriangle className="size-5" />
         </div>
         <div className="space-y-1">
-          <p className="font-medium">This page couldn&apos;t load</p>
+          <p className="font-medium">Esta página não pôde ser carregada</p>
           <p className="text-sm text-muted-foreground">
-            A server error occurred. Reload to try again.
+            Ocorreu um erro no servidor. Recarregue para tentar novamente.
           </p>
         </div>
         <Button size="sm" onClick={() => (retry ?? reset)?.()}>
           <RotateCcw className="size-3.5" />
-          Reload
+          Recarregar
         </Button>
       </CardContent>
     </Card>

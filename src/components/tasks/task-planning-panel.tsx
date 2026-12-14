@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { FormSelect } from "@/components/shared/form-select";
 
 type TaskOpt = { id: string; title: string; status?: string };
 type JoinedTask = { id: string | null; title: string | null; status: string | null } | null;
@@ -40,19 +41,9 @@ export function TaskPlanningPanel({ taskId, tasks, dependencies, subtasks, creat
         <CardHeader><CardTitle>Dependências</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <form action={(fd) => run(() => createDependencyAction(fd))} className="grid gap-2 sm:grid-cols-2">
-            <select name="fromTaskId" defaultValue={taskId} aria-label="Tarefa origem" className="h-9 rounded-md border bg-background px-3 text-sm">
-              {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-            </select>
-            <select name="toTaskId" defaultValue="" required aria-label="Tarefa destino" className="h-9 rounded-md border bg-background px-3 text-sm">
-              <option value="">Selecione a tarefa destino</option>
-              {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-            </select>
-            <select name="type" defaultValue="FINISH_TO_START" aria-label="Tipo de dependência" className="h-9 rounded-md border bg-background px-3 text-sm">
-              <option value="FINISH_TO_START">Finish to start</option>
-              <option value="START_TO_START">Start to start</option>
-              <option value="FINISH_TO_FINISH">Finish to finish</option>
-              <option value="START_TO_FINISH">Start to finish</option>
-            </select>
+            <FormSelect name="fromTaskId" defaultValue={taskId} ariaLabel="Tarefa origem" triggerClassName="h-9" options={tasks.map((t) => ({ value: t.id, label: t.title }))} />
+            <FormSelect name="toTaskId" defaultValue="" required ariaLabel="Tarefa destino" triggerClassName="h-9" options={[{ value: "", label: "Selecione a tarefa destino" }, ...tasks.map((t) => ({ value: t.id, label: t.title }))]} />
+            <FormSelect name="type" defaultValue="FINISH_TO_START" ariaLabel="Tipo de dependência" triggerClassName="h-9" options={[{ value: "FINISH_TO_START", label: "Finish to start" }, { value: "START_TO_START", label: "Start to start" }, { value: "FINISH_TO_FINISH", label: "Finish to finish" }, { value: "START_TO_FINISH", label: "Start to finish" }]} />
             <Input name="lagDays" type="number" defaultValue={0} aria-label="Atraso em dias" />
             <Button type="submit" size="sm" disabled={pending}>Adicionar dependência</Button>
           </form>
@@ -78,9 +69,7 @@ export function TaskPlanningPanel({ taskId, tasks, dependencies, subtasks, creat
         <CardContent className="space-y-3">
           <form action={(fd) => run(() => createSubtaskAction(fd))} className="flex gap-2">
             <Input name="title" placeholder="Título da subtarefa" required aria-label="Título da subtarefa" />
-            <select name="priority" defaultValue="MEDIA" aria-label="Prioridade da subtarefa" className="h-9 rounded-md border bg-background px-3 text-sm">
-              <option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="CRITICA">Crítica</option>
-            </select>
+            <FormSelect name="priority" defaultValue="MEDIA" ariaLabel="Prioridade da subtarefa" triggerClassName="h-9" options={[{ value: "BAIXA", label: "Baixa" }, { value: "MEDIA", label: "Média" }, { value: "ALTA", label: "Alta" }, { value: "CRITICA", label: "Crítica" }]} />
             <Button type="submit" size="sm" disabled={pending}>Criar</Button>
           </form>
           <div className="space-y-2 text-sm">

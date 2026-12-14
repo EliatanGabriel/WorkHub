@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import { toDateInputValue } from "@/lib/dates";
+import { FormSelect } from "@/components/shared/form-select";
 
 type Milestone = {
   id: string;
@@ -42,12 +43,8 @@ export function MilestoneManager({ projectId, milestones, createAction, updateAc
           <input type="hidden" name="projectId" value={projectId} />
           <Input name="name" placeholder="Nome do milestone" required aria-label="Nome do milestone" />
           <Input name="goal" placeholder="Objetivo" aria-label="Objetivo do milestone" />
-          <select name="kind" defaultValue="MILESTONE" aria-label="Tipo de milestone" className="h-9 rounded-md border bg-background px-3 text-sm">
-            <option value="MILESTONE">Milestone</option><option value="SPRINT">Sprint</option>
-          </select>
-          <select name="status" defaultValue="PLANEJADA" aria-label="Status do milestone" className="h-9 rounded-md border bg-background px-3 text-sm">
-            <option value="PLANEJADA">Planejada</option><option value="ATIVA">Ativa</option><option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option>
-          </select>
+          <FormSelect name="kind" defaultValue="MILESTONE" ariaLabel="Tipo de milestone" triggerClassName="h-9" options={[{ value: "MILESTONE", label: "Milestone" }, { value: "SPRINT", label: "Sprint" }]} />
+          <FormSelect name="status" defaultValue="PLANEJADA" ariaLabel="Status do milestone" triggerClassName="h-9" options={[{ value: "PLANEJADA", label: "Planejada" }, { value: "ATIVA", label: "Ativa" }, { value: "CONCLUIDA", label: "Concluída" }, { value: "CANCELADA", label: "Cancelada" }]} />
           <Input name="startDate" type="date" aria-label="Início do milestone" />
           <Input name="endDate" type="date" aria-label="Fim do milestone" />
           <Button type="submit" size="sm" disabled={pending}>Adicionar milestone</Button>
@@ -59,8 +56,8 @@ export function MilestoneManager({ projectId, milestones, createAction, updateAc
               <input type="hidden" name="projectId" value={projectId} />
               <Input name="name" defaultValue={m.name} aria-label={`Nome ${m.name}`} />
               <Input name="goal" defaultValue={m.goal ?? ""} aria-label={`Objetivo ${m.name}`} />
-              <select name="kind" defaultValue={m.kind} aria-label={`Tipo ${m.name}`} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="MILESTONE">Milestone</option><option value="SPRINT">Sprint</option></select>
-              <select name="status" defaultValue={m.status} aria-label={`Status ${m.name}`} className="h-9 rounded-md border bg-background px-3 text-sm"><option value="PLANEJADA">Planejada</option><option value="ATIVA">Ativa</option><option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option></select>
+              <FormSelect name="kind" defaultValue={m.kind} ariaLabel={`Tipo ${m.name}`} triggerClassName="h-9" options={[{ value: "MILESTONE", label: "Milestone" }, { value: "SPRINT", label: "Sprint" }]} />
+              <FormSelect name="status" defaultValue={m.status} ariaLabel={`Status ${m.name}`} triggerClassName="h-9" options={[{ value: "PLANEJADA", label: "Planejada" }, { value: "ATIVA", label: "Ativa" }, { value: "CONCLUIDA", label: "Concluída" }, { value: "CANCELADA", label: "Cancelada" }]} />
               <Input name="startDate" type="date" defaultValue={toDateInputValue(m.startDate)} aria-label={`Início ${m.name}`} />
               <Input name="endDate" type="date" defaultValue={toDateInputValue(m.endDate)} aria-label={`Fim ${m.name}`} />
               <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>

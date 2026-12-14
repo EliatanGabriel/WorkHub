@@ -26,7 +26,7 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
     : [];
   const latest = data.executions[0]?.execution;
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Executar {data.case.code}</h1><p className="text-sm text-muted-foreground">{data.case.title}</p></div>
       <Card>
         <CardHeader>

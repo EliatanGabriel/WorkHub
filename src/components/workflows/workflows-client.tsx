@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -354,19 +355,7 @@ export function WorkflowsClient({
           ))}
 
           {scope === "project" && (
-            <select
-              value={projectFilter}
-              onChange={(event) => setProjectFilter(event.target.value)}
-              aria-label="Selecionar projeto"
-              className="ml-auto h-8 rounded-md border bg-background px-3 text-sm"
-            >
-              <option value="all">Todos os projetos</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {project.name}
-                </option>
-              ))}
-            </select>
+            <FormSelect value={projectFilter} onValueChange={setProjectFilter} ariaLabel="Selecionar projeto" triggerClassName="ml-auto h-8 w-52 text-sm" options={[{ value: "all", label: "Todos os projetos" }, ...projects.map((project) => ({ value: project.id, label: project.name }))]} />
           )}
         </div>
 

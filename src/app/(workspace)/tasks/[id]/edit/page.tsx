@@ -23,7 +23,7 @@ export default async function EditTaskPage({ params }: { params: Promise<{ id: s
   ]);
   if (!data) notFound();
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Editar tarefa</h1><p className="text-sm text-muted-foreground">Ajuste os campos abaixo e salve.</p></div>
       <Card>
         <CardHeader><CardTitle>{data.task.title}</CardTitle><CardDescription>Início, prazo e horário aparecem no calendário.</CardDescription></CardHeader>

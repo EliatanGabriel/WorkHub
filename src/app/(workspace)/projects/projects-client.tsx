@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import {
   createProjectInlineAction,
   deleteProjectInlineAction,
@@ -159,13 +160,7 @@ function ProjectFormDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Status</span>
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as FormState["status"] })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-                <option value="not_started">Não iniciado</option>
-                <option value="active">Em andamento</option>
-                <option value="paused">Pausado</option>
-                <option value="completed">Concluído</option>
-                <option value="archived">Arquivado</option>
-              </select>
+              <FormSelect value={form.status} onValueChange={(v) => setForm({ ...form, status: v as FormState["status"] })} ariaLabel="Status" triggerClassName="h-9" options={[{ value: "not_started", label: "Não iniciado" }, { value: "active", label: "Em andamento" }, { value: "paused", label: "Pausado" }, { value: "completed", label: "Concluído" }, { value: "archived", label: "Arquivado" }]} />
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Data de início</span>
@@ -320,14 +315,8 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SlidersHorizontal className="size-4 text-muted-foreground hidden sm:block" />
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Filtrar por categoria">
-            <option value="ALL">Todas categorias</option>
-            {categories.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Ordenar">
-            <option value="created_desc">Mais recentes</option>
-            <option value="end_asc">Prazo mais próximo</option>
-          </select>
+          <FormSelect value={categoryFilter} onValueChange={setCategoryFilter} ariaLabel="Filtrar por categoria" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todas categorias" }, ...categories.map((c) => ({ value: c, label: c }))]} />
+          <FormSelect value={sort} onValueChange={(v) => setSort(v as Sort)} ariaLabel="Ordenar" triggerClassName="h-9 w-48" options={[{ value: "created_desc", label: "Mais recentes" }, { value: "end_asc", label: "Prazo mais próximo" }]} />
         </div>
       </div>
 

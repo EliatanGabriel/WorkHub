@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SelectField, StatusPill, usePlanningAction } from "./planning-ui";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { FormSelect } from "@/components/shared/form-select";
 import type { TechnologyRecord, TechnologyStatus } from "./types";
 
 export const TECHNOLOGY_CATEGORIES = [
@@ -109,16 +110,8 @@ export function TechnologyManager({
                   <input type="hidden" name="projectId" value={projectId} />
                   <div className="flex flex-wrap items-center gap-2">
                     <Input name="name" defaultValue={tech.name} aria-label={`Nome ${tech.name}`} className="min-w-40 flex-1" />
-                    <select name="category" defaultValue={tech.category} aria-label={`Categoria ${tech.name}`} className="h-8 w-48 max-w-full rounded-lg border border-input bg-background px-2 text-xs">
-                      {TECHNOLOGY_CATEGORIES.map((category) => (
-                        <option key={category} value={category}>{category}</option>
-                      ))}
-                    </select>
-                    <select name="status" defaultValue={tech.status} aria-label={`Status ${tech.name}`} className="h-8 rounded-lg border border-input bg-background px-2 text-xs">
-                      {STATUS_OPTIONS.map((option) => (
-                        <option key={option.value} value={option.value}>{option.label}</option>
-                      ))}
-                    </select>
+                    <FormSelect name="category" options={TECHNOLOGY_CATEGORIES.map((category) => ({ value: category, label: category }))} defaultValue={tech.category} ariaLabel={`Categoria ${tech.name}`} triggerClassName="h-8 w-48 text-xs" />
+                    <FormSelect name="status" options={STATUS_OPTIONS} defaultValue={tech.status} ariaLabel={`Status ${tech.name}`} triggerClassName="h-8 w-36 text-xs" />
                     <StatusPill label={tech.status === "CONFIGURED" ? "Configurada" : tech.status === "DISCARDED" ? "Descartada" : "Planejada"} tone={STATUS_TONE[tech.status]} />
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>

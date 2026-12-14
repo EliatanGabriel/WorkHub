@@ -17,8 +17,8 @@ test("project planning flow", async ({ page }) => {
   await expect(page.getByRole("textbox", { name: "Nome Next.js" })).toBeVisible();
 
   await page.getByRole("tab", { name: "Cronograma" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Carregar 10 etapas sugeridas" }).click();
+  await page.getByRole("button", { name: "Adicionar etapas" }).click();
   await expect(
     page.getByRole("textbox", { name: "Nome da etapa Entrega, documentação e acompanhamento" }),
   ).toBeVisible();

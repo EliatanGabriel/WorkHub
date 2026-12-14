@@ -3,7 +3,6 @@
 import { AlertTriangle, RotateCcw } from "lucide-react";
 
 export default function GlobalError({
-  error,
   retry,
 }: {
   error: unknown;
@@ -18,13 +17,10 @@ export default function GlobalError({
               <AlertTriangle className="size-5" />
             </div>
             <div className="space-y-1">
-              <p className="font-medium">This page couldn&apos;t load</p>
+              <p className="font-medium">Esta página não pôde ser carregada</p>
               <p className="text-sm text-muted-foreground">
-                A server error occurred. Reload to try again.
+                Ocorreu um erro no servidor. Recarregue para tentar novamente.
               </p>
-              {error instanceof Error && error.message ? (
-                <p className="text-xs text-muted-foreground/70">{error.message}</p>
-              ) : null}
             </div>
             <button
               type="button"
@@ -32,7 +28,7 @@ export default function GlobalError({
               className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
               <RotateCcw className="size-3.5" />
-              Reload
+              Recarregar
             </button>
           </div>
         </div>

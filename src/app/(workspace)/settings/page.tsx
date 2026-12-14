@@ -13,6 +13,8 @@ import { ThemeCustomizer } from "@/components/theme-customizer";
 import { getDashboardSettings, saveDashboardWidgetsAction } from "@/modules/dashboard/actions";
 import { dashboardWidgetKeys } from "@/lib/validations/workhub2";
 import { isAccessProtectionEnabled } from "@/lib/security/access-cookie";
+import { SpaceSettingsForm } from "@/components/spaces/space-settings";
+import { getSpacePreferences } from "@/modules/spaces/service";
 
 const exports = [
   ["Visão geral", "/api/reports/export?report=overview"],
@@ -30,13 +32,14 @@ const pdfExports = [
 ] as const;
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
-  const [{ error, saved }, values, automationRows, runRows, dashboardSettings, automationSettings] = await Promise.all([
+  const [{ error, saved }, values, automationRows, runRows, dashboardSettings, automationSettings, spacePreferences] = await Promise.all([
     searchParams,
     getSettings(),
     listAutomations(),
     listAutomationRuns({ limit: 20 }),
     getDashboardSettings(),
     getAutomationSettings(),
+    getSpacePreferences("work"),
   ]);
   const automations = automationRows.map((automation) => ({
     id: automation.id,
@@ -67,8 +70,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
       {error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{error}</p> : null}
       {saved ? <p role="status" className="rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">{saved}</p> : null}
+      <nav aria-label="Seções das configurações" className="flex flex-wrap gap-1.5">
+        {[["Perfil e tema", "#perfil"], ["Espaço Trabalho", "#espaco-trabalho"], ["Backup e exportação", "#backup"], ["Acesso", "#acesso"], ["Retenção", "#retencao"], ["Automações", "#automacoes"], ["Sistema", "#sistema"]].map(([label, href]) => (
+          <a key={href} href={href} className="rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-muted">{label}</a>
+        ))}
+      </nav>
 
-      <Card>
+      <Card id="perfil">
         <CardHeader>
           <CardTitle>Perfil e preferências de tema</CardTitle>
           <CardDescription>Perfil exibido no cabeçalho e tema aplicado ao WorkHub.</CardDescription>
@@ -85,7 +93,17 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="espaco-trabalho">
+        <CardHeader>
+          <CardTitle>Espaço de Trabalho</CardTitle>
+          <CardDescription>Identidade e preferências deste espaço (antes em Configurações do espaço).</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <SpaceSettingsForm spaceId="work" preferences={spacePreferences} />
+        </CardContent>
+      </Card>
+
+      <Card id="backup">
         <CardHeader>
           <CardTitle>Configurações de backup/exportação</CardTitle>
           <CardDescription>Exportações de dados em CSV, preferências em JSON e comandos de backup completo.</CardDescription>
@@ -121,7 +139,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="acesso">
         <CardHeader>
           <CardTitle>Acesso e login</CardTitle>
           <CardDescription>Proteção por senha do WorkHub.</CardDescription>
@@ -141,7 +159,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="retencao">
         <CardHeader>
           <CardTitle>Política de retenção</CardTitle>
           <CardDescription>Configura automatica a exclusão de backups antigos. Usa modo simulação (dry-run) por segurança.</CardDescription>
@@ -211,7 +229,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="sistema">
         <CardHeader>
           <CardTitle>Parâmetros do sistema</CardTitle>
           <CardDescription>Padrões aplicados nas telas de tarefas e calendário.</CardDescription>
@@ -221,7 +239,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="automacoes">
         <CardHeader>
           <CardTitle>Agendamento de automações</CardTitle>
           <CardDescription>Controle se o scheduler em processo e o cron serverless devem executar automações.</CardDescription>

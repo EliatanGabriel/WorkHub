@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { createTaskInlineAction, deleteTaskInlineAction, setTaskStatusAction, updateTaskInlineAction } from "@/modules/tasks/actions";
 
 export type TaskItem = {
@@ -165,15 +166,11 @@ function TaskFormDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Prioridade</span>
-              <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value as FormState["priority"] })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-                <option value="BAIXA">Baixa</option><option value="MEDIA">Média</option><option value="ALTA">Alta</option><option value="CRITICA">Crítica</option>
-              </select>
+              <FormSelect value={form.priority} onValueChange={(v) => setForm({ ...form, priority: v as FormState["priority"] })} ariaLabel="Prioridade" triggerClassName="h-9" options={[{ value: "BAIXA", label: "Baixa" }, { value: "MEDIA", label: "Média" }, { value: "ALTA", label: "Alta" }, { value: "CRITICA", label: "Crítica" }]} />
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Status</span>
-              <select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as FormState["status"] })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-                <option value="A_FAZER">A fazer</option><option value="EM_ANDAMENTO">Em andamento</option><option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option>
-              </select>
+              <FormSelect value={form.status} onValueChange={(v) => setForm({ ...form, status: v as FormState["status"] })} ariaLabel="Status" triggerClassName="h-9" options={[{ value: "A_FAZER", label: "A fazer" }, { value: "EM_ANDAMENTO", label: "Em andamento" }, { value: "CONCLUIDA", label: "Concluída" }, { value: "CANCELADA", label: "Cancelada" }]} />
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Prazo</span>
@@ -185,17 +182,11 @@ function TaskFormDialog({
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Categoria</span>
-              <select value={form.categoryId} onChange={(e) => setForm({ ...form, categoryId: e.target.value })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-                <option value="">Sem categoria</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
+              <FormSelect value={form.categoryId} onValueChange={(v) => setForm({ ...form, categoryId: v })} ariaLabel="Categoria" triggerClassName="h-9" options={[{ value: "", label: "Sem categoria" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
             </label>
             <label className="space-y-1.5">
               <span className="text-sm font-medium">Projeto</span>
-              <select value={form.projectId} onChange={(e) => setForm({ ...form, projectId: e.target.value })} className="h-9 w-full rounded-md border bg-background px-3 text-sm">
-                <option value="">Sem projeto</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <FormSelect value={form.projectId} onValueChange={(v) => setForm({ ...form, projectId: v })} ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Sem projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
             </label>
           </div>
         </div>
@@ -371,24 +362,10 @@ export function TasksClient({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SlidersHorizontal className="size-4 text-muted-foreground hidden sm:block" />
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Filtrar por status">
-            <option value="ALL">Todos status</option>
-            <option value="A_FAZER">A fazer</option><option value="EM_ANDAMENTO">Em andamento</option>
-            <option value="CONCLUIDA">Concluída</option><option value="CANCELADA">Cancelada</option><option value="OVERDUE">Atrasada</option>
-          </select>
-          <select value={priorityFilter} onChange={(e) => setPriorityFilter(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Filtrar por prioridade">
-            <option value="ALL">Todas prioridades</option>
-            <option value="CRITICA">Crítica</option><option value="ALTA">Alta</option><option value="MEDIA">Média</option><option value="BAIXA">Baixa</option>
-          </select>
-          <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Filtrar por categoria">
-            <option value="ALL">Todas categorias</option>
-            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Ordenar">
-            <option value="priority_date">Prioridade + prazo</option>
-            <option value="date_asc">Prazo mais próximo</option>
-            <option value="date_desc">Prazo mais distante</option>
-          </select>
+          <FormSelect value={statusFilter} onValueChange={setStatusFilter} ariaLabel="Filtrar por status" triggerClassName="h-9 w-44" options={[{ value: "ALL", label: "Todos status" }, { value: "A_FAZER", label: "A fazer" }, { value: "EM_ANDAMENTO", label: "Em andamento" }, { value: "CONCLUIDA", label: "Concluída" }, { value: "CANCELADA", label: "Cancelada" }, { value: "OVERDUE", label: "Atrasada" }]} />
+          <FormSelect value={priorityFilter} onValueChange={setPriorityFilter} ariaLabel="Filtrar por prioridade" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todas prioridades" }, { value: "CRITICA", label: "Crítica" }, { value: "ALTA", label: "Alta" }, { value: "MEDIA", label: "Média" }, { value: "BAIXA", label: "Baixa" }]} />
+          <FormSelect value={categoryFilter} onValueChange={setCategoryFilter} ariaLabel="Filtrar por categoria" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todas categorias" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+          <FormSelect value={sort} onValueChange={(v) => setSort(v as Sort)} ariaLabel="Ordenar" triggerClassName="h-9 w-52" options={[{ value: "priority_date", label: "Prioridade + prazo" }, { value: "date_asc", label: "Prazo mais próximo" }, { value: "date_desc", label: "Prazo mais distante" }]} />
         </div>
       </div>
 

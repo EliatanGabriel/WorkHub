@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { FileText, FolderOpen, Pencil, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Input } from "@/components/ui/input";
 import { ActivityReportCategoryIcon } from "@/components/reports/activity-report-category";
 import { ReportsAnalyticsTabs } from "@/components/reports/reports-analytics-tabs";
@@ -75,10 +76,7 @@ export default async function ReportsPage({
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden={true} />
               <Input name="q" defaultValue={q} placeholder="Pesquisar por título" className="pl-9" aria-label="Pesquisar por título" />
             </div>
-            <select name="category" defaultValue={category} className="h-9 rounded-md border bg-background px-3 text-sm" aria-label="Filtrar por categoria">
-              <option value="">Todas as categorias</option>
-              {activityReportCategoryValues.map((value) => <option key={value} value={value}>{value}</option>)}
-            </select>
+            <FormSelect name="category" defaultValue={category} ariaLabel="Filtrar por categoria" triggerClassName="h-9 w-48" options={[{ value: "", label: "Todas as categorias" }, ...activityReportCategoryValues.map((value) => ({ value, label: value }))]} />
             <Button type="submit" variant="outline">Filtrar</Button>
           </form>
         )}

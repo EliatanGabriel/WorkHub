@@ -18,7 +18,7 @@ export default async function NewTaskPage() {
     listTasks({ parentTaskId: "__root__", sort: "created_desc" }),
   ]);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Nova tarefa</h1><p className="text-sm text-muted-foreground">Planeje o que fazer e quando fazer.</p></div>
       <Card>
         <CardHeader><CardTitle>Dados da tarefa</CardTitle><CardDescription>Início, prazo e horário aparecem no calendário.</CardDescription></CardHeader>

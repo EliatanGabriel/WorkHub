@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toDateInputValue } from "@/lib/dates";
+import { FormSelect } from "@/components/shared/form-select";
 
 export function dateInputValue(value?: Date | string | null) {
   if (!value) return "";
@@ -167,17 +168,7 @@ export function SelectField({
 }) {
   return (
     <Field label={label} className={className} optional={optional}>
-      <select
-        name={name}
-        defaultValue={defaultValue}
-        className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        {options.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <FormSelect name={name} options={options} defaultValue={defaultValue} />
     </Field>
   );
 }

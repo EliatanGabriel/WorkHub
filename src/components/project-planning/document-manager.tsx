@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SelectField, StatusPill, usePlanningAction } from "./planning-ui";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { FormSelect } from "@/components/shared/form-select";
 import type { DocumentRecord } from "./types";
 
 export const DOCUMENT_CATEGORIES = [
@@ -63,9 +64,7 @@ export function DocumentManager({ projectId, documents, actions }: { projectId: 
                 <input type="hidden" name="projectId" value={projectId} />
                 <div className="flex flex-wrap items-center gap-2">
                   <Input name="title" defaultValue={document.title} aria-label={`Título ${document.title}`} className="min-w-36 flex-1" />
-                  <select name="category" defaultValue={document.category} aria-label={`Categoria ${document.title}`} className="h-8 w-44 max-w-full rounded-lg border border-input bg-background px-2 text-xs">
-                    {DOCUMENT_CATEGORIES.map((category) => <option key={category} value={category}>{category}</option>)}
-                  </select>
+                  <FormSelect name="category" options={DOCUMENT_CATEGORIES.map((category) => ({ value: category, label: category }))} defaultValue={document.category} ariaLabel={`Categoria ${document.title}`} triggerClassName="h-8 w-44 text-xs" />
                   <div className="ml-auto flex items-center gap-1">
                     <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
                     <ConfirmDeleteButton

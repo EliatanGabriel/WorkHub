@@ -30,7 +30,7 @@ export default async function ReleaseDetailPage({ params }: { params: Promise<{ 
   const projectOptions = projects.map((p) => ({ id: p.id, name: p.name }));
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div><Button variant="ghost" size="sm" render={<Link href="/releases" />} className="px-2 text-muted-foreground"><ArrowLeft className="size-4" /> Voltar</Button></div>
 
       <header className="space-y-3">

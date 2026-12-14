@@ -12,7 +12,7 @@ for (const [label, hour] of [
 
     for (const route of dashboards) {
       await page.goto(route, { waitUntil: "networkidle" });
-      await expect(page.locator("h1").filter({ hasText: `${label}, Eliatan` }).first()).toBeVisible();
+      await expect(page.getByText(`${label}, Eliatan`).first()).toBeVisible();
     }
   });
 }

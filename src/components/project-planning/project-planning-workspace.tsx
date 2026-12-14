@@ -143,7 +143,7 @@ export function ProjectPlanningWorkspace({ bundle, actions }: { bundle: ProjectP
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="overview" className="w-full min-w-0 flex-col gap-4">
+      <Tabs defaultValue="overview" className="w-full min-w-0 gap-4">
         <div className="w-full min-w-0 overflow-x-auto pb-1">
           <TabsList variant="line" className="w-max min-w-full justify-start">
             {TABS.map((tab) => {

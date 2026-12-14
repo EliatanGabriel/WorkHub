@@ -19,6 +19,15 @@ export function GlobalSearch() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => groups.flatMap((g) => g.results), [groups]);
+  const groupOffsets = useMemo(() => {
+    const offsets: number[] = [];
+    let running = 0;
+    for (const group of groups) {
+      offsets.push(running);
+      running += group.results.length;
+    }
+    return offsets;
+  }, [groups]);
 
   const run = useCallback((value: string) => {
     const term = value.trim();
@@ -120,7 +129,7 @@ export function GlobalSearch() {
               <div key={group.category} className="mb-2">
                 <p className="px-2 py-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{group.label}</p>
                 {group.results.map((result, rIdx) => {
-                  const index = gIdx * (results.length || 1) + rIdx;
+                  const index = (groupOffsets[gIdx] ?? 0) + rIdx;
                   return (
                     <button
                       key={`${result.category}-${result.id}`}

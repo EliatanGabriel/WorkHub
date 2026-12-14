@@ -17,7 +17,7 @@ export default async function TemplateDetailPage({ params }: { params: Promise<{
   const payload = JSON.stringify(template.payload ?? {}, null, 2);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div><Button variant="ghost" size="sm" render={<Link href="/templates" />} className="px-2 text-muted-foreground"><ArrowLeft className="size-4" /> Voltar</Button></div>
       <header><div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><LayoutTemplate className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">{template.name}</h1><Badge variant="secondary">{KIND_LABELS[template.kind] ?? template.kind}</Badge></div><p className="mt-1 text-sm text-muted-foreground">{template.description || "Sem descrição."}</p><p className="mt-1 text-xs text-muted-foreground">Criado {formatDateTime(template.createdAt)} · Atualizado {formatDateTime(template.updatedAt)}</p></header>
       <Card><CardContent className="pt-4"><TemplateForm mode="edit" action={updateTemplateAction} submitLabel="Salvar" cancelHref="/templates" template={{ id: template.id, kind: template.kind, name: template.name, description: template.description, payload }} /></CardContent></Card>

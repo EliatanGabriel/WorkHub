@@ -358,7 +358,7 @@ export function GanttTimeline({
       data-testid="gantt-timeline"
       data-view={view}
     >
-      <div className="[--gantt-side:13rem] sm:[--gantt-side:16rem] lg:[--gantt-side:18rem]">
+      <div className="[--gantt-side:8.5rem] sm:[--gantt-side:16rem] lg:[--gantt-side:18rem]">
         <div
           className="relative"
           style={{ width: `calc(var(--gantt-side) + ${window.totalWidth}px)` }}

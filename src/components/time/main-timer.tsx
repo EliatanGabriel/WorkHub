@@ -1,5 +1,6 @@
 import { Clock, Pause, Play, Square, ChevronDown, Link2, Activity } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -24,8 +25,6 @@ type TimerRow = {
   accumulatedMinutes: number;
 };
 
-const selectClass =
-  "h-9 w-full rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50";
 
 export function MainTimer({
   running,
@@ -120,21 +119,11 @@ export function MainTimer({
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Tarefa</span>
-                <select name="taskId" aria-label="Tarefa" className={selectClass} defaultValue="">
-                  <option value="">Sem tarefa</option>
-                  {tasks.map((t) => (
-                    <option key={t.id} value={t.id}>{t.title}</option>
-                  ))}
-                </select>
+                <FormSelect name="taskId" defaultValue="" ariaLabel="Tarefa" triggerClassName="h-9" options={[{ value: "", label: "Sem tarefa" }, ...tasks.map((t) => ({ value: t.id, label: t.title }))]} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Projeto</span>
-                <select name="projectId" aria-label="Projeto" className={selectClass} defaultValue="">
-                  <option value="">Sem projeto</option>
-                  {projects.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>
+                <FormSelect name="projectId" defaultValue="" ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Sem projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
               </label>
             </div>
             <label className="flex flex-col gap-1.5">

@@ -8,7 +8,7 @@ export default async function NewQaCasePage({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const [projects, plans, suites, demands] = await Promise.all([listProjects(), listQaPlans(), listQaSuites(), listQaDemandOptions()]);
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">Novo caso de teste</h1><p className="text-sm text-muted-foreground">Descreva um cenário executável e seus passos.</p></div>
       <Card><CardHeader><CardTitle>Dados do caso</CardTitle><CardDescription>Descreva os passos na ordem de execução.</CardDescription></CardHeader><CardContent>
         <QaCaseForm

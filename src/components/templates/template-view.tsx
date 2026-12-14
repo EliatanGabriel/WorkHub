@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, X, Copy, Pencil, Trash2, Package, LayoutTemplate, FolderKanban, FileText, FlaskConical, CheckSquare, Clock, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +17,6 @@ import type { deleteTemplateAction as DeleteTemplateAction, duplicateTemplateAct
 export type TemplateRow = { id: string; kind: string; name: string; description: string | null; payload: string; createdAt: string; updatedAt: string };
 
 const KIND_ICON: Record<string, React.ElementType> = { PROJECT: FolderKanban, DEMAND: FileText, TEST_PLAN: FlaskConical, TEST_CASE: FlaskConical, CHECKLIST: CheckSquare };
-const selectClass = "h-9 rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function TemplateView({
   rows,
@@ -54,8 +54,8 @@ export function TemplateView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[180px]"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar por nome" className="h-9 w-full pl-8" aria-label="Pesquisar" /></div>
-          <select value={kind} onChange={(e) => setKind(e.target.value)} className={selectClass} aria-label="Filtrar por tipo"><option value="">Todos os tipos</option>{Object.entries(KIND_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} className={selectClass} aria-label="Ordenar"><option value="updated">Mais recentemente atualizados</option><option value="created">Mais recentemente criados</option><option value="name">Nome</option></select>
+          <FormSelect value={kind} onValueChange={setKind} ariaLabel="Filtrar por tipo" triggerClassName="h-9 w-44" options={[{ value: "", label: "Todos os tipos" }, ...Object.entries(KIND_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
+          <FormSelect value={sort} onValueChange={setSort} ariaLabel="Ordenar" triggerClassName="h-9 w-56" options={[{ value: "updated", label: "Mais recentemente atualizados" }, { value: "created", label: "Mais recentemente criados" }, { value: "name", label: "Nome" }]} />
           {hasFilters && <Button variant="ghost" size="sm" onClick={clear}><X className="size-4" /> Limpar</Button>}
         </div>
         <p className="text-xs text-muted-foreground">{filtered.length} modelo{filtered.length !== 1 ? "s" : ""}</p>
@@ -72,7 +72,7 @@ export function TemplateView({
                 {/* Integração: instanciar no módulo de destino (preserva campos/regras) */}
                 <form action={instantiateTemplateAction.bind(null, t.id)} className="flex flex-wrap gap-1">
                   <Input name="title" placeholder="Título (opcional)" className="h-7 flex-1 text-xs" />
-                  <select name="projectId" aria-label="Projeto" className="h-7 rounded-md border border-border/70 bg-background px-1.5 text-[11px]"><option value="">Projeto do payload</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+                  <FormSelect name="projectId" defaultValue="" ariaLabel="Projeto" triggerClassName="h-7 w-44 text-[11px]" options={[{ value: "", label: "Projeto do payload" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
                   <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs"><Sparkles className="size-3.5" /> Usar modelo</Button>
                 </form>
                 <div className="flex flex-wrap gap-1">

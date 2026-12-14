@@ -97,7 +97,7 @@ const WORK_NAV: NavGroup[] = [
       { key: "activity", title: "Atividades", href: "/work/activity", icon: Activity },
       { key: "assistant", title: "Assistente", href: "/assistant", icon: Sparkles },
       { key: "import", title: "Importar", href: "/import", icon: Upload },
-      { key: "settings", title: "Configurações", href: "/work/settings", icon: Settings },
+      { key: "settings", title: "Configurações", href: "/settings", icon: Settings },
     ],
   },
 ];

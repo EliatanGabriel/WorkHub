@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { FormSelect } from "@/components/shared/form-select";
 import { Calendar, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { setBugStatusAction } from "@/modules/bugs/actions";
@@ -41,14 +42,13 @@ export function BugKanban({ bugs }: { bugs: KanbanBug[] }) {
                   </div>
                   <label className="mt-2 block">
                     <span className="sr-only">Alterar status</span>
-                    <select
-                      defaultValue={status}
-                      onChange={async (event) => { const next = event.target.value; if (next === kanbanStatus(bug.status)) return; await setBugStatusAction(bug.id, next); }}
-                      className="mt-1 h-8 w-full rounded-md border bg-background px-2 text-[11px]"
-                      aria-label={`Alterar status de ${bug.title}`}
-                    >
-                      {BUG_KANBAN_STATUSES.map((s) => <option key={s} value={s}>{BUG_STATUS_LABELS[s]}</option>)}
-                    </select>
+                    <FormSelect
+                      value={status}
+                      onValueChange={async (next) => { if (next === kanbanStatus(bug.status)) return; await setBugStatusAction(bug.id, next); }}
+                      ariaLabel={`Alterar status de ${bug.title}`}
+                      triggerClassName="mt-1 h-8 text-[11px]"
+                      options={BUG_KANBAN_STATUSES.map((s) => ({ value: s, label: BUG_STATUS_LABELS[s] }))}
+                    />
                   </label>
                 </article>
               ))}

@@ -7,6 +7,7 @@ import { setBugPriorityAction, updateBugAction } from "@/modules/bugs/actions";
 import { BUG_PRIORITY_LABELS } from "@/lib/bugs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { SEVERITY_LABELS, STATUS_LABELS } from "@/components/bugs/bug-badges";
 import { cn } from "@/lib/utils";
 
@@ -70,56 +71,22 @@ export function BugInlineUpdate({ demand, releases }: BugInlineUpdateProps) {
         >
           <label className="text-[10px] text-muted-foreground">
             Severidade
-            <select
-              name="severity"
-              defaultValue={demand.severity ?? "MEDIUM"}
-              className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
-            >
-              {Object.entries(SEVERITY_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
+            <FormSelect name="severity" defaultValue={demand.severity ?? "MEDIUM"} ariaLabel="Severidade" triggerClassName="mt-0.5 h-8 text-xs" options={Object.entries(SEVERITY_LABELS).map(([key, label]) => ({ value: key, label }))} />
           </label>
 
           <label className="text-[10px] text-muted-foreground">
             Prioridade
-            <select
-              name="priority"
-              value={demand.priority ?? "MEDIA"}
-              onChange={(event) => { void changePriority(event.target.value); }}
-              className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
-            >
-              {Object.entries(BUG_PRIORITY_LABELS).filter(([key]) => key === "URGENTE" || key === "ALTA" || key === "MEDIA" || key === "BAIXA").map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
+            <FormSelect name="priority" value={demand.priority ?? "MEDIA"} onValueChange={(v) => { void changePriority(v); }} ariaLabel="Prioridade" triggerClassName="mt-0.5 h-8 text-xs" options={Object.entries(BUG_PRIORITY_LABELS).filter(([key]) => key === "URGENTE" || key === "ALTA" || key === "MEDIA" || key === "BAIXA").map(([key, label]) => ({ value: key, label }))} />
           </label>
 
           <label className="text-[10px] text-muted-foreground">
             Status
-            <select
-              name="status"
-              defaultValue={demand.status}
-              className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
-            >
-              {Object.entries(STATUS_LABELS).map(([key, label]) => (
-                <option key={key} value={key}>{label}</option>
-              ))}
-            </select>
+            <FormSelect name="status" defaultValue={demand.status} ariaLabel="Status" triggerClassName="mt-0.5 h-8 text-xs" options={Object.entries(STATUS_LABELS).map(([key, label]) => ({ value: key, label }))} />
           </label>
 
           <label className="text-[10px] text-muted-foreground">
             Versão
-            <select
-              name="versionId"
-              defaultValue={demand.versionId ?? ""}
-              className="mt-0.5 h-8 w-full rounded-md border bg-background px-2 text-xs"
-            >
-              <option value="">Sem versão</option>
-              {releases.map((release) => (
-                <option key={release.version.id} value={release.version.id}>{release.version.name}</option>
-              ))}
-            </select>
+            <FormSelect name="versionId" defaultValue={demand.versionId ?? ""} ariaLabel="Versão" triggerClassName="mt-0.5 h-8 text-xs" options={[{ value: "", label: "Sem versão" }, ...releases.map((release) => ({ value: release.version.id, label: release.version.name }))]} />
           </label>
 
           <Input

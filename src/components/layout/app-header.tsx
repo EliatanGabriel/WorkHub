@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getDictionary } from "@/lib/i18n";
+import { buildBreadcrumbs } from "@/lib/breadcrumbs";
 
 function initialsFor(name?: string) {
   const normalized = (name ?? "").trim() || "WorkHub";
@@ -27,9 +28,7 @@ function initialsFor(name?: string) {
 export function AppHeader({ profileName, unreadNotifications = 0, locale }: { profileName?: string; unreadNotifications?: number; locale?: string }) {
   const pathname = usePathname();
   const t = getDictionary(locale);
-  const segments = pathname.split("/").filter(Boolean);
-  const current = segments[segments.length - 1] ?? "dashboard";
-  const currentLabel = t.nav[current] ?? current;
+  const crumbs = buildBreadcrumbs(pathname);
 
   return (
     <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border/40 bg-background/80 backdrop-blur-md px-4 sticky top-0 z-10">
@@ -40,10 +39,21 @@ export function AppHeader({ profileName, unreadNotifications = 0, locale }: { pr
           <BreadcrumbItem>
             <BreadcrumbLink href="/dashboard">WorkHub</BreadcrumbLink>
           </BreadcrumbItem>
-          <BreadcrumbSeparator />
-          <BreadcrumbItem>
-            <BreadcrumbPage>{currentLabel}</BreadcrumbPage>
-          </BreadcrumbItem>
+          {crumbs.map((crumb, index) => {
+            const isLast = index === crumbs.length - 1;
+            return (
+              <span key={crumb.href} className="contents">
+                <BreadcrumbSeparator />
+                <BreadcrumbItem>
+                  {isLast ? (
+                    <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink href={crumb.href}>{crumb.label}</BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+              </span>
+            );
+          })}
         </BreadcrumbList>
       </Breadcrumb>
       <div className="ml-auto flex items-center gap-2">

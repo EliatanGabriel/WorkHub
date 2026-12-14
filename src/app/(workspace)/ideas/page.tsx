@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, Lightbulb, Sparkles, CheckCircle2, Star, Search, X, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { listIdeas } from "@/modules/ideas/service";
@@ -46,7 +47,6 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
   const projectName = (id?: string) => projects.find((p) => p.id === id)?.name ?? null;
   const hasActiveFilters = Boolean(sp.q || sp.projectId || sp.status || sp.favorites === "1" || sp.archived === "1");
   const filtered = hasActiveFilters || Boolean(sp.q);
-  const selectClass = "h-9 rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
   const tagBase = (() => {
     const params = new URLSearchParams();
@@ -86,8 +86,8 @@ export default async function IdeasPage({ searchParams }: { searchParams: Promis
                 <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input name="q" placeholder="Buscar por título ou descrição" defaultValue={sp.q ?? ""} className="h-9 pl-8" aria-label="Pesquisar" />
               </div>
-              <select name="projectId" defaultValue={sp.projectId ?? ""} className={selectClass} aria-label="Projeto"><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-              <select name="status" defaultValue={sp.status ?? ""} className={selectClass} aria-label="Status"><option value="">Status</option><option value="NOVA">Nova</option><option value="EM_ANALISE">Em análise</option><option value="APROVADA">Aprovada</option><option value="DESCARTADA">Descartada</option></select>
+              <FormSelect name="projectId" defaultValue={sp.projectId ?? ""} ariaLabel="Projeto" triggerClassName="h-9 w-44" options={[{ value: "", label: "Projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
+              <FormSelect name="status" defaultValue={sp.status ?? ""} ariaLabel="Status" triggerClassName="h-9 w-40" options={[{ value: "", label: "Status" }, { value: "NOVA", label: "Nova" }, { value: "EM_ANALISE", label: "Em análise" }, { value: "APROVADA", label: "Aprovada" }, { value: "DESCARTADA", label: "Descartada" }]} />
               <Button type="submit" variant="secondary" size="sm"><Filter className="size-4" /> Filtrar</Button>
               {hasActiveFilters && <Button variant="ghost" size="sm" render={<Link href="/ideas" />}><X className="size-4" /> Limpar</Button>}
             </div>

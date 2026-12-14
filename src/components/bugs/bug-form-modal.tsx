@@ -12,8 +12,10 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { FormSelect } from "@/components/shared/form-select";
 import { BUG_PRIORITIES, BUG_PRIORITY_LABELS, BUG_SEVERITIES, BUG_SEVERITY_LABELS, BUG_STATUSES, BUG_STATUS_LABELS } from "@/lib/bugs";
 
 export type BugProject = { id: string; name: string };
@@ -39,7 +41,6 @@ function FieldLabel({ children, required }: { children: React.ReactNode; require
   return <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{children}{required && <span className="ml-0.5 text-primary">*</span>}</span>;
 }
 
-const selectClass = "h-9 w-full rounded-md border bg-background px-3 text-sm text-foreground transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const inputClass = "h-9 w-full rounded-md border bg-background px-3 text-sm placeholder:text-muted-foreground/80";
 
 function todayKey(date = new Date()) {
@@ -182,14 +183,8 @@ function BugFormModalContent({
   const busy = submitting || deleting;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/60 p-3 sm:p-6" onClick={() => { if (!busy) onClose(); }}>
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="bug-form-title"
-        className="flex max-h-[90vh] w-full max-w-5xl flex-col rounded-xl border border-border/70 bg-card shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
+    <Dialog open onOpenChange={(nextOpen) => { if (!nextOpen && !busy) onClose(); }}>
+      <DialogContent showCloseButton={false} aria-labelledby="bug-form-title" className="flex max-h-[90vh] max-w-5xl flex-col gap-0 overflow-hidden p-0 sm:max-w-5xl">
         {/* Fixed header */}
         <div className="shrink-0 border-b border-border/60 px-4 py-3.5 sm:px-5">
           <div className="flex items-start justify-between gap-4">
@@ -232,10 +227,7 @@ function BugFormModalContent({
 
                 <label className="space-y-1.5">
                   <FieldLabel>Projeto relacionado</FieldLabel>
-                  <select name="projectId" defaultValue={value?.projectId ?? ""} className={selectClass}>
-                    <option value="">Sem projeto</option>
-                    {projects.map((project) => <option key={project.id} value={project.id}>{project.name}</option>)}
-                  </select>
+                  <FormSelect name="projectId" defaultValue={value?.projectId ?? ""} ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Sem projeto" }, ...projects.map((project) => ({ value: project.id, label: project.name }))]} />
                 </label>
 
                 <label className="space-y-1.5">
@@ -250,34 +242,25 @@ function BugFormModalContent({
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className="space-y-1.5">
                   <FieldLabel>Severidade</FieldLabel>
-                  <select name="severity" value={severityValue} onChange={(event) => setSeverityValue(event.target.value)} className={selectClass}>
-                    {BUG_SEVERITIES.map((s) => <option key={s} value={s}>{BUG_SEVERITY_LABELS[s]}</option>)}
-                  </select>
+                  <FormSelect name="severity" value={severityValue} onValueChange={setSeverityValue} ariaLabel="Severidade" triggerClassName="h-9" options={BUG_SEVERITIES.map((s) => ({ value: s, label: BUG_SEVERITY_LABELS[s] }))} />
                   <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${severityTone(severityValue)}`}>{BUG_SEVERITY_LABELS[severityValue] ?? severityValue}</span>
                 </label>
 
                 <label className="space-y-1.5">
                   <FieldLabel>Prioridade</FieldLabel>
-                  <select name="priority" value={priorityValue} onChange={(event) => setPriorityValue(event.target.value)} className={selectClass}>
-                    {BUG_PRIORITIES.map((p) => <option key={p} value={p}>{BUG_PRIORITY_LABELS[p]}</option>)}
-                  </select>
+                  <FormSelect name="priority" value={priorityValue} onValueChange={setPriorityValue} ariaLabel="Prioridade" triggerClassName="h-9" options={BUG_PRIORITIES.map((p) => ({ value: p, label: BUG_PRIORITY_LABELS[p] }))} />
                   <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${priorityTone(priorityValue)}`}>{BUG_PRIORITY_LABELS[priorityValue] ?? priorityValue}</span>
                 </label>
 
                 <label className="space-y-1.5">
                   <FieldLabel>Status do bug</FieldLabel>
-                  <select name="status" value={statusValue} onChange={(event) => setStatusValue(event.target.value)} className={selectClass}>
-                    {BUG_STATUSES.map((s) => <option key={s} value={s}>{BUG_STATUS_LABELS[s]}</option>)}
-                  </select>
+                  <FormSelect name="status" value={statusValue} onValueChange={setStatusValue} ariaLabel="Status" triggerClassName="h-9" options={BUG_STATUSES.map((s) => ({ value: s, label: BUG_STATUS_LABELS[s] }))} />
                   <span className={`inline-flex rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${statusTone(statusValue)}`}>{BUG_STATUS_LABELS[statusValue] ?? statusValue}</span>
                 </label>
 
                 <label className="space-y-1.5">
                   <FieldLabel>Responsável pela correção</FieldLabel>
-                  <select name="assigneeId" defaultValue={value?.assigneeId ?? ""} className={selectClass}>
-                    <option value="">Sem responsável</option>
-                    {users.map((user) => <option key={user.id} value={user.id}>{user.name}</option>)}
-                  </select>
+                  <FormSelect name="assigneeId" defaultValue={value?.assigneeId ?? ""} ariaLabel="Responsável" triggerClassName="h-9" options={[{ value: "", label: "Sem responsável" }, ...users.map((user) => ({ value: user.id, label: user.name }))]} />
                 </label>
 
                 <label className="space-y-1.5">
@@ -395,7 +378,7 @@ function BugFormModalContent({
             </div>
           </div>
         </form>
-      </section>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

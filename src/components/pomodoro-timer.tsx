@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Play, Pause, RotateCcw, X, Timer, Coffee, Brain, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { fmtClock } from "@/components/time/format";
@@ -276,19 +277,13 @@ export function PomodoroTimer({ initialCompleted = 0, projects = [], tasks = [],
           {projects.length > 0 && (
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">Projeto</span>
-              <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs" aria-label="Projeto do pomodoro">
-                <option value="">Sem projeto</option>
-                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
+              <FormSelect value={projectId} onValueChange={setProjectId} ariaLabel="Projeto do pomodoro" triggerClassName="h-8 text-xs" options={[{ value: "", label: "Sem projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
             </label>
           )}
           {tasks.length > 0 && (
             <label className="flex flex-col gap-1">
               <span className="text-muted-foreground">Tarefa</span>
-              <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs" aria-label="Tarefa do pomodoro">
-                <option value="">Sem tarefa</option>
-                {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-              </select>
+              <FormSelect value={taskId} onValueChange={setTaskId} ariaLabel="Tarefa do pomodoro" triggerClassName="h-8 text-xs" options={[{ value: "", label: "Sem tarefa" }, ...tasks.map((t) => ({ value: t.id, label: t.title }))]} />
             </label>
           )}
         </div>

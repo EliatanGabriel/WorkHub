@@ -5,6 +5,7 @@ import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { QaFilters } from "@/components/qa/qa-filters";
 import { QaKpiGrid, QaRecentExecutions, QaRecentPlans, QaResultsPanel } from "@/components/qa/qa-dashboard";
 import { listProjects } from "@/modules/projects/service";
+import { getSettings } from "@/modules/settings/service";
 import {
   getQaDashboard,
   listQaCaseCategories,
@@ -37,14 +38,16 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<S
     result: sp.result,
   };
 
-  const [projects, planSummaries, suites, categories, dashboard, executions] = await Promise.all([
+  const [projects, planSummaries, suites, categories, dashboard, executions, settings] = await Promise.all([
     listProjects(),
     listQaPlanSummaries(),
     listQaSuites(),
     listQaCaseCategories({ projectId: sp.projectId, planId: sp.planId, suiteId: sp.suiteId }),
     getQaDashboard({ ...filters, from, to }),
     listQaExecutions({ ...filters, from, to, limit: 8 }),
+    getSettings().catch(() => null),
   ]);
+  const profileName = settings?.profile?.name && settings.profile.name !== "WorkHub" ? settings.profile.name : "Eliatan";
 
   const plansForFeed = planSummaries
     .filter((plan) => (!sp.projectId || plan.projectId === sp.projectId) && (!sp.planId || plan.id === sp.planId))
@@ -57,15 +60,15 @@ export default async function QAPage({ searchParams }: { searchParams: Promise<S
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <DashboardGreeting
-            name="Eliatan"
+            name={profileName}
             fallbackHour={new Date().getHours()}
-            as="h1"
-            className="text-2xl font-semibold tracking-tight"
+            as="p"
+            className="text-sm font-medium text-muted-foreground"
           />
-          <p className="mt-1 flex items-center gap-2 text-sm font-medium">
-            <FlaskConical className="size-4 text-primary" />
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            <FlaskConical className="size-5 text-primary" />
             Central de QA
-          </p>
+          </h1>
           <p className="text-sm text-muted-foreground">Planos, casos, execuções e qualidade dos testes.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

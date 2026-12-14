@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, ListChecks, CalendarClock, Loader2, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { addManualTimeAction } from "@/modules/time/actions";
@@ -11,8 +12,6 @@ type TaskOption = { id: string; title: string };
 type ProjectOption = { id: string; name: string };
 type DemandOption = { id: string; title: string };
 
-const selectClass =
-  "h-9 w-full rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 function todayStr() {
   const d = new Date();
@@ -99,24 +98,15 @@ export function ManualEntryForm({
             <div className="grid gap-3 sm:grid-cols-3">
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Tarefa</span>
-                <select name="taskId" aria-label="Tarefa" className={selectClass} defaultValue="">
-                  <option value="">Sem tarefa</option>
-                  {tasks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-                </select>
+                <FormSelect name="taskId" defaultValue="" ariaLabel="Tarefa" triggerClassName="h-9" options={[{ value: "", label: "Sem tarefa" }, ...tasks.map((t) => ({ value: t.id, label: t.title }))]} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Projeto</span>
-                <select name="projectId" aria-label="Projeto" className={selectClass} defaultValue="">
-                  <option value="">Sem projeto</option>
-                  {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
+                <FormSelect name="projectId" defaultValue="" ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Sem projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
               </label>
               <label className="flex flex-col gap-1.5">
                 <span className="text-xs font-medium text-muted-foreground">Bug</span>
-                <select name="demandId" aria-label="Bug" className={selectClass} defaultValue="">
-                  <option value="">Sem bug</option>
-                  {demands.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-                </select>
+                <FormSelect name="demandId" defaultValue="" ariaLabel="Bug" triggerClassName="h-9" options={[{ value: "", label: "Sem bug" }, ...demands.map((d) => ({ value: d.id, label: d.title }))]} />
               </label>
             </div>
           </fieldset>

@@ -2,6 +2,7 @@ import { deleteRecurrenceAction, saveRecurrenceAction } from "@/modules/recurren
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { formatDate } from "@/lib/dates";
 import type { taskRecurrences } from "@/lib/db/schema";
@@ -14,9 +15,7 @@ export function RecurrencePanel({ taskId, rule, occurrences }: { taskId: string;
     <Card><CardHeader><CardTitle>Recorrência</CardTitle></CardHeader><CardContent className="space-y-3">
       <form action={saveRecurrenceAction} className="grid gap-2 md:grid-cols-4">
         <input type="hidden" name="taskId" value={taskId} />
-        <select name="frequency" aria-label="Frequência" defaultValue={rule?.frequency ?? "DAILY"} className="h-9 rounded-md border bg-background px-3 text-sm">
-          <option value="DAILY">Diária</option><option value="WEEKLY">Semanal</option><option value="MONTHLY">Mensal</option><option value="CUSTOM">Personalizada</option>
-        </select>
+        <FormSelect name="frequency" defaultValue={rule?.frequency ?? "DAILY"} ariaLabel="Frequência" triggerClassName="h-9" options={[{ value: "DAILY", label: "Diária" }, { value: "WEEKLY", label: "Semanal" }, { value: "MONTHLY", label: "Mensal" }, { value: "CUSTOM", label: "Personalizada" }]} />
         <Input name="intervalCount" type="number" min={1} max={365} defaultValue={rule?.intervalCount ?? 1} aria-label="Intervalo" />
         <Input name="startDate" type="date" required defaultValue={rule ? new Date(rule.startDate).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10)} aria-label="Data inicial" />
         <Input name="endDate" type="date" defaultValue={rule?.endDate ? new Date(rule.endDate).toISOString().slice(0, 10) : ""} aria-label="Data final" />

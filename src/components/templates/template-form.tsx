@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Plus, Loader2, Check, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField, FormFooter, FormSection } from "@/components/shared/form-parts";
@@ -16,7 +17,6 @@ export const KIND_LABELS: Record<string, string> = {
   CHECKLIST: "Checklist",
 };
 const KINDS = Object.keys(KIND_LABELS);
-const selectClass = "h-9 w-full rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export type TemplateValues = { id?: string; kind: string; name: string; description?: string | null; payload?: string };
 
@@ -71,7 +71,7 @@ export function TemplateForm({
       {/* Primeira linha — Informações básicas */}
       <FormSection title="Informações básicas" description="Tipo, nome e descrição do modelo.">
         <div className="grid gap-4 md:grid-cols-3">
-          <FormField label="Tipo de modelo" required><select name="kind" aria-label="Tipo" className={selectClass} value={kind} onChange={(e) => setKind(e.target.value)}>{KINDS.map((k) => <option key={k} value={k}>{KIND_LABELS[k]}</option>)}</select></FormField>
+          <FormField label="Tipo de modelo" required><FormSelect name="kind" value={kind} onValueChange={setKind} ariaLabel="Tipo" triggerClassName="h-9" options={KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] }))} /></FormField>
           <FormField label="Nome do modelo" htmlFor="tpl-name" required><Input id="tpl-name" name="name" placeholder="Nome do modelo" defaultValue={template?.name ?? ""} required minLength={2} maxLength={120} /></FormField>
           <FormField label="Descrição" htmlFor="tpl-desc"><Input id="tpl-desc" name="description" placeholder="Descrição" defaultValue={template?.description ?? ""} maxLength={2000} /></FormField>
         </div>

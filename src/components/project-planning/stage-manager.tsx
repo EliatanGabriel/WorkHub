@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dateInputValue, Field, FormError, OptionalDetails, SegmentedField, SelectField, usePlanningAction } from "./planning-ui";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { FormSelect } from "@/components/shared/form-select";
 import type { StageRecord } from "./types";
 
 const PRIORITY_OPTIONS = [
@@ -105,12 +106,8 @@ export function StageManager({ projectId, stages, actions }: { projectId: string
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-muted-foreground">{index + 1}</span>
                     <Input name="name" defaultValue={stage.name} aria-label={`Nome da etapa ${stage.name}`} className="min-w-44 flex-1" />
-                    <select name="priority" defaultValue={stage.priority} aria-label={`Prioridade da etapa ${stage.name}`} className="h-8 rounded-lg border border-input bg-background px-2 text-xs">
-                      {PRIORITY_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </select>
-                    <select name="status" defaultValue={stage.status} aria-label={`Status da etapa ${stage.name}`} className="h-8 rounded-lg border border-input bg-background px-2 text-xs">
-                      {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                    </select>
+                    <FormSelect name="priority" options={PRIORITY_OPTIONS} defaultValue={stage.priority} ariaLabel={`Prioridade da etapa ${stage.name}`} triggerClassName="h-8 w-32 text-xs" />
+                    <FormSelect name="status" options={STATUS_OPTIONS} defaultValue={stage.status} ariaLabel={`Status da etapa ${stage.name}`} triggerClassName="h-8 w-40 text-xs" />
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
                       <ConfirmDeleteButton

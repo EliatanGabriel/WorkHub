@@ -2,6 +2,7 @@ import { GitBranch, Rocket, BookOpen, Palette, Link2, Trash2 } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { Badge } from "@/components/ui/badge";
 import { PROJECT_LINK_TYPES, type ProjectLinkItem, type ProjectLinkType } from "@/components/projects/project-link-types";
 
@@ -56,11 +57,7 @@ export function ProjectLinksPanel({
         <form action={createAction} className="grid gap-2 border-t border-border/50 pt-4 sm:grid-cols-[130px_1fr_1.6fr_auto]">
           <input type="hidden" name="projectId" value={projectId} />
           <label className="sr-only" htmlFor="link-type">Tipo do link</label>
-          <select id="link-type" name="type" defaultValue="REPO" className="h-9 rounded-md border border-border/70 bg-background px-2 text-sm" aria-label="Tipo do link">
-            {(Object.keys(PROJECT_LINK_TYPES) as ProjectLinkType[]).map((type) => (
-              <option key={type} value={type}>{PROJECT_LINK_TYPES[type]}</option>
-            ))}
-          </select>
+          <FormSelect id="link-type" name="type" defaultValue="REPO" ariaLabel="Tipo do link" triggerClassName="h-9 w-40 text-sm" options={(Object.keys(PROJECT_LINK_TYPES) as ProjectLinkType[]).map((type) => ({ value: type, label: PROJECT_LINK_TYPES[type] }))} />
           <label className="sr-only" htmlFor="link-label">Rótulo</label>
           <Input id="link-label" name="label" placeholder="Rótulo (ex.: GitHub)" required maxLength={80} />
           <label className="sr-only" htmlFor="link-url">URL</label>

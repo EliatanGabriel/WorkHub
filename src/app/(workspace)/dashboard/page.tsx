@@ -12,9 +12,11 @@ import {
   FileText,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { FormSelect } from "@/components/shared/form-select";
 import { Badge } from "@/components/ui/badge";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { getGeneralDashboard, type PendingItem, type SpaceKey } from "@/modules/dashboard/general-service";
+import { getSettings } from "@/modules/settings/service";
 
 export const dynamic = "force-dynamic";
 
@@ -107,7 +109,11 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
   const period = ["7d", "30d", "90d"].includes(sp.period ?? "") ? sp.period! : "7d";
   const rawSpace = sp.space ?? "";
   const spaceFilter = rawSpace === "work" ? "work" : "all";
-  const data = await getGeneralDashboard({ period, activitySpace: spaceFilter, activityLimit: 12 });
+  const [data, settings] = await Promise.all([
+    getGeneralDashboard({ period, activitySpace: spaceFilter, activityLimit: 12 }),
+    getSettings().catch(() => null),
+  ]);
+  const profileName = settings?.profile?.name && settings.profile.name !== "WorkHub" ? settings.profile.name : "Eliatan";
 
   const now = new Date();
   const fullDate = new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" }).format(now);
@@ -127,7 +133,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           <div className="space-y-2">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Central de comando</p>
             <DashboardGreeting
-              name="Eliatan"
+              name={profileName}
               fallbackHour={now.getHours()}
               as="h1"
               className="text-2xl font-semibold tracking-tight md:text-3xl"
@@ -249,15 +255,8 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
               <p className="mt-1 text-xs text-muted-foreground">Linha do tempo consolidada (somente leitura). Cada item leva ao registro de origem.</p>
             </div>
             <form className="flex flex-wrap items-center gap-2">
-              <select name="period" defaultValue={period} className="h-9 rounded-md border bg-background px-2 text-xs">
-                <option value="7d">7 dias</option>
-                <option value="30d">30 dias</option>
-                <option value="90d">90 dias</option>
-              </select>
-              <select name="space" defaultValue={spaceFilter} className="h-9 rounded-md border bg-background px-2 text-xs">
-                <option value="all">Todas as atividades</option>
-                <option value="work">Trabalho</option>
-              </select>
+              <FormSelect name="period" defaultValue={period} ariaLabel="Período" triggerClassName="h-9 w-24 text-xs" options={[{ value: "7d", label: "7 dias" }, { value: "30d", label: "30 dias" }, { value: "90d", label: "90 dias" }]} />
+              <FormSelect name="space" defaultValue={spaceFilter} ariaLabel="Espaço" triggerClassName="h-9 w-44 text-xs" options={[{ value: "all", label: "Todas as atividades" }, { value: "work", label: "Trabalho" }]} />
               <button type="submit" className="h-9 rounded-md border bg-background px-3 text-xs font-medium hover:bg-muted">Filtrar</button>
             </form>
           </CardHeader>

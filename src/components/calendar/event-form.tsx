@@ -2,6 +2,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { formatZonedDateInput, formatZonedDateTimeInput } from "@/lib/calendar-time";
@@ -73,7 +74,7 @@ export function EventForm({ action, projects = [], categories = [], calendars = 
       {field("Cor", <div className="flex flex-wrap items-center gap-1"><input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="size-8 rounded border" aria-label="Cor personalizada" />{CALENDAR_COLORS.map((c) => <button type="button" key={c} onClick={() => setColor(c)} className={`size-6 rounded-full border ${color === c ? "ring-2 ring-primary ring-offset-1" : ""}`} style={{ backgroundColor: c }} aria-label={`Cor ${c}`} />)}</div>)}
       {field("Categoria", <Select value={categoryId || "__none"} onValueChange={(v) => setCategoryId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Categoria"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem categoria</SelectItem>{categories.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent></Select>)}
       {field("Projeto", <Select value={projectId || "__none"} onValueChange={(v) => setProjectId(v === "__none" ? "" : (v ?? ""))}><SelectTrigger aria-label="Projeto"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="__none">Sem projeto</SelectItem>{projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent></Select>)}
-      {field("Tarefa relacionada", <select name="relatedTaskId" defaultValue={event?.relatedTaskId ?? ""} className="h-9 w-full rounded-md border bg-background px-3 text-sm"><option value="">Sem tarefa relacionada</option>{relatedTasks.map((task) => <option key={task.id} value={task.id}>{task.name}</option>)}</select>)}
+      {field("Tarefa relacionada", <FormSelect name="relatedTaskId" defaultValue={event?.relatedTaskId ?? ""} ariaLabel="Tarefa relacionada" triggerClassName="h-9" options={[{ value: "", label: "Sem tarefa relacionada" }, ...relatedTasks.map((task) => ({ value: task.id, label: task.name }))]} />)}
       {field("Participantes", <Input name="participants" value={participants} onChange={(e) => setParticipants(e.target.value)} placeholder="email@exemplo.com, outro@exemplo.com" />, "Lista persistida; convites/compartilhamento dependem de infraestrutura multiusuário.")}
     </section>
 

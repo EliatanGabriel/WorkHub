@@ -4,12 +4,12 @@ import { useTransition } from "react";
 import { Plus, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { Textarea } from "@/components/ui/textarea";
 import { FormField, FormFooter, FormSection } from "@/components/shared/form-parts";
 import type { createReleaseAction, updateReleaseAction } from "@/modules/releases/actions";
 
 type Opt = { id: string; name: string };
-const selectClass = "h-9 w-full rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 export const RELEASE_STATUSES = [
   { value: "PLANNED", label: "Planejada" },
   { value: "IN_PROGRESS", label: "Em andamento" },
@@ -44,7 +44,7 @@ export function ReleaseForm({
       <FormSection title="Identificação" description="Projeto, nome e número da versão.">
         <div className="grid gap-4 md:grid-cols-2">
           <FormField label="Projeto" required>
-            <select name="projectId" required aria-label="Projeto" className={selectClass} defaultValue={version?.projectId ?? projectId ?? ""}><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+            <FormSelect name="projectId" required ariaLabel="Projeto" triggerClassName="h-9" defaultValue={version?.projectId ?? projectId ?? ""} options={[{ value: "", label: "Projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
           </FormField>
           <FormField label="Nome da versão" htmlFor="release-name" required>
             <Input id="release-name" name="name" placeholder="Ex.: Lançamento Q1" defaultValue={version?.name ?? ""} required />
@@ -58,7 +58,7 @@ export function ReleaseForm({
       {/* Grupo 2 — Planejamento */}
       <FormSection title="Planejamento" description="Status e data prevista de lançamento.">
         <div className="grid gap-4 md:grid-cols-2">
-          <FormField label="Status"><select name="status" aria-label="Status" className={selectClass} defaultValue={version?.status ?? "PLANNED"}>{RELEASE_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></FormField>
+          <FormField label="Status"><FormSelect name="status" ariaLabel="Status" triggerClassName="h-9" defaultValue={version?.status ?? "PLANNED"} options={RELEASE_STATUSES.map((s) => ({ value: s.value, label: s.label }))} /></FormField>
           <FormField label="Data prevista de lançamento" htmlFor="release-target"><Input id="release-target" name="targetDate" type="date" aria-label="Data alvo" defaultValue={targetDateStr} /></FormField>
         </div>
       </FormSection>

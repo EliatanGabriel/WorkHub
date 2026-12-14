@@ -6,6 +6,7 @@ import { ChevronDown, Filter, RotateCcw, SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { cn } from "@/lib/utils";
 
 export type QaFilterValues = {
@@ -23,7 +24,6 @@ type Option = { id: string; name: string };
 type PlanOption = Option & { projectId: string };
 type SuiteOption = Option & { planId: string };
 
-const controlClass = "h-9 w-full min-w-0 rounded-md border bg-background px-3 text-sm";
 const labelClass = "text-xs font-medium text-muted-foreground";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
@@ -143,61 +143,29 @@ export function QaFilters({
         <form method="get" action="/qa" className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <Field label="Projeto">
-              <select name="projectId" value={values.projectId} onChange={(event) => onProjectChange(event.target.value)} className={controlClass}>
-                <option value="">Todos os projetos</option>
-                {projects.map((project) => (
-                  <option key={project.id} value={project.id}>{project.name}</option>
-                ))}
-              </select>
+              <FormSelect name="projectId" value={values.projectId} onValueChange={onProjectChange} ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Todos os projetos" }, ...projects.map((project) => ({ value: project.id, label: project.name }))]} />
             </Field>
 
             <Field label="Plano">
-              <select name="planId" value={values.planId} onChange={(event) => onPlanChange(event.target.value)} className={controlClass}>
-                <option value="">Todos os planos</option>
-                {planOptions.map((plan) => (
-                  <option key={plan.id} value={plan.id}>{plan.name}</option>
-                ))}
-              </select>
+              <FormSelect name="planId" value={values.planId} onValueChange={onPlanChange} ariaLabel="Plano" triggerClassName="h-9" options={[{ value: "", label: "Todos os planos" }, ...planOptions.map((plan) => ({ value: plan.id, label: plan.name }))]} />
             </Field>
 
             <Field label="Resultado">
-              <select name="result" value={values.result} onChange={(event) => update({ result: event.target.value })} className={controlClass}>
-                <option value="">Todos os resultados</option>
-                <option value="APROVADO">Aprovado</option>
-                <option value="REPROVADO">Reprovado</option>
-                <option value="BLOQUEADO">Bloqueado</option>
-                <option value="NAO_EXECUTADO">Não executado</option>
-              </select>
+              <FormSelect name="result" value={values.result} onValueChange={(value) => update({ result: value })} ariaLabel="Resultado" triggerClassName="h-9" options={[{ value: "", label: "Todos os resultados" }, { value: "APROVADO", label: "Aprovado" }, { value: "REPROVADO", label: "Reprovado" }, { value: "BLOQUEADO", label: "Bloqueado" }, { value: "NAO_EXECUTADO", label: "Não executado" }]} />
             </Field>
           </div>
 
           <div id="qa-advanced-filters" className={cn("grid gap-3 border-t border-border/60 pt-3 sm:grid-cols-2 xl:grid-cols-5", !showAdvanced && "hidden")}>
             <Field label="Suíte">
-              <select name="suiteId" value={values.suiteId} onChange={(event) => update({ suiteId: event.target.value })} className={controlClass}>
-                <option value="">Todas as suítes</option>
-                {suiteOptions.map((suite) => (
-                  <option key={suite.id} value={suite.id}>{suite.name}</option>
-                ))}
-              </select>
+              <FormSelect name="suiteId" value={values.suiteId} onValueChange={(value) => update({ suiteId: value })} ariaLabel="Suíte" triggerClassName="h-9" options={[{ value: "", label: "Todas as suítes" }, ...suiteOptions.map((suite) => ({ value: suite.id, label: suite.name }))]} />
             </Field>
 
             <Field label="Prioridade">
-              <select name="priority" value={values.priority} onChange={(event) => update({ priority: event.target.value })} className={controlClass}>
-                <option value="">Todas as prioridades</option>
-                <option value="BAIXA">Baixa</option>
-                <option value="MEDIA">Média</option>
-                <option value="ALTA">Alta</option>
-                <option value="CRITICA">Crítica</option>
-              </select>
+              <FormSelect name="priority" value={values.priority} onValueChange={(value) => update({ priority: value })} ariaLabel="Prioridade" triggerClassName="h-9" options={[{ value: "", label: "Todas as prioridades" }, { value: "BAIXA", label: "Baixa" }, { value: "MEDIA", label: "Média" }, { value: "ALTA", label: "Alta" }, { value: "CRITICA", label: "Crítica" }]} />
             </Field>
 
             <Field label="Categoria">
-              <select name="category" value={values.category} onChange={(event) => update({ category: event.target.value })} className={controlClass}>
-                <option value="">Todas as categorias</option>
-                {categories.map((category) => (
-                  <option key={category} value={category}>{category}</option>
-                ))}
-              </select>
+              <FormSelect name="category" value={values.category} onValueChange={(value) => update({ category: value })} ariaLabel="Categoria" triggerClassName="h-9" options={[{ value: "", label: "Todas as categorias" }, ...categories.map((category) => ({ value: category, label: category }))]} />
             </Field>
 
             <Field label="Data inicial">

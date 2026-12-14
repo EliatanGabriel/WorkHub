@@ -9,7 +9,7 @@ export default async function NewIdeaPage({ searchParams }: { searchParams: Prom
   const selectedProject = projects.find((p) => p.id === sp.projectId);
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Nova ideia</h1>
         <p className="text-sm text-muted-foreground">Registre uma ideia e vincule ao projeto relacionado.</p>

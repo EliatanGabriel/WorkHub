@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search, Filter, X, LayoutGrid, List as ListIcon, Calendar, FolderKanban, GitBranch, Clock, Pencil, Trash2, CheckSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -21,7 +22,6 @@ export type ReleaseRow = {
   createdAt: string; updatedAt: string; checklist: ChecklistItem[];
 };
 
-const selectClass = "h-9 rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 export function ReleaseView({
   rows,
@@ -75,8 +75,8 @@ export function ReleaseView({
       <Card><CardContent className="space-y-3 pt-4">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-[200px] flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nome ou número" className="h-9 pl-8" aria-label="Pesquisar" /></div>
-          <select value={status} onChange={(e) => setStatus(e.target.value)} className={selectClass} aria-label="Status"><option value="">Status</option>{Object.entries(RELEASE_STATUS_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-          <select value={projectId} onChange={(e) => setProjectId(e.target.value)} className={selectClass} aria-label="Projeto"><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+          <FormSelect value={status} onValueChange={setStatus} ariaLabel="Status" triggerClassName="h-9 w-40" options={[{ value: "", label: "Status" }, ...Object.entries(RELEASE_STATUS_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
+          <FormSelect value={projectId} onValueChange={setProjectId} ariaLabel="Projeto" triggerClassName="h-9 w-44" options={[{ value: "", label: "Projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
           {hasFilters && <Button variant="ghost" size="sm" onClick={clear}><X className="size-4" /> Limpar</Button>}
         </div>
         <details className="group"><summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><Filter className="size-3.5" /> Filtros avançados</summary>
@@ -89,7 +89,7 @@ export function ReleaseView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">{filtered.length} versão{filtered.length !== 1 ? "s" : ""}</p>
         <div className="flex items-center gap-2">
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<select value={sort} onChange={(e) => setSort(e.target.value)} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs"><option value="inprogress">Em andamento / próximos</option><option value="release">Data de lançamento</option><option value="updated">Mais recentemente atualizadas</option><option value="name">Nome</option><option value="number">Número da versão</option><option value="status">Status</option></select></label>
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<FormSelect value={sort} onValueChange={setSort} ariaLabel="Ordenar" triggerClassName="h-8 w-56 text-xs" options={[{ value: "inprogress", label: "Em andamento / próximos" }, { value: "release", label: "Data de lançamento" }, { value: "updated", label: "Mais recentemente atualizadas" }, { value: "name", label: "Nome" }, { value: "number", label: "Número da versão" }, { value: "status", label: "Status" }]} /></label>
           <div className="inline-flex rounded-lg border border-border/60 bg-muted/40 p-0.5" role="tablist" aria-label="Visualização">
             <button type="button" onClick={() => setView("list")} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === "list" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} aria-pressed={view === "list"}><ListIcon className="size-3.5" /> Lista</button>
             <button type="button" onClick={() => setView("cards")} className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === "cards" ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`} aria-pressed={view === "cards"}><LayoutGrid className="size-3.5" /> Cards</button>

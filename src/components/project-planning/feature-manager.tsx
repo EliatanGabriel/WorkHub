@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SegmentedField, SelectField, usePlanningAction } from "./planning-ui";
 import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
+import { FormSelect } from "@/components/shared/form-select";
 import type { FeatureRecord, ModuleRecord } from "./types";
 
 const PRIORITY_OPTIONS = [
@@ -209,21 +210,9 @@ function FeatureRow({
       <input type="hidden" name="projectId" value={projectId} />
       <div className="flex flex-wrap items-center gap-2">
         <Input name="name" defaultValue={feature.name} aria-label={`Nome ${feature.name}`} className="min-w-44 flex-1" />
-        <select name="moduleId" defaultValue={feature.moduleId ?? ""} aria-label={`Módulo ${feature.name}`} className="h-8 w-40 max-w-full rounded-lg border border-input bg-background px-2 text-xs">
-          {moduleOptions.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-        <select name="priority" defaultValue={feature.priority} aria-label={`Prioridade ${feature.name}`} className="h-8 rounded-lg border border-input bg-background px-2 text-xs">
-          {PRIORITY_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-        <select name="status" defaultValue={feature.status} aria-label={`Status ${feature.name}`} className="h-8 rounded-lg border border-input bg-background px-2 text-xs">
-          {FEATURE_STATUS_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
+        <FormSelect name="moduleId" options={moduleOptions} defaultValue={feature.moduleId ?? ""} ariaLabel={`Módulo ${feature.name}`} triggerClassName="h-8 w-40 text-xs" />
+        <FormSelect name="priority" options={PRIORITY_OPTIONS} defaultValue={feature.priority} ariaLabel={`Prioridade ${feature.name}`} triggerClassName="h-8 w-32 text-xs" />
+        <FormSelect name="status" options={FEATURE_STATUS_OPTIONS} defaultValue={feature.status} ariaLabel={`Status ${feature.name}`} triggerClassName="h-8 w-44 text-xs" />
         <div className="ml-auto flex items-center gap-1">
           <Button type="submit" size="sm" variant="secondary" disabled={state.pending}>Salvar</Button>
           <ConfirmDeleteButton

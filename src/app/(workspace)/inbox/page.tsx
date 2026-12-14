@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { FormSelect } from "@/components/shared/form-select";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -23,13 +24,11 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
 
       <Card><CardHeader><CardTitle>Captura rápida</CardTitle></CardHeader><CardContent>
         <form action={createInboxItemAction} className="grid gap-3 md:grid-cols-[140px_1fr_auto]">
-          <select name="kind" aria-label="Tipo" className="h-9 rounded-md border bg-background px-3 text-sm">
-            <option value="NOTE">Nota</option><option value="IDEA">Ideia</option><option value="TASK">Tarefa</option><option value="REMINDER">Lembrete</option>
-          </select>
+          <FormSelect name="kind" defaultValue="NOTE" ariaLabel="Tipo" triggerClassName="h-9 w-36" options={[{ value: "NOTE", label: "Nota" }, { value: "IDEA", label: "Ideia" }, { value: "TASK", label: "Tarefa" }, { value: "REMINDER", label: "Lembrete" }]} />
           <Input name="title" placeholder="O que você quer capturar?" required minLength={2} data-testid="inbox-title" />
           <Button type="submit" data-testid="inbox-submit">Capturar</Button>
           <Textarea name="content" placeholder="Detalhes (opcional)" className="md:col-span-2" rows={2} />
-          <div className="flex gap-2"><select name="projectId" aria-label="Projeto" className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"><option value="">Sem projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select><Input name="dueDate" type="date" aria-label="Prazo" className="w-40" /></div>
+          <div className="flex gap-2"><FormSelect name="projectId" defaultValue="" ariaLabel="Projeto" triggerClassName="h-9 flex-1" options={[{ value: "", label: "Sem projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} /><Input name="dueDate" type="date" aria-label="Prazo" className="w-40" /></div>
         </form>
       </CardContent></Card>
 

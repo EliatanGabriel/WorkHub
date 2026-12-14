@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BarChart3, CalendarDays } from "lucide-react";
 import { getDashboardSnapshot, normalizeAnalyticsPeriod, type AnalyticsPeriod } from "@/modules/dashboard/service";
 import { getDashboardSettings } from "@/modules/dashboard/actions";
+import { getSettings } from "@/modules/settings/service";
 import { formatDate } from "@/lib/dates";
 import { DashboardGreeting } from "@/components/dashboard/dashboard-greeting";
 import { AnalyticsDashboard } from "@/components/dashboard/analytics-dashboard";
@@ -26,10 +27,12 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
   const customFrom = firstParam(sp.from);
   const customTo = firstParam(sp.to);
 
-  const [snapshot, dashboardSettings] = await Promise.all([
+  const [snapshot, dashboardSettings, settings] = await Promise.all([
     getDashboardSnapshot({ period, from: customFrom, to: customTo }),
     getDashboardSettings(),
+    getSettings().catch(() => null),
   ]);
+  const profileName = settings?.profile?.name && settings.profile.name !== "WorkHub" ? settings.profile.name : "Eliatan";
   const visible = new Set<string>(dashboardSettings.widgets);
   const showActivity = visible.has("activity");
   const showAgenda = visible.has("agenda");
@@ -39,7 +42,7 @@ export default async function DashboardPage({ searchParams }: { searchParams?: P
     <div className="space-y-4">
       <header className="flex flex-col gap-3 border-b border-border/60 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <DashboardGreeting name="Eliatan" fallbackHour={new Date().getHours()} as="h1" className="text-sm font-medium text-muted-foreground" />
+          <DashboardGreeting name={profileName} fallbackHour={new Date().getHours()} as="p" className="text-sm font-medium text-muted-foreground" />
           <h1 className="mt-1 text-2xl font-semibold tracking-tight">Analytics / Visão geral</h1>
           <p className="mt-1 text-sm text-muted-foreground">Indicadores e análises da sua produtividade.</p>
         </div>

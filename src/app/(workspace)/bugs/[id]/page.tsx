@@ -42,7 +42,7 @@ export default async function BugDetailPage({ params }: { params: Promise<{ id: 
   const overdue = !closed && demand.dueDate && new Date(demand.dueDate) < new Date();
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-5">
       <div><Button variant="ghost" size="sm" render={<Link href="/bugs" />} className="px-2 text-muted-foreground"><ArrowLeft className="size-4" /> Voltar</Button></div>
 
       <header className="space-y-3">

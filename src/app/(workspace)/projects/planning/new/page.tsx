@@ -6,7 +6,7 @@ import { NewProjectPlanningForm } from "@/components/project-planning/new-projec
 
 export default function NewProjectPlanningPage() {
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Novo projeto</h1>

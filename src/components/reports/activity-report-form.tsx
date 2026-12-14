@@ -2,6 +2,7 @@ import Link from "next/link";
 import { activityReportCategoryValues, type ActivityReportCategory } from "@/lib/db/schema";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FormSelect } from "@/components/shared/form-select";
 import { Textarea } from "@/components/ui/textarea";
 
 type ActivityReportFormValues = {
@@ -39,16 +40,7 @@ export function ActivityReportForm({
 
         <div className="space-y-1.5">
           <label htmlFor="activity-report-category" className="text-sm font-medium">Categoria</label>
-          <select
-            id="activity-report-category"
-            name="category"
-            defaultValue={report?.category ?? "Outros"}
-            className="h-9 w-full rounded-md border bg-background px-3 text-sm"
-          >
-            {activityReportCategoryValues.map((category) => (
-              <option key={category} value={category}>{category}</option>
-            ))}
-          </select>
+          <FormSelect id="activity-report-category" name="category" defaultValue={report?.category ?? "Outros"} ariaLabel="Categoria" triggerClassName="h-9" options={activityReportCategoryValues.map((category) => ({ value: category, label: category }))} />
         </div>
 
         <div className="space-y-1.5">

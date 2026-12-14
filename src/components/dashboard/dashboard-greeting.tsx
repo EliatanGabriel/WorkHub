@@ -18,7 +18,7 @@ export function formatDashboardGreeting(hour: number, name = DASHBOARD_GREETING_
 type DashboardGreetingProps = {
   name?: string;
   fallbackHour: number;
-  as?: "h1" | "h2";
+  as?: "h1" | "h2" | "p";
   className?: string;
 };
 

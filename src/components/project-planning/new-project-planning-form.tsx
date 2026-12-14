@@ -6,6 +6,7 @@ import { FormField, FormFooter, FormSection } from "@/components/shared/form-par
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { FormError, usePlanningAction } from "./planning-ui";
+import { FormSelect } from "@/components/shared/form-select";
 
 const PROJECT_TYPES = [
   "Sistema web",
@@ -48,23 +49,18 @@ export function NewProjectPlanningForm({
                 <Input id="category" name="category" placeholder="Ex.: Produto interno" maxLength={80} />
               </FormField>
               <FormField label="Status" htmlFor="status">
-                <select id="status" name="status" defaultValue="not_started" className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm">
-                  <option value="not_started">Em planejamento</option>
-                  <option value="active">Em desenvolvimento</option>
-                  <option value="paused">Pausado</option>
-                  <option value="completed">Concluído</option>
-                  <option value="archived">Arquivado</option>
-                </select>
+                <FormSelect id="status" name="status" defaultValue="not_started" ariaLabel="Status" options={[
+                  { value: "not_started", label: "Em planejamento" },
+                  { value: "active", label: "Em desenvolvimento" },
+                  { value: "paused", label: "Pausado" },
+                  { value: "completed", label: "Concluído" },
+                  { value: "archived", label: "Arquivado" },
+                ]} />
               </FormField>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <FormField label="Tipo de projeto" htmlFor="projectType">
-                <select id="projectType" name="projectType" defaultValue="" className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm">
-                  <option value="">Não informado</option>
-                  {PROJECT_TYPES.map((type) => (
-                    <option key={type} value={type}>{type}</option>
-                  ))}
-                </select>
+                <FormSelect id="projectType" name="projectType" defaultValue="" ariaLabel="Tipo de projeto" options={[{ value: "", label: "Não informado" }, ...PROJECT_TYPES.map((type) => ({ value: type, label: type }))]} />
               </FormField>
               <FormField label="Modelo de negócio" htmlFor="businessModel">
                 <Input id="businessModel" name="businessModel" placeholder="Ex.: Assinatura mensal" maxLength={160} />

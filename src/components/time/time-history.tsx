@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FormSelect } from "@/components/shared/form-select";
 import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { formatDate } from "@/lib/dates";
 import { fmtMinutes } from "./format";
@@ -24,8 +25,6 @@ export type TimeHistoryEntry = {
   projectId: string | null;
 };
 
-const selectClass =
-  "h-8 rounded-md border border-border/70 bg-background px-2 text-xs text-foreground shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const PAGE_SIZE = 10;
 
@@ -117,24 +116,13 @@ export function TimeHistory({
                 <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <Input value={query} onChange={(e) => setF(setQuery, e.target.value)} placeholder="Buscar descrição, tarefa, projeto" className="h-8 pl-7 text-xs" />
               </div>
-              <select value={source} onChange={(e) => setF(setSource, e.target.value)} className={selectClass} aria-label="Filtrar por origem">
-                <option value="">Todas origens</option>
-                <option value="TIMER">TIMER</option>
-                <option value="MANUAL">MANUAL</option>
-              </select>
+              <FormSelect value={source} onValueChange={(v) => setF(setSource, v)} ariaLabel="Filtrar por origem" triggerClassName="h-8 text-xs" options={[{ value: "", label: "Todas origens" }, { value: "TIMER", label: "TIMER" }, { value: "MANUAL", label: "MANUAL" }]} />
               {projects.length > 0 && (
-                <select value={projectId} onChange={(e) => setF(setProjectId, e.target.value)} className={selectClass} aria-label="Filtrar por projeto">
-                  <option value="">Todos projetos</option>
-                  {projects.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-                </select>
+                <FormSelect value={projectId} onValueChange={(v) => setF(setProjectId, v)} ariaLabel="Filtrar por projeto" triggerClassName="h-8 text-xs" options={[{ value: "", label: "Todos projetos" }, ...projects.map(([id, name]) => ({ value: id, label: name }))]} />
               )}
               <Input type="date" value={from} onChange={(e) => setF(setFrom, e.target.value)} className="h-8 w-[140px] text-xs" aria-label="Período de" />
               <Input type="date" value={to} onChange={(e) => setF(setTo, e.target.value)} className="h-8 w-[140px] text-xs" aria-label="Período até" />
-              <select value={sort} onChange={(e) => setF(setSort, e.target.value as typeof sort)} className={selectClass} aria-label="Ordenar">
-                <option value="recent">Mais recentes</option>
-                <option value="oldest">Mais antigos</option>
-                <option value="duration">Maior duração</option>
-              </select>
+              <FormSelect value={sort} onValueChange={(v) => setF(setSort, v as typeof sort)} ariaLabel="Ordenar" triggerClassName="h-8 text-xs" options={[{ value: "recent", label: "Mais recentes" }, { value: "oldest", label: "Mais antigos" }, { value: "duration", label: "Maior duração" }]} />
               {hasFilters && <Button variant="ghost" size="sm" onClick={clearFilters} className="h-8 px-2 text-xs"><X className="size-3.5" /> Limpar</Button>}
             </div>
 

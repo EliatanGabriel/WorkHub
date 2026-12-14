@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Bug, AlertTriangle, CircleDot, CheckCircle2, RotateCcw, Search, Filter, X, ChevronDown, KanbanSquare, Table2, FlaskConical } from "lucide-react";
+import { Bug, AlertTriangle, CircleDot, CheckCircle2, Search, Filter, X, ChevronDown, KanbanSquare, Table2, FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { FormSelect } from "@/components/shared/form-select";
 import { listBugs, getBugQaDashboard, getBugsEvolution, type BugSort } from "@/modules/bugs/service";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
@@ -31,7 +32,6 @@ const SORTS: { value: BugSort; label: string }[] = [
   { value: "status", label: "Status" },
 ];
 
-const selectClass = "h-9 rounded-md border border-border/70 bg-background px-3 text-sm text-foreground shadow-sm transition-colors hover:border-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 const REQUIRED_STATUS_OPTIONS = [
   "ABERTO", "EM_ANALISE", "EM_DESENVOLVIMENTO", "CORRIGIDO", "AGUARDANDO_RETESTE", "REPROVADO", "FECHADO",
@@ -106,18 +106,18 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
           <input type="hidden" name="view" value={view} />
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[200px] flex-1"><Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input name="q" placeholder="Buscar título ou descrição" defaultValue={sp.q ?? ""} className="h-9 pl-8" aria-label="Pesquisar" /></div>
-            <select name="severity" defaultValue={sp.severity ?? ""} className={selectClass} aria-label="Severidade"><option value="">Severidade</option>{Object.entries(SEVERITY_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            <select name="status" defaultValue={sp.status ?? ""} className={selectClass} aria-label="Status"><option value="">Status</option>{REQUIRED_STATUS_OPTIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-            <select name="projectId" defaultValue={sp.projectId ?? ""} className={selectClass} aria-label="Projeto"><option value="">Projeto</option>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-            <select name="assigneeId" defaultValue={sp.assigneeId ?? ""} className={selectClass} aria-label="Responsável"><option value="">Responsável</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-            <select name="priority" defaultValue={sp.priority ?? ""} className={selectClass} aria-label="Prioridade"><option value="">Prioridade</option>{PRIORITY_OPTIONS.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+            <FormSelect name="severity" defaultValue={sp.severity ?? ""} ariaLabel="Severidade" triggerClassName="h-9" options={[{ value: "", label: "Severidade" }, ...Object.entries(SEVERITY_LABELS).map(([k, v]) => ({ value: k, label: v }))]} />
+            <FormSelect name="status" defaultValue={sp.status ?? ""} ariaLabel="Status" triggerClassName="h-9" options={[{ value: "", label: "Status" }, ...REQUIRED_STATUS_OPTIONS.map(([k, v]) => ({ value: k, label: v }))]} />
+            <FormSelect name="projectId" defaultValue={sp.projectId ?? ""} ariaLabel="Projeto" triggerClassName="h-9" options={[{ value: "", label: "Projeto" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
+            <FormSelect name="assigneeId" defaultValue={sp.assigneeId ?? ""} ariaLabel="Responsável" triggerClassName="h-9" options={[{ value: "", label: "Responsável" }, ...users.map((u) => ({ value: u.id, label: u.name }))]} />
+            <FormSelect name="priority" defaultValue={sp.priority ?? ""} ariaLabel="Prioridade" triggerClassName="h-9" options={[{ value: "", label: "Prioridade" }, ...PRIORITY_OPTIONS.map(([k, v]) => ({ value: k, label: v }))]} />
             <Button type="submit" variant="secondary" size="sm"><Filter className="size-4" /> Filtrar</Button>
             {hasActiveFilters && <Button variant="ghost" size="sm" render={<Link href={`/bugs?view=${view}`} />}><X className="size-4" /> Limpar</Button>}
           </div>
           <details className="group">
             <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground"><ChevronDown className="size-3.5 transition-transform group-open:rotate-180" /> Filtros avançados</summary>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <select name="versionId" defaultValue={sp.versionId ?? ""} className={selectClass} aria-label="Versão"><option value="">Versão</option>{releases.map((r) => <option key={r.version.id} value={r.version.id}>{r.version.name}</option>)}</select>
+              <FormSelect name="versionId" defaultValue={sp.versionId ?? ""} ariaLabel="Versão" triggerClassName="h-9" options={[{ value: "", label: "Versão" }, ...releases.map((r) => ({ value: r.version.id, label: r.version.name }))]} />
               <Input type="date" name="from" defaultValue={sp.from ?? ""} className="h-9 w-[150px] text-xs" aria-label="Atualização de" />
               <Input type="date" name="to" defaultValue={sp.to ?? ""} className="h-9 w-[150px] text-xs" aria-label="Atualização até" />
               <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><input type="checkbox" name="openOnly" value="1" defaultChecked={sp.openOnly === "1"} /> Somente pendentes</label>
@@ -137,7 +137,7 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
               <Button type="button" size="sm" variant={view === "table" ? "default" : "ghost"} className="h-8 px-2.5" render={<Link href={`/bugs?${new URLSearchParams({ ...definedParams(sp), view: "table" }).toString()}`} />}><Table2 className="size-3.5" /> Tabela</Button>
               <Button type="button" size="sm" variant={view === "kanban" ? "default" : "ghost"} className="h-8 px-2.5" render={<Link href={`/bugs?${new URLSearchParams({ ...definedParams(sp), view: "kanban" }).toString()}`} />}><KanbanSquare className="size-3.5" /> Kanban</Button>
             </div>
-            <form method="get" className="flex items-center gap-2"><HiddenFilters sp={sp} /><input type="hidden" name="view" value={view} /><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<select name="sort" defaultValue={sort} className="h-8 rounded-md border border-border/70 bg-background px-2 text-xs">{SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</select></label><Button type="submit" size="sm" variant="ghost" className="h-8 px-2 text-xs">Aplicar</Button></form>
+            <form method="get" className="flex items-center gap-2"><HiddenFilters sp={sp} /><input type="hidden" name="view" value={view} /><label className="flex items-center gap-1.5 text-xs text-muted-foreground">Ordenar<FormSelect name="sort" defaultValue={sort} ariaLabel="Ordenar" triggerClassName="h-8 w-52 text-xs" options={SORTS} /></label><Button type="submit" size="sm" variant="ghost" className="h-8 px-2 text-xs">Aplicar</Button></form>
           </div>
         </div>
 
@@ -151,20 +151,20 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
           <BugKanban bugs={kanbanBugs} />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border/60"><Table>
-            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="text-xs">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Prioridade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="text-xs">Responsável</TableHead><TableHead className="text-xs">Criado</TableHead><TableHead className="text-xs">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>
+            <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="hidden text-xs md:table-cell">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Prioridade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="hidden text-xs md:table-cell">Responsável</TableHead><TableHead className="hidden text-xs md:table-cell">Criado</TableHead><TableHead className="hidden text-xs md:table-cell">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>
             <TableBody>{bugs.map(({ demand, project, assignee, bugStatus }) => {
               return <TableRow key={demand.id}>
                 <TableCell className="max-w-[280px]">
                   <Link href={`/bugs/${demand.id}`} className="font-medium hover:underline">{demand.title}</Link>
                   {demand.description && <p className="line-clamp-1 text-xs text-muted-foreground">{demand.description}</p>}
                 </TableCell>
-                <TableCell className="max-w-[140px] truncate text-muted-foreground">{project?.name ?? "—"}</TableCell>
+                <TableCell className="hidden max-w-[140px] truncate text-muted-foreground md:table-cell">{project?.name ?? "—"}</TableCell>
                 <TableCell><SeverityBadge severity={demand.severity} /></TableCell>
                 <TableCell><PriorityBadge priority={demand.priority} /></TableCell>
                 <TableCell><StatusBadge status={bugStatus} /></TableCell>
-                <TableCell className="max-w-[120px] truncate text-muted-foreground">{assignee?.name ?? "—"}</TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.createdAt)}</TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-muted-foreground">{formatDate(demand.updatedAt)}</TableCell>
+                <TableCell className="hidden max-w-[120px] truncate text-muted-foreground md:table-cell">{assignee?.name ?? "—"}</TableCell>
+                <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground md:table-cell">{formatDate(demand.createdAt)}</TableCell>
+                <TableCell className="hidden whitespace-nowrap text-xs text-muted-foreground md:table-cell">{formatDate(demand.updatedAt)}</TableCell>
                 <TableCell className="text-right"><BugInlineUpdate demand={demand} releases={releases} /></TableCell>
               </TableRow>;
             })}</TableBody>
