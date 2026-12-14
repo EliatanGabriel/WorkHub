@@ -15,6 +15,11 @@ export const projectFormSchema = z.object({
   startDate: z.string().optional().or(z.literal("")),
   endDate: z.string().optional().or(z.literal("")),
   notes: z.string().trim().max(5000).optional().or(z.literal("")),
+  problem: z.string().trim().max(5000).optional().or(z.literal("")),
+  mainObjective: z.string().trim().max(5000).optional().or(z.literal("")),
+  targetAudience: z.string().trim().max(2000).optional().or(z.literal("")),
+  projectType: z.string().trim().max(120).optional().or(z.literal("")),
+  businessModel: z.string().trim().max(120).optional().or(z.literal("")),
 });
 
 export const projectLinkTypeSchema = z.enum(["REPO", "DEPLOY", "DOCS", "DESIGN", "OTHER"]);

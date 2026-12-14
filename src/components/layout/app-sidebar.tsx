@@ -84,6 +84,7 @@ const WORK_NAV: NavGroup[] = [
     label: "Gestão",
     items: [
       { key: "projects", title: "Projetos", href: "/projects", icon: FolderKanban },
+      { key: "project-planning", title: "Planejamento de projetos", href: "/projects/planning", icon: ClipboardList },
       { key: "ideas", title: "Ideias", href: "/ideas", icon: Lightbulb },
       { key: "qa", title: "Bugs e QA", href: "/qa", icon: FlaskConical },
       { key: "bugs", title: "Gestão de Bugs", href: "/bugs", icon: Bug },

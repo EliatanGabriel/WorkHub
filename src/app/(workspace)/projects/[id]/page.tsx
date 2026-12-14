@@ -41,6 +41,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
           <p className="text-sm text-muted-foreground">{project.identifier}{project.category ? ` · ${project.category}` : ""}</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="outline" render={<Link href={`/projects/planning/${project.id}`} />}>Planejamento</Button>
           <Button variant="outline" render={<Link href={`/projects/${project.id}/edit`} />}><Pencil className="size-4" />Editar</Button>
           <form action={archive}><Button type="submit" variant="secondary"><Archive className="size-4" />Arquivar</Button></form>
         </div>

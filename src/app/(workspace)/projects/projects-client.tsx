@@ -357,6 +357,10 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
                 )}
               </div>
 
+              <div className="flex items-center gap-2 border-t pt-3">
+                <Link href={`/projects/planning/${p.id}`} className="text-xs font-medium text-primary hover:underline">Abrir planejamento</Link>
+              </div>
+
             </CardContent>
           </Card>
         )) : projects.filter((p) => p.status !== "archived").length === 0 ? (

@@ -15,6 +15,12 @@
 - `0003_equal_micromax.sql` — organização.
 - `0004_storage_operations.sql` — tabela `storage_operations` para rastreabilidade de storage (sem alterar tabelas existentes). **Criada/Aplicada em bancos de teste via drizzle-kit migrate**.
 
+## Planejamento de projetos
+- Tabelas novas (migração append-only): `project_strategies`, `project_architectures`, `project_technologies`, `project_modules`, `project_features`, `project_data_models`, `project_stages`, `project_documents`, `project_adrs`. Todas com `project_id` referenciando `projects.id` (`cascade`) e índice por projeto. **Implementado**.
+- Campos adicionados em `projects`: `problem`, `main_objective`, `target_audience`, `project_type`, `business_model` (todos nullable). **Implementado**.
+- Relacionamentos: projeto -> estratégia/arquitetura/modelo (1:1) e tecnologias/módulos/funcionalidades/etapas/documentos/ADRs (1:N). **Implementado**.
+- Progresso de planejamento é calculado no service a partir do preenchimento das seções e contagens, sem coluna materializada. **Implementado**.
+
 ## Contrato de anexos
 - `attachments.entity_type`: `project|demand|test_result|task|note` (schema). **Implementado**.
 - Validação/actions/UI aceitam o mesmo conjunto e verificam existência da entidade antes do upload. **Implementado/Testado localmente**.

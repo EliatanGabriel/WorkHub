@@ -4,6 +4,11 @@ import { demands, milestones, projects, projectStatusValues, projectLinks, proje
 import { parseDateInput } from "@/lib/dates";
 import { milestoneFormSchema, parseTechnologies, projectFormSchema, projectLinkFormSchema, type MilestoneFormValues, type ProjectFormValues, type ProjectLinkFormValues } from "@/lib/validations/project";
 
+function nullableText(value?: string | null) {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : null;
+}
+
 export async function listProjects(filters?: { status?: string; category?: string; q?: string }) {
   const conditions = [];
   if (filters?.status && projectStatusValues.includes(filters.status as (typeof projectStatusValues)[number])) {
@@ -159,7 +164,12 @@ export async function createProject(input: ProjectFormValues) {
     link3: data.link3 || null,
     startDate: parseDateInput(data.startDate),
     endDate: parseDateInput(data.endDate),
-    notes: data.notes || null,
+    notes: nullableText(data.notes),
+    problem: nullableText(data.problem),
+    mainObjective: nullableText(data.mainObjective),
+    targetAudience: nullableText(data.targetAudience),
+    projectType: nullableText(data.projectType),
+    businessModel: nullableText(data.businessModel),
     createdById: null,
     createdAt: now,
     updatedAt: now,
@@ -181,7 +191,12 @@ export async function updateProject(id: string, input: ProjectFormValues) {
     link3: data.link3 || null,
     startDate: parseDateInput(data.startDate),
     endDate: parseDateInput(data.endDate),
-    notes: data.notes || null,
+    notes: nullableText(data.notes),
+    problem: nullableText(data.problem),
+    mainObjective: nullableText(data.mainObjective),
+    targetAudience: nullableText(data.targetAudience),
+    projectType: nullableText(data.projectType),
+    businessModel: nullableText(data.businessModel),
     updatedAt: new Date(),
   }).where(eq(projects.id, id));
 }

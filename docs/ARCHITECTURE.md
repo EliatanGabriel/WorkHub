@@ -20,6 +20,13 @@ Monólito modular Next.js 16.4.6 App Router, TypeScript strict, Drizzle/libSQL, 
 - **Seleção**: prod rejeita `memory`; upstash requer `UPSTASH_REDIS_REST_URL/TOKEN`. Falha do provider em política closed retorna fallback bloqueado; open permitiria.
 - **Integração `/access`**: `peek` antes da validação; senha inválida consome; senha correta não consome; UI mostra retry.
 
+## Planejamento de projetos (Fase 8)
+- `src/modules/project-planning/*`: service/actions para dados gerais, estratégia, arquitetura, tecnologias, módulos/funcionalidades, modelagem, cronograma, documentos e ADRs. **Implementado**.
+- `src/components/project-planning/*`: dashboard com abas, formulários secionados e gestores inline (criar/editar/excluir com confirmação), incluindo carregamento sob demanda de 10 etapas sugeridas. **Implementado**.
+- Rotas: `/projects/planning` (lista e indicadores), `/projects/planning/new` (cadastro), `/projects/planning/[id]` (dashboard por projeto). **Implementado**.
+- Reuso: tabela `projects` para dados compartilhados; `assertAccess()`, `logActivity()`, `revalidatePath()` e componentes `ui/*`/`shared/form-parts`. **Conforme**.
+- Limitação: o WorkHub não possui sessão por usuário (`assertAccess()` é no-op e o gate é senha compartilhada via proxy). A autorização por usuário depende de autenticação real (Better Auth) e não é garantida por este módulo. **Pendente**.
+
 ## Anexos
 - Upload: valida/entidade existe -> gera `storagePath` determinístico -> registra `PENDING_UPLOAD` antes da escrita -> salva storage -> insere metadado -> COMPLETED; falhas registram FAILED com `storagePath`/fase/compensação. **Implementado/Testado localmente**.
 - Delete: PENDING_DELETE -> remove metadado DB -> remove storage -> COMPLETED/FAILED. Idempotente. **Implementado/Testado localmente**.
