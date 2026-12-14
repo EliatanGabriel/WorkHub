@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useState, useTransition } from "react";
+import { ChevronDown } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -45,15 +46,20 @@ export function Field({
   children,
   hint,
   className,
+  optional,
 }: {
   label: string;
   children: React.ReactNode;
   hint?: string;
   className?: string;
+  optional?: boolean;
 }) {
   return (
     <label className={cn("block space-y-1.5", className)}>
-      <span className="text-xs font-medium text-foreground">{label}</span>
+      <span className="text-[11px] font-medium tracking-wide text-muted-foreground">
+        {label}
+        {optional ? <span className="font-normal normal-case"> · opcional</span> : null}
+      </span>
       {children}
       {hint ? <span className="block text-[11px] leading-relaxed text-muted-foreground">{hint}</span> : null}
     </label>
@@ -65,9 +71,10 @@ export function LongField({
   name,
   defaultValue,
   placeholder,
-  rows = 3,
+  rows = 2,
   className,
   hint,
+  optional,
 }: {
   label: string;
   name: string;
@@ -76,10 +83,11 @@ export function LongField({
   rows?: number;
   className?: string;
   hint?: string;
+  optional?: boolean;
 }) {
   return (
-    <Field label={label} className={className} hint={hint}>
-      <Textarea name={name} defaultValue={defaultValue ?? ""} placeholder={placeholder} rows={rows} />
+    <Field label={label} className={className} hint={hint} optional={optional}>
+      <Textarea name={name} defaultValue={defaultValue ?? ""} placeholder={placeholder} rows={rows} className="resize-y" />
     </Field>
   );
 }
@@ -92,6 +100,8 @@ export function TextInputField({
   type = "text",
   className,
   required,
+  optional,
+  list,
 }: {
   label: string;
   name: string;
@@ -100,10 +110,42 @@ export function TextInputField({
   type?: string;
   className?: string;
   required?: boolean;
+  optional?: boolean;
+  list?: string;
 }) {
   return (
-    <Field label={label} className={className}>
-      <Input name={name} type={type} defaultValue={defaultValue ?? ""} placeholder={placeholder} required={required} />
+    <Field label={label} className={className} optional={optional}>
+      <Input name={name} type={type} defaultValue={defaultValue ?? ""} placeholder={placeholder} required={required} list={list} />
+    </Field>
+  );
+}
+
+export function DatalistField({
+  label,
+  name,
+  defaultValue,
+  placeholder,
+  options,
+  className,
+  optional,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string | null;
+  placeholder?: string;
+  options: readonly string[];
+  className?: string;
+  optional?: boolean;
+}) {
+  const listId = `${name}-suggestions`;
+  return (
+    <Field label={label} className={className} optional={optional}>
+      <Input name={name} defaultValue={defaultValue ?? ""} placeholder={placeholder} list={listId} autoComplete="off" />
+      <datalist id={listId}>
+        {options.map((option) => (
+          <option key={option} value={option} />
+        ))}
+      </datalist>
     </Field>
   );
 }
@@ -114,15 +156,17 @@ export function SelectField({
   defaultValue,
   options,
   className,
+  optional,
 }: {
   label: string;
   name: string;
   defaultValue?: string;
   options: ReadonlyArray<{ value: string; label: string }>;
   className?: string;
+  optional?: boolean;
 }) {
   return (
-    <Field label={label} className={className}>
+    <Field label={label} className={className} optional={optional}>
       <select
         name={name}
         defaultValue={defaultValue}
@@ -138,6 +182,72 @@ export function SelectField({
   );
 }
 
+export function SegmentedField({
+  label,
+  name,
+  defaultValue,
+  options,
+  className,
+}: {
+  label: string;
+  name: string;
+  defaultValue?: string;
+  options: ReadonlyArray<{ value: string; label: string }>;
+  className?: string;
+}) {
+  const [value, setValue] = useState(defaultValue ?? options[0]?.value ?? "");
+  return (
+    <div className={cn("space-y-1.5", className)}>
+      <span className="block text-[11px] font-medium tracking-wide text-muted-foreground">{label}</span>
+      <input type="hidden" name={name} value={value} />
+      <div className="flex h-8 w-fit max-w-full items-center gap-0.5 rounded-lg bg-muted p-0.5" role="group" aria-label={label}>
+        {options.map((option) => {
+          const active = option.value === value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setValue(option.value)}
+              className={cn(
+                "h-full rounded-md px-2 text-[11px] font-medium whitespace-nowrap transition-colors",
+                active ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function OptionalDetails({
+  label = "Adicionar detalhes (opcional)",
+  children,
+  defaultOpen = false,
+  className,
+}: {
+  label?: string;
+  children: React.ReactNode;
+  defaultOpen?: boolean;
+  className?: string;
+}) {
+  return (
+    <details
+      open={defaultOpen}
+      className={cn("group/optional rounded-xl border border-dashed bg-muted/30 px-3 py-2.5", className)}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <ChevronDown className="size-3.5 shrink-0 transition-transform duration-200 group-open/optional:rotate-180" />
+        {label}
+      </summary>
+      <div className="mt-3 space-y-3">{children}</div>
+    </details>
+  );
+}
+
 export function FormError({ message }: { message: string | null }) {
   if (!message) return null;
   return (
@@ -149,7 +259,8 @@ export function FormError({ message }: { message: string | null }) {
 
 export function FormAction({ pending, label }: { pending: boolean; label: string }) {
   return (
-    <div className="flex justify-end">
+    <div className="sticky bottom-0 -mb-1 flex items-center justify-end gap-2 border-t bg-card/95 py-3 backdrop-blur">
+      <span className="mr-auto hidden text-[11px] text-muted-foreground sm:block">Tudo aqui é opcional — salve quando quiser.</span>
       <Button type="submit" size="sm" disabled={pending}>
         {pending ? "Salvando..." : label}
       </Button>

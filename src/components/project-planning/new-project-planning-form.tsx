@@ -82,13 +82,13 @@ export function NewProjectPlanningForm({
         <CardContent>
           <FormSection title="Descrição e objetivos" description="Quanto mais claro o contexto, mais útil será o planejamento.">
             <FormField label="Descrição da ideia" htmlFor="description">
-              <Textarea id="description" name="description" rows={4} placeholder="Descreva a ideia e o resultado esperado..." maxLength={2000} />
+              <Textarea id="description" name="description" rows={3} placeholder="A ideia em uma ou duas frases…" maxLength={2000} />
             </FormField>
             <FormField label="Problema que pretende resolver" htmlFor="problem">
-              <Textarea id="problem" name="problem" rows={3} placeholder="Qual dor ou lacuna este projeto resolve?" maxLength={3000} />
+              <Textarea id="problem" name="problem" rows={2} placeholder="Qual dor ou lacuna este projeto resolve?" maxLength={3000} />
             </FormField>
             <FormField label="Objetivo principal" htmlFor="mainObjective">
-              <Textarea id="mainObjective" name="mainObjective" rows={3} placeholder="Qual é o resultado principal?" maxLength={3000} />
+              <Textarea id="mainObjective" name="mainObjective" rows={2} placeholder="Qual é o resultado principal?" maxLength={3000} />
             </FormField>
             <FormField label="Público-alvo" htmlFor="targetAudience">
               <Textarea id="targetAudience" name="targetAudience" rows={2} placeholder="Quem será beneficiado?" maxLength={2000} />
@@ -124,7 +124,7 @@ export function NewProjectPlanningForm({
               </FormField>
             </div>
             <FormField label="Observações gerais" htmlFor="notes">
-              <Textarea id="notes" name="notes" rows={4} placeholder="Notas, restrições iniciais ou referências..." maxLength={5000} />
+              <Textarea id="notes" name="notes" rows={3} placeholder="Notas, restrições iniciais ou referências..." maxLength={5000} />
             </FormField>
             <input type="hidden" name="technologies" value="" />
           </FormSection>

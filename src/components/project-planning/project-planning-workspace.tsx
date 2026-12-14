@@ -396,10 +396,10 @@ function GeneralInfoForm({
     <form action={(fd) => run(() => saveAction(fd), "Informações gerais salvas")} className="space-y-4">
       <input type="hidden" name="projectId" value={projectId} />
       <div className="grid gap-4 md:grid-cols-2">
-        <LongField label="Problema que pretende resolver" name="problem" defaultValue={project.problem} rows={3} />
-        <LongField label="Objetivo principal" name="mainObjective" defaultValue={project.mainObjective} rows={3} />
+        <LongField label="Problema que pretende resolver" name="problem" defaultValue={project.problem} rows={2} placeholder="Ex.: processos manuais em planilhas" />
+        <LongField label="Objetivo principal" name="mainObjective" defaultValue={project.mainObjective} rows={2} placeholder="Ex.: centralizar a operação em um sistema" />
       </div>
-      <LongField label="Público-alvo" name="targetAudience" defaultValue={project.targetAudience} rows={2} />
+      <LongField label="Público-alvo" name="targetAudience" defaultValue={project.targetAudience} rows={1} placeholder="Ex.: equipe comercial e gerentes" optional />
       <div className="grid gap-4 md:grid-cols-2">
         <SelectField
           label="Tipo de projeto"
@@ -418,7 +418,7 @@ function GeneralInfoForm({
             { value: "Outro", label: "Outro" },
           ]}
         />
-        <LongField label="Modelo de negócio" name="businessModel" defaultValue={project.businessModel} rows={2} />
+        <LongField label="Modelo de negócio" name="businessModel" defaultValue={project.businessModel} rows={1} placeholder="Ex.: assinatura mensal" optional />
       </div>
       <FormError message={error} />
       <FormAction pending={pending} label="Salvar informações" />
