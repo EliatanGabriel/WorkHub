@@ -158,7 +158,7 @@ export default async function GeneralDashboard({ searchParams }: { searchParams?
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Projetos ativos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.activeProjects}</p></div>
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Tarefas pendentes</p><p className="mt-1 text-xl font-semibold">{data.workSummary.pendingTasks}</p></div>
-            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Bugs abertos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openDemands}</p></div>
+            <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Demandas abertas</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openDemands}</p></div>
             <div className="rounded-lg bg-muted/40 p-3"><p className="text-xs text-muted-foreground">Bugs abertos</p><p className="mt-1 text-xl font-semibold">{data.workSummary.openBugs}</p></div>
           </div>
           <div className="space-y-1">

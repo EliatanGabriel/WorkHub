@@ -19,7 +19,7 @@ export default async function ProjectsReportPage({ searchParams }: { searchParam
     <ReportFilters {...options} />
     <div className="grid gap-4 xl:grid-cols-2">
       <CountBarChart title="Projetos por status" data={report.byStatus} />
-      <DistributionPie title="Prioridade das bugs relacionadas" data={report.byPriority} />
+      <DistributionPie title="Prioridade das demandas" data={report.byPriority} />
       <CountBarChart title="Bugs por projeto" data={report.byProject} nameKey="name" />
       <CountLineChart title="Evolução das bugs" data={report.evolution} />
     </div>

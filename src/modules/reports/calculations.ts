@@ -20,7 +20,12 @@ export function countBy<T>(rows: T[], key: (r: T) => string | null | undefined) 
 
 export function fillCounts(rows: { key: string; count: number }[], keys: string[]) {
   const m = new Map(rows.map((r) => [r.key, r.count]));
-  return keys.map((key) => ({ key, count: m.get(key) ?? 0 }));
+  const filled = keys.map((key) => ({ key, count: m.get(key) ?? 0 }));
+  const known = new Set(keys);
+  for (const row of rows) {
+    if (!known.has(row.key) && row.count > 0) filled.push({ key: row.key, count: row.count });
+  }
+  return filled;
 }
 
 export function groupByDay<T>(rows: T[], getDate: (r: T) => Date | null | undefined, f: Pick<ReportFilters, "from" | "to"> = {}) {

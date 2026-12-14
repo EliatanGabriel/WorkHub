@@ -111,6 +111,7 @@ const ACTIVITY_TYPE_LABELS: Record<string, string> = {
 };
 
 const PRIORITY_DOT: Record<string, string> = {
+  URGENTE: "bg-red-700",
   CRITICA: "bg-red-500",
   ALTA: "bg-amber-500",
   MEDIA: "bg-blue-500",

@@ -5,6 +5,7 @@ import { toDateKey } from "@/lib/dates";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
 import { isBugResolved } from "@/lib/bugs";
 import { getSettings } from "@/modules/settings/service";
+import { getCoreMetrics, type CoreMetrics } from "@/modules/metrics/service";
 
 const priorityRank: Record<string, number> = { URGENTE: 0, CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
 const CLOSED_STATUSES = ["CONCLUIDA", "CANCELADA", "FECHADO"];
@@ -157,15 +158,12 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
   const period = resolveAnalyticsPeriod(options, now);
 
   // Independent reads run concurrently; per-query failures use empty defaults.
-  /* eslint-disable @typescript-eslint/no-explicit-any */
-  let projectRows: any[] = [];
-  let demandRows: any[] = [];
-  let taskRows: any[] = [];
-  let eventRows: any[] = [];
+  let projectRows: Array<typeof projects.$inferSelect> = [];
+  let demandRows: Array<{ demand: typeof demands.$inferSelect; project: typeof projects.$inferSelect | null }> = [];
+  let taskRows: Array<{ task: typeof tasks.$inferSelect; category: typeof categories.$inferSelect | null; project: typeof projects.$inferSelect | null }> = [];
+  let eventRows: Array<{ event: typeof calendarEvents.$inferSelect; project: typeof projects.$inferSelect | null }> = [];
   let qaExecutionRows: QaExecutionRow[] = [];
-  let recent: any[] = [];
-  let settings: any = {};
-  /* eslint-enable @typescript-eslint/no-explicit-any */
+  let recent: RecentActivity[] = [];
 
   async function safe<T>(label: string, promise: Promise<T>, fallback: T): Promise<T> {
     try { return await promise; } catch (e) { console.warn(`Dashboard: failed to fetch ${label}`, e); return fallback; }
@@ -179,6 +177,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     qaExecutionResult,
     recentResult,
     settingsResult,
+    coreResult,
   ] = await Promise.all([
     safe("projects", db.select().from(projects), []),
     safe("demands", db.select({ demand: demands, project: projects }).from(demands).leftJoin(projects, eq(demands.projectId, projects.id)), []),
@@ -189,15 +188,17 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     ), [] as QaExecutionRow[]),
     safe("recent activities", getRecentActivities(12), []),
     safe("settings", getSettings(), {} as Awaited<ReturnType<typeof getSettings>>),
+    safe("core metrics", getCoreMetrics(), null as CoreMetrics | null),
   ]);
+  const core = coreResult as CoreMetrics | null;
 
-  projectRows = projectResult as any[];
-  demandRows = demandResult as any[];
-  taskRows = taskResult as any[];
-  eventRows = eventResult as any[];
-  qaExecutionRows = qaExecutionResult as QaExecutionRow[];
-  recent = recentResult as any[];
-  settings = settingsResult;
+  projectRows = projectResult;
+  demandRows = demandResult;
+  taskRows = taskResult;
+  eventRows = eventResult;
+  qaExecutionRows = qaExecutionResult;
+  recent = recentResult;
+  const settings = settingsResult;
 
   const isOpen = (status: string) => !CLOSED_STATUSES.includes(status);
   // `isBugResolved` imported from @/lib/bugs (CORRIGIDO / FECHADO / CONCLUIDA).
@@ -296,6 +297,23 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     const latest = executions[executions.length - 1];
     return latest.result === "REPROVADO";
   });
+
+  /* Headline counts come from the centralized metrics layer (single source of truth). */
+  const canonical = {
+    activeProjects: core?.projects.active ?? activeProjects,
+    completedProjects: core?.projects.completed ?? completedProjects,
+    openDemands: core?.demands.openDemands ?? openDemands.length,
+    inProgressDemands: core?.demands.inProgressDemands ?? inProgressDemandRows.length,
+    openBugs: core?.demands.openBugs ?? openBugs.length,
+    pendingTasks: core?.tasks.pending ?? pendingTasks.length,
+    overdueTasks: core?.tasks.overdue ?? overdueTasks.length,
+    inProgressTasks: core?.tasks.inProgress ?? inProgressTasks.length,
+    qaTotal: core?.qa.total ?? qaExecutionsTotal,
+    qaApproved: core?.qa.approved ?? approved,
+    qaReproved: core?.qa.reproved ?? reproved,
+    qaBlocked: core?.qa.blocked ?? blocked,
+    approvalRate: core?.qa.approvalRate ?? approvalRate,
+  };
 
   /* ---------- QA period scans ---------- */
   const qaPeriodRows = qaExecutionRows.filter((e) => inPeriod(e.executedAt, start, end));
@@ -458,7 +476,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     {
       key: "activeProjects",
       label: "Projetos ativos",
-      value: activeProjects,
+      value: canonical.activeProjects,
       description: `${projectsCreatedInPeriod.length} criados no período`,
       href: "/projects",
       comparison: comparePeriods(projectsCreatedInPeriod.length, projectsCreatedInPrevPeriod.length),
@@ -466,17 +484,17 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     },
     {
       key: "openDemands",
-      label: "Bugs abertos",
-      value: openDemands.length,
+      label: "Demandas abertas",
+      value: canonical.openDemands,
       description: `${demandsCreatedInPeriod.length} novas no período`,
       href: "/bugs",
       comparison: comparePeriods(demandsCreatedInPeriod.length, demandsCreatedInPrevPeriod.length),
-      comparisonBasis: "novas bugs no período vs período anterior",
+      comparisonBasis: "novas demandas no período vs período anterior",
     },
     {
       key: "pendingTasks",
       label: "Tarefas pendentes",
-      value: pendingTasks.length,
+      value: canonical.pendingTasks,
       description: `${tasksCreatedInPeriod.length} criadas no período`,
       href: "/tasks",
       comparison: comparePeriods(tasksCreatedInPeriod.length, tasksCreatedInPrevPeriod.length),
@@ -486,7 +504,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
       key: "bugsRegistered",
       label: "Bugs registrados",
       value: bugRows.length,
-      description: `${bugsCreatedInPeriod.length} no período · ${openBugs.length} em aberto`,
+      description: `${bugsCreatedInPeriod.length} no período · ${canonical.openBugs} em aberto`,
       href: "/bugs",
       comparison: comparePeriods(bugsCreatedInPeriod.length, bugsCreatedInPrevPeriod.length),
       comparisonBasis: "bugs registrados no período vs período anterior",
@@ -518,10 +536,10 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
 
   /* ============================ Legacy open items ============================ */
   const openItems = [
-    { key: "projects", label: "Projetos", count: activeProjects, href: "/projects" },
-    { key: "demands", label: "Bugs", count: openDemands.length, href: "/bugs" },
-    { key: "tasks", label: "Tarefas", count: pendingTasks.length, href: "/tasks" },
-    { key: "bugs", label: "Bugs", count: openBugs.length, href: "/bugs" },
+    { key: "projects", label: "Projetos", count: canonical.activeProjects, href: "/projects" },
+    { key: "demands", label: "Demandas", count: canonical.openDemands, href: "/bugs" },
+    { key: "tasks", label: "Tarefas", count: canonical.pendingTasks, href: "/tasks" },
+    { key: "bugs", label: "Bugs", count: canonical.openBugs, href: "/bugs" },
   ];
 
   const deadlines = [
@@ -599,25 +617,25 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
     },
     kpis: {
       productivity: {
-        pending: pendingTasks.length,
+        pending: canonical.pendingTasks,
         completed: completedTasks.length,
-        overdue: overdueTasks.length,
+        overdue: canonical.overdueTasks,
       },
       work: {
-        activeProjects,
+        activeProjects: canonical.activeProjects,
         totalProjects: projectRows.length,
-        completedProjects,
-        openDemands: openDemands.length,
-        inProgressDemands: inProgressDemandRows.length,
+        completedProjects: canonical.completedProjects,
+        openDemands: canonical.openDemands,
+        inProgressDemands: canonical.inProgressDemands,
       },
       quality: {
         bugs: bugRows.length,
-        openBugs: openBugs.length,
-        qaExecutions: qaExecutionsTotal,
-        approvalRate,
-        approved,
-        reproved,
-        blocked,
+        openBugs: canonical.openBugs,
+        qaExecutions: canonical.qaTotal,
+        approvalRate: canonical.approvalRate,
+        approved: canonical.qaApproved,
+        reproved: canonical.qaReproved,
+        blocked: canonical.qaBlocked,
       },
     },
     charts: {
@@ -643,9 +661,9 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
       productivity: {
         created: periodTasksCreated,
         completed: periodTasksCompleted,
-        pending: pendingTasks.length,
-        overdue: overdueTasks.length,
-        inProgress: inProgressTasks.length,
+        pending: canonical.pendingTasks,
+        overdue: canonical.overdueTasks,
+        inProgress: canonical.inProgressTasks,
         completionRate: periodCompletionRate, // completed in period / created in period; null when no valid denominator
         overallCompletionRate, // completed / (completed + pending) currently; null when empty
         productivityEvolution,
@@ -656,8 +674,8 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
       },
       projects: {
         total: projectRows.length,
-        active: activeProjects,
-        completed: completedProjects,
+        active: canonical.activeProjects,
+        completed: canonical.completedProjects,
         paused: projectRows.filter((p) => p.status === "paused").length,
         notStarted: projectRows.filter((p) => p.status === "not_started").length,
         archived: projectRows.filter((p) => p.status === "archived").length,
@@ -669,10 +687,10 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
       },
       demands: {
         total: demandRows.length,
-        open: openDemands.length,
+        open: canonical.openDemands,
         completed: completedDemandRows.length,
         canceled: demandRows.filter(({ demand }) => demand.status === "CANCELADA").length,
-        inProgress: inProgressDemandRows.length,
+        inProgress: canonical.inProgressDemands,
         inReview: demandRows.filter(({ demand }) => demand.status === "EM_REVISAO").length,
         backlog: demandRows.filter(({ demand }) => demand.status === "BACKLOG").length,
         todo: demandRows.filter(({ demand }) => demand.status === "A_FAZER").length,
@@ -688,15 +706,15 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
       },
       quality: {
         bugsRegistered: bugRows.length,
-        bugsOpen: openBugs.length,
+        bugsOpen: canonical.openBugs,
         bugsResolved: bugsResolvedTotal,
         bugsAwaitingRetest: bugsAwaitingRetest.length,
-        qaExecutions: qaExecutionsTotal,
+        qaExecutions: canonical.qaTotal,
         periodQaExecutions: qaPeriodRows.length,
         prevPeriodQaExecutions: qaPrevPeriodRows.length,
-        approved,
-        reproved,
-        blocked,
+        approved: canonical.qaApproved,
+        reproved: canonical.qaReproved,
+        blocked: canonical.qaBlocked,
         notExecuted: qaCount("NAO_EXECUTADO"),
         approvalRate: periodApprovalRate, // period; null when no valid denominator
         reprovalRate: periodReprovalRate, // period; null when no valid denominator

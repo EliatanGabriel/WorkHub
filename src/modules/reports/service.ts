@@ -7,6 +7,8 @@ import { qaPlatformValues } from "@/lib/db/schema/qa";
 import { taskPriorityValues, taskStatusValues, taskTypeValues } from "@/lib/db/schema/organization";
 import type { ReportFilters } from "./filters";
 import { BUG_AGING_STALE_DAYS, bugAgeDays, bugAging, caseExecutionCoverage, countBy, fillCounts, groupByDay, qaApprovalRate, retestExecutions, retestRate } from "./calculations";
+import { DEMAND_PRIORITY_ORDER, isBugOpenEffective, isDemandOpen } from "@/modules/metrics/service";
+import { bugDetails } from "@/lib/db/schema";
 
 function projectConditions(f: ReportFilters): SQL | undefined {
   const cond: SQL[] = [];
@@ -138,12 +140,12 @@ export async function getDashboardData(f: ReportFilters = {}) {
   };
   const dem = {
     total: allDemands.length,
-    open: allDemands.filter((d) => !["CONCLUIDA", "CANCELADA"].includes(d.status)).length,
+    open: allDemands.filter((d) => isDemandOpen(d.status)).length,
     inProgress: allDemands.filter((d) => d.status === "EM_ANDAMENTO").length,
     review: allDemands.filter((d) => d.status === "EM_REVISAO").length,
     completed: allDemands.filter((d) => d.status === "CONCLUIDA").length,
     bugs: allDemands.filter((d) => d.type === "BUG").length,
-    byPriority: fillCounts(countBy(allDemands, (d) => d.priority), ["BAIXA", "MEDIA", "ALTA", "CRITICA"]),
+    byPriority: fillCounts(countBy(allDemands, (d) => d.priority), [...DEMAND_PRIORITY_ORDER]),
     byStatus: fillCounts(countBy(allDemands, (d) => d.status), ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]),
   };
   const org = {
@@ -171,7 +173,10 @@ export async function getOverviewSummary(f: ReportFilters = {}) {
       .leftJoin(qaCases, eq(qaExecutions.caseId, qaCases.id))
       .where(qaExecutionConditions(f)),
     db.select({ id: qaCases.id }).from(qaCases).where(qaCaseConditions(f)),
-    db.select({ demand: demands }).from(demands).where(demandConditions({ ...f, type: "BUG" })),
+    db.select({ demand: demands, bugStatus: bugDetails.status })
+      .from(demands)
+      .leftJoin(bugDetails, eq(bugDetails.demandId, demands.id))
+      .where(demandConditions({ ...f, type: "BUG" })),
     db.select({ value: sql<number>`count(*)` }).from(tasks).where(and(taskConditions(f), eq(tasks.status, "CONCLUIDA"))),
     db.select({ value: sql<number>`count(*)` }).from(tasks)
       .where(and(taskConditions(f), sql`${tasks.dueDate} < ${nowStart.getTime()}`, ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA"))),
@@ -180,7 +185,8 @@ export async function getOverviewSummary(f: ReportFilters = {}) {
   const byResult = countBy(executions, (e) => e.result);
   const resultCount = (result: string) => byResult.find((r) => r.key === result)?.count ?? 0;
   const coverage = caseExecutionCoverage(caseRows, executions);
-  const aging = bugAging(bugRows.map((r) => r.demand), new Date(), BUG_AGING_STALE_DAYS);
+  const canonicalOpenBugRows = bugRows.filter((r) => isBugOpenEffective(r.demand.status, r.bugStatus));
+  const aging = bugAging(canonicalOpenBugRows.map((r) => r.demand), new Date(), BUG_AGING_STALE_DAYS);
   const linkedBugs = new Set(executions.map((e) => e.demandId).filter((id): id is string => !!id)).size;
   return {
     projects: Number(projectCount[0]?.value ?? 0),
@@ -194,7 +200,7 @@ export async function getOverviewSummary(f: ReportFilters = {}) {
     uncoveredCases: coverage.uncoveredCases,
     coverageRate: coverage.coverageRate,
     oldBugs: aging.stale,
-    openBugs: aging.open,
+    openBugs: canonicalOpenBugRows.length,
     retests: retestExecutions(executions).length,
     retestRate: retestRate(executions),
     linkedBugs,
@@ -214,12 +220,12 @@ export async function getProjectsReport(f: ReportFilters = {}) {
     demandsByProject.set(key, list);
   }
   const byStatus = fillCounts(countBy(allProjects, (p) => p.status), ["active", "paused", "completed", "archived"]);
-  const byPriority = fillCounts(countBy(allDemands, (d) => d.priority), ["BAIXA", "MEDIA", "ALTA", "CRITICA"]);
+  const byPriority = fillCounts(countBy(allDemands, (d) => d.priority), [...DEMAND_PRIORITY_ORDER]);
   const byProject = allProjects.map((p) => ({ name: p.name, count: demandsByProject.get(p.id)?.length ?? 0 })).sort((a, b) => b.count - a.count);
   const evolution = groupByDay(allDemands, (d) => d.createdAt);
   const table = allProjects.map((p) => {
     const rel = demandsByProject.get(p.id) ?? [];
-    return { id: p.id, name: p.name, status: p.status, demands: rel.length, open: rel.filter((d) => !["CONCLUIDA", "CANCELADA"].includes(d.status)).length, bugs: rel.filter((d) => d.type === "BUG").length };
+    return { id: p.id, name: p.name, status: p.status, demands: rel.length, open: rel.filter((d) => isDemandOpen(d.status)).length, bugs: rel.filter((d) => d.type === "BUG").length };
   });
   return { byStatus, byPriority, byProject, evolution, table };
 }
@@ -233,7 +239,7 @@ export async function getBugsReport(f: ReportFilters = {}) {
   return {
     byStatus: fillCounts(countBy(rows.map((r) => r.demand), (d) => d.status), ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]),
     byType: fillCounts(countBy(rows.map((r) => r.demand), (d) => d.type), ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"]),
-    bugsByPriority: fillCounts(countBy(rows.map((r) => r.demand).filter((d) => d.type === "BUG"), (d) => d.priority), ["BAIXA", "MEDIA", "ALTA", "CRITICA"]),
+    bugsByPriority: fillCounts(countBy(rows.map((r) => r.demand).filter((d) => d.type === "BUG"), (d) => d.priority), [...DEMAND_PRIORITY_ORDER]),
     byProject: countBy(rows, (r) => r.project?.name ?? "Sem projeto").sort((a, b) => b.count - a.count),
     overdue: rows.filter(({ demand }) => demand.dueDate && demand.dueDate < nowStart && !["CONCLUIDA", "CANCELADA"].includes(demand.status)).map(({ demand, project }) => ({ id: demand.id, title: demand.title, project: project?.name ?? "—", priority: demand.priority, dueDate: demand.dueDate, status: demand.status })),
     table: rows.map(({ demand, project }) => ({ id: demand.id, title: demand.title, project: project?.name ?? "—", type: demand.type, priority: demand.priority, status: demand.status, dueDate: demand.dueDate })),
@@ -254,7 +260,10 @@ export async function getQaReport(f: ReportFilters = {}) {
     db.select({ case: qaCases, project: projects }).from(qaCases)
       .leftJoin(projects, eq(qaCases.projectId, projects.id))
       .where(qaCaseConditions(f)),
-    db.select({ demand: demands }).from(demands).where(demandConditions({ ...f, type: "BUG" })),
+    db.select({ demand: demands, bugStatus: bugDetails.status })
+      .from(demands)
+      .leftJoin(bugDetails, eq(bugDetails.demandId, demands.id))
+      .where(demandConditions({ ...f, type: "BUG" })),
   ]);
   const executions = execRows.map((e) => e.execution);
   const tableRows = [...execRows]
@@ -278,8 +287,9 @@ export async function getQaReport(f: ReportFilters = {}) {
 
   const coverage = caseExecutionCoverage(caseRows.map((r) => r.case), executions);
   const now = new Date();
-  const aging = bugAging(bugRows.map((r) => r.demand), now, BUG_AGING_STALE_DAYS);
-  const oldBugRows = bugRows.map(({ demand }) => ({ id: demand.id, title: demand.title, ageDays: bugAgeDays(demand, now) }))
+  const canonicalOpenBugRowsQa = bugRows.filter((r) => isBugOpenEffective(r.demand.status, r.bugStatus));
+  const aging = bugAging(canonicalOpenBugRowsQa.map((r) => r.demand), now, BUG_AGING_STALE_DAYS);
+  const oldBugRows = canonicalOpenBugRowsQa.map(({ demand }) => ({ id: demand.id, title: demand.title, ageDays: bugAgeDays(demand, now) }))
     .filter((b) => b.ageDays >= BUG_AGING_STALE_DAYS).sort((a, b) => b.ageDays - a.ageDays);
   const retests = retestExecutions(executions);
   const retestIds = new Set(retests.map((r) => r.id));
@@ -300,7 +310,7 @@ export async function getQaReport(f: ReportFilters = {}) {
     bugsFromTests: executions.filter((e) => !!e.demandId).length,
     linkedBugs,
     oldBugs: aging.stale,
-    openBugs: aging.open,
+    openBugs: canonicalOpenBugRowsQa.length,
     bugsAging: aging,
     oldBugRows,
     retests: retests.length,

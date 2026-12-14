@@ -1,7 +1,8 @@
-import { and, eq, gte, inArray, lt, ne, sql } from "drizzle-orm";
+import { and, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { demands, projectIdeas, projects, qaExecutions, tasks, timeEntries } from "@/lib/db/schema";
+import { projectIdeas, timeEntries } from "@/lib/db/schema";
 import { fmtMinutes } from "@/components/time/format";
+import { getCoreMetrics, getStaleDemandsCount, type CoreMetrics } from "@/modules/metrics/service";
 
 export type AssistantInsight = {
   id: string;
@@ -47,38 +48,11 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
   const today = startOfDay(now);
   const tomorrow = new Date(today.getTime() + 86_400_000);
   const weekAgo = new Date(today.getTime() - 6 * 86_400_000);
-  const staleCutoff = new Date(now.getTime() - 14 * 86_400_000);
 
-  const [
-    overdueTasks,
-    todayTasks,
-    openBugs,
-    pendingIdeas,
-    activeProjects,
-    minutesToday,
-    minutesWeek,
-    qaRows,
-    staleDemands,
-  ] = await Promise.all([
-    safe("overdue tasks", async () => {
-      const rows = await db.select({ id: tasks.id }).from(tasks).where(and(lt(tasks.dueDate, today), ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA")));
-      return rows.length;
-    }, 0),
-    safe("today tasks", async () => {
-      const rows = await db.select({ id: tasks.id }).from(tasks)
-        .where(and(gte(tasks.dueDate, today), lt(tasks.dueDate, tomorrow), ne(tasks.status, "CONCLUIDA"), ne(tasks.status, "CANCELADA")));
-      return rows.length;
-    }, 0),
-    safe("open bugs", async () => {
-      const rows = await db.select({ id: demands.id }).from(demands).where(and(eq(demands.type, "BUG"), ne(demands.status, "CONCLUIDA"), ne(demands.status, "CANCELADA")));
-      return rows.length;
-    }, 0),
+  const [core, pendingIdeas, minutesToday, minutesWeek, staleDemands] = await Promise.all([
+    safe("core metrics", () => getCoreMetrics(), null as CoreMetrics | null),
     safe("pending ideas", async () => {
       const rows = await db.select({ id: projectIdeas.id }).from(projectIdeas).where(inArray(projectIdeas.status, ["NOVA", "EM_ANALISE"]));
-      return rows.length;
-    }, 0),
-    safe("active projects", async () => {
-      const rows = await db.select({ id: projects.id }).from(projects).where(eq(projects.status, "active"));
       return rows.length;
     }, 0),
     safe("minutes today", async () => {
@@ -91,23 +65,15 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
         .from(timeEntries).where(gte(timeEntries.startedAt, weekAgo));
       return Number(row?.total ?? 0);
     }, 0),
-    safe("qa", async () => {
-      return db.select({ result: qaExecutions.result, count: sql<number>`count(*)` }).from(qaExecutions).groupBy(qaExecutions.result);
-    }, [] as Array<{ result: string; count: number }>),
-    safe("stale demands", async () => {
-      const rows = await db.select({ id: demands.id }).from(demands)
-        .where(and(eq(demands.status, "EM_ANDAMENTO"), lt(demands.updatedAt, staleCutoff)));
-      return rows.length;
-    }, 0),
+    safe("stale demands", () => getStaleDemandsCount(14, now), 0),
   ]);
 
-  const qaMap = new Map(qaRows.map((row) => [row.result, Number(row.count ?? 0)]));
-  const approved = qaMap.get("APROVADO") ?? 0;
-  const reproved = qaMap.get("REPROVADO") ?? 0;
-  const blocked = qaMap.get("BLOQUEADO") ?? 0;
-  const considered = approved + reproved + blocked;
-  const approvalRate = considered ? Math.round((approved / considered) * 100) : 0;
-  const qaExecutionsTotal = considered;
+  const overdueTasks = core?.tasks.overdue ?? 0;
+  const todayTasks = core?.tasks.dueToday ?? 0;
+  const openBugs = core?.demands.openBugs ?? 0;
+  const activeProjects = core?.projects.active ?? 0;
+  const approvalRate = core?.qa.approvalRate ?? 0;
+  const qaExecutionsTotal = core?.qa.considered ?? 0;
 
   const insights: AssistantInsight[] = [];
   if (overdueTasks > 0) {
@@ -135,7 +101,7 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
       id: "ideas",
       tone: "info",
       title: `${pendingIdeas} ideia${pendingIdeas === 1 ? "" : "s"} aguardando análise`,
-      description: "Ideias novas ou em análise podem virar bugs. Revise as mais promissoras e aprove ou descarte.",
+      description: "Ideias novas ou em análise podem virar funcionalidades ou demandas. Revise as mais promissoras e aprove ou descarte.",
       href: "/ideas?status=NOVA",
       action: "Ver ideias",
     });
@@ -144,10 +110,10 @@ export async function getAssistantSnapshot(): Promise<AssistantSnapshot> {
     insights.push({
       id: "stale",
       tone: "warning",
-      title: `${staleDemands} bug${staleDemands === 1 ? "" : "s"} parada${staleDemands === 1 ? "" : "s"} há 14+ dias`,
-      description: "Itens em andamento sem atualização podem estar bloqueados. Atualize o status ou registre o impedimento.",
+      title: `${staleDemands} demanda${staleDemands === 1 ? "" : "s"} parada${staleDemands === 1 ? "" : "s"} há 14+ dias`,
+      description: "Demandas em andamento sem atualização podem estar bloqueadas. Atualize o status ou registre o impedimento.",
       href: "/bugs?status=EM_ANDAMENTO",
-      action: "Revisar bugs",
+      action: "Revisar demandas",
     });
   }
   if (minutesToday === 0 && (now.getHours() >= 14)) {
@@ -209,6 +175,9 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
     answer = snapshot.overdueTasks
       ? `Você tem ${snapshot.overdueTasks} tarefa(s) atrasada(s). Comece por elas para reduzir o acúmulo. Há também ${snapshot.todayTasks} tarefa(s) com prazo hoje.`
       : `Não há tarefas atrasadas agora. Você tem ${snapshot.todayTasks} tarefa(s) com prazo para hoje.`;
+  } else if (/andamento|parada/.test(normalized)) {
+    add("Bugs", "/bugs");
+    answer = `Há ${snapshot.staleDemands} demanda(s) em andamento sem atualização há mais de 14 dias. Vale revisar bloqueios e próximos passos.`;
   } else if (/bug|qualidade|qa|teste/.test(normalized)) {
     add("Bugs", "/bugs");
     add("QA e testes", "/qa");
@@ -225,9 +194,6 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
     add("Registro de tempo", "/time");
     add("Relatórios", "/reports/productivity");
     answer = `Hoje você registrou ${fmtMinutes(snapshot.minutesToday)} e nos últimos 7 dias ${fmtMinutes(snapshot.minutesWeek)}. Sessões Pomodoro são gravadas automaticamente como apontamentos.`;
-  } else if (/bug|andamento/.test(normalized)) {
-    add("Bugs", "/bugs");
-    answer = `Há ${snapshot.staleDemands} bug(s) em andamento sem atualização há mais de 14 dias. Vale revisar bloqueios e próximos passos.`;
   } else {
     add("Dashboard", "/dashboard");
     add("Relatórios", "/reports");
