@@ -2,6 +2,7 @@ import { deleteRecurrenceAction, saveRecurrenceAction } from "@/modules/recurren
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { formatDate } from "@/lib/dates";
 import type { taskRecurrences } from "@/lib/db/schema";
 
@@ -23,7 +24,7 @@ export function RecurrencePanel({ taskId, rule, occurrences }: { taskId: string;
         <Input name="monthDay" type="number" min={1} max={31} placeholder="Dia do mês" defaultValue={rule?.monthDay ?? ""} />
         <Input name="customDays" placeholder="Dias custom (1-31, ex: 1,15)" defaultValue={rule?.customDays?.join(",") ?? ""} />
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="active" value="true" defaultChecked={rule?.active ?? true} />Ativa</label>
-        <div className="flex gap-2 md:col-span-3"><Button type="submit" size="sm">{rule ? "Atualizar" : "Criar"} recorrência</Button>{rule && <Button type="submit" formAction={deleteRecurrenceAction.bind(null, taskId)} size="sm" variant="destructive">Remover</Button>}</div>
+        <div className="flex gap-2 md:col-span-3"><Button type="submit" size="sm">{rule ? "Atualizar" : "Criar"} recorrência</Button>{rule && <ConfirmDeleteForm action={deleteRecurrenceAction.bind(null, taskId)} title="Remover recorrência?" description="A regra de recorrência será removida; tarefas já geradas serão mantidas." confirmLabel="Remover" triggerLabel="Remover" />}</div>
       </form>
       {rule && <p className="text-sm text-muted-foreground">Próxima geração: {formatDate(rule.nextRunDate)} {rule.lastGeneratedDate && `· Última: ${formatDate(rule.lastGeneratedDate)}`}</p>}
       {occurrences.length > 0 && <div className="space-y-1 text-sm"><p className="font-medium">Ocorrências geradas</p>{occurrences.map(({ generatedTask, occurrence }) => <div key={generatedTask.id}><a href={`/tasks/${generatedTask.id}`} className="hover:underline">{generatedTask.title}</a> <span className="text-muted-foreground">· {formatDate(occurrence.occurrenceDate)} · {generatedTask.status}</span></div>)}</div>}

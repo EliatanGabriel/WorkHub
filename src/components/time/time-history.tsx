@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { formatDate } from "@/lib/dates";
 import { fmtMinutes } from "./format";
 import type { deleteTimeEntryAction as DeleteTimeEntryAction } from "@/modules/time/actions";
@@ -161,11 +162,7 @@ export function TimeHistory({
                       <TableCell><SourceBadge source={e.source} /></TableCell>
                       <TableCell className="text-right text-sm font-semibold tabular-nums">{fmtMinutes(e.durationMinutes)}</TableCell>
                       <TableCell className="text-right">
-                        <form action={deleteTimeEntryAction.bind(null, e.id)}>
-                          <Button type="submit" size="sm" variant="ghost" className="h-8 px-2 text-muted-foreground hover:text-destructive" aria-label="Excluir apontamento">
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </form>
+                        <ConfirmDeleteForm action={deleteTimeEntryAction.bind(null, e.id)} title="Excluir apontamento?" description="O registro de tempo será removido." variant="ghost" size="sm" className="h-8 px-2 text-muted-foreground hover:text-destructive" ariaLabel="Excluir apontamento" triggerLabel={<Trash2 className="size-3.5" />} />
                       </TableCell>
                     </TableRow>
                   ))}

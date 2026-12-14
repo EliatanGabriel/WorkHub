@@ -1,6 +1,15 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
   try {
+    const { getMissingProductionSecrets } = await import("./lib/env");
+    const missing = getMissingProductionSecrets();
+    if (missing.length > 0) {
+      console.error(`[instrumentation] Configuração de segurança incompleta em produção — faltam: ${missing.join(", ")}. Rotas protegidas responderão 503 até que sejam definidas.`);
+    }
+  } catch (err) {
+    console.warn("[instrumentation] env validation failed", err instanceof Error ? err.message : String(err));
+  }
+  try {
     const { ensureDbReady } = await import("./lib/db/client");
     await ensureDbReady();
   } catch (err) {

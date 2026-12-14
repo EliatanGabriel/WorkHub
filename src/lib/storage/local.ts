@@ -23,11 +23,12 @@ export class LocalStorageProvider implements StorageProvider {
     const dir = path.join(this.root, folder);
     await mkdir(dir, { recursive: true });
     const rawPath = input.storagePath ?? path.posix.join(folder, fileName);
-    const { normalized } = this.resolve(rawPath);
+    const { normalized, full } = this.resolve(rawPath);
     if (input.storagePath && path.posix.basename(normalized) !== fileName) {
       throw new Error("storagePath fileName mismatch");
     }
-    await writeFile(path.join(this.root, normalized), input.buffer);
+    await mkdir(path.dirname(full), { recursive: true });
+    await writeFile(full, input.buffer);
     return { storagePath: normalized, fileName };
   }
 

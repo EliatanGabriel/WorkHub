@@ -11,6 +11,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BUG_PRIORITIES, BUG_PRIORITY_LABELS, BUG_SEVERITIES, BUG_SEVERITY_LABELS, BUG_STATUSES, BUG_STATUS_LABELS } from "@/lib/bugs";
@@ -375,16 +376,17 @@ function BugFormModalContent({
           <div className="shrink-0 border-t border-border/60 px-4 py-3 sm:px-5">
             <div className="flex flex-wrap items-center justify-end gap-2">
               {mode === "edit" && onDelete && (
-                <Button
-                  type="button"
+                <ConfirmDeleteButton
+                  title="Excluir bug?"
+                  description="Evidências e histórico serão removidos."
                   variant="ghost"
                   size="sm"
                   className="mr-auto text-destructive hover:text-destructive"
                   disabled={busy}
-                  onClick={async () => { setDeleting(true); try { await onDelete(); onClose(); } catch (err) { setError(err instanceof Error ? err.message : "Falha ao excluir."); } finally { setDeleting(false); } }}
+                  onConfirm={async () => { setDeleting(true); try { await onDelete(); onClose(); } catch (err) { setError(err instanceof Error ? err.message : "Falha ao excluir."); throw err; } finally { setDeleting(false); } }}
                 >
                   Excluir
-                </Button>
+                </ConfirmDeleteButton>
               )}
               <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancelar</Button>
               <Button type="submit" disabled={busy} className="gap-1.5">

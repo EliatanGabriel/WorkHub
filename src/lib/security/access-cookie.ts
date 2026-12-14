@@ -7,7 +7,10 @@ export async function hashAccessValue(value: string) {
 }
 
 export async function expectedAccessToken(password: string) {
-  const secret = process.env.WORKHUB_ACCESS_COOKIE_SECRET || "workhub-access";
+  // Sem fallback fixo: usa o segredo configurado ou, na ausência dele, a própria
+  // senha como material (conhecer a senha já permite login). Em produção,
+  // WORKHUB_ACCESS_COOKIE_SECRET é obrigatório (ver getMissingProductionSecrets).
+  const secret = process.env.WORKHUB_ACCESS_COOKIE_SECRET || password;
   return hashAccessValue(`${password}:${secret}`);
 }
 

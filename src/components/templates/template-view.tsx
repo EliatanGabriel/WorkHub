@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { formatDate } from "@/lib/dates";
 import { KIND_LABELS } from "./template-form";
 import type { deleteTemplateAction as DeleteTemplateAction, duplicateTemplateAction as DuplicateTemplateAction, instantiateTemplateAction as InstantiateTemplateAction } from "@/modules/templates/actions";
@@ -77,7 +78,7 @@ export function TemplateView({
                 <div className="flex flex-wrap gap-1">
                   <Button size="sm" variant="ghost" className="h-7 px-2" render={<Link href={`/templates/${t.id}`} />}><Pencil className="size-3.5" /> Ver/Editar</Button>
                   <form action={duplicateTemplateAction.bind(null, t.id)}><Button type="submit" size="sm" variant="ghost" className="h-7 px-2" aria-label="Duplicar"><Copy className="size-3.5" /> Duplicar</Button></form>
-                  <form action={deleteTemplateAction.bind(null, t.id)} onSubmit={(e) => { if (typeof window !== "undefined" && !window.confirm("Excluir este modelo permanentemente?")) e.preventDefault(); }}><Button type="submit" size="sm" variant="ghost" className="h-7 px-2 text-muted-foreground hover:text-destructive" aria-label="Excluir"><Trash2 className="size-3.5" /></Button></form>
+                  <ConfirmDeleteForm action={deleteTemplateAction.bind(null, t.id)} title="Excluir modelo?" itemLabel={t.name} variant="ghost" size="sm" className="h-7 px-2 text-muted-foreground hover:text-destructive" ariaLabel="Excluir" triggerLabel={<Trash2 className="size-3.5" />} />
                 </div>
               </div>
             </CardContent></Card>

@@ -243,6 +243,67 @@ export async function deleteAttachment(
   return { deleted: true, storagePath: row.storagePath, operationId };
 }
 
+export type AttachmentCleanupResult = {
+  deleted: number;
+  failed: number;
+  failures: Array<{ attachmentId: string; storagePath: string; error: string }>;
+};
+
+/**
+ * Remove arquivos e metadados de anexos de UMA entidade antes da exclusão dela.
+ * Estratégia: exclui o arquivo no storage primeiro e só então remove o registro
+ * (deleteAttachment); falhas por arquivo ficam registradas como FAILED em
+ * storage_operations para limpeza posterior/retry — nunca lança, para não
+ * travar a exclusão da entidade, mas os órfãos ficam rastreáveis.
+ */
+export async function deleteAttachmentsForEntity(
+  entityType: AttachmentEntityType,
+  entityId: string,
+): Promise<AttachmentCleanupResult> {
+  const rows = await listAttachments(entityType, entityId);
+  const result: AttachmentCleanupResult = { deleted: 0, failed: 0, failures: [] };
+  for (const row of rows) {
+    try {
+      const res = await deleteAttachment(row.id, { entityType, entityId });
+      if (res.deleted) result.deleted += 1;
+      else {
+        result.failed += 1;
+        result.failures.push({ attachmentId: row.id, storagePath: row.storagePath, error: res.reason ?? "not_found" });
+      }
+    } catch (err) {
+      result.failed += 1;
+      result.failures.push({
+        attachmentId: row.id,
+        storagePath: row.storagePath,
+        error: safeErrorMessage(err),
+      });
+    }
+  }
+  if (result.failed > 0) {
+    console.error("[attachments] limpeza na exclusão da entidade deixou pendências", {
+      entityType,
+      entityId,
+      deleted: result.deleted,
+      failures: result.failures.length,
+    });
+  }
+  return result;
+}
+
+/** Remove anexos de várias entidades (ex.: plano QA + seus casos/execuções). */
+export async function deleteAttachmentsForEntities(
+  pairs: Array<{ entityType: AttachmentEntityType; entityId: string }>,
+): Promise<AttachmentCleanupResult> {
+  const total: AttachmentCleanupResult = { deleted: 0, failed: 0, failures: [] };
+  for (const pair of pairs) {
+    const part = await deleteAttachmentsForEntity(pair.entityType, pair.entityId);
+    total.deleted += part.deleted;
+    total.failed += part.failed;
+    total.failures.push(...part.failures);
+  }
+  return total;
+}
+
 export async function getAttachmentById(id: string) {
   const [row] = await db.select().from(attachments).where(eq(attachments.id, id)).limit(1);
   return row ?? null;

@@ -13,7 +13,6 @@ export function BugEditSection({ id, value, projects, users }: { id: string; val
   async function handleUpdate(formData: FormData) { await updateBugFullAction(id, formData); router.refresh(); }
 
   async function handleDelete() {
-    if (typeof window !== "undefined" && !window.confirm("Excluir este bug definitivamente? Evidências e histórico serão removidos.")) return;
     await deleteBugAction(id);
     router.push("/bugs");
     router.refresh();

@@ -30,8 +30,8 @@ export const retentionPolicyDefaults = {
 
 export const retentionPolicySchema = z.object({
   enabled: z.boolean().default(true),
-  retentionDays: z.number().int().min(1).max(365).default(30),
-  minBackups: z.number().int().min(1).default(1),
+  retentionDays: z.coerce.number().int().min(1).max(365).default(30),
+  minBackups: z.coerce.number().int().min(1).default(1),
 });
 
 export const settingsSchema = z.object({

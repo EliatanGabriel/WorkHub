@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 
 type TaskOpt = { id: string; title: string; status?: string };
 type JoinedTask = { id: string | null; title: string | null; status: string | null } | null;
@@ -65,7 +66,7 @@ export function TaskPlanningPanel({ taskId, tasks, dependencies, subtasks, creat
                   {toTask?.id ? <Link href={`/tasks/${toTask.id}`} className="hover:underline">{toTask.title ?? "—"}</Link> : "—"}
                   <span className="ml-2 text-xs text-muted-foreground">{dependency.type}{dependency.lagDays ? ` (${dependency.lagDays}d)` : ""}</span>
                 </span>
-                <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => run(() => deleteDependencyAction(dependency.id, taskId))}>Remover</Button>
+                <ConfirmDeleteButton title="Remover dependência?" description="A relação de dependência será removida." confirmLabel="Remover" variant="ghost" size="sm" disabled={pending} onConfirm={() => run(() => deleteDependencyAction(dependency.id, taskId))}>Remover</ConfirmDeleteButton>
               </div>
             ))}
             {dependencies.length === 0 && <p className="text-xs text-muted-foreground">Nenhuma dependência.</p>}

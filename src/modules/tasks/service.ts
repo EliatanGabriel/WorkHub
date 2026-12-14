@@ -176,7 +176,11 @@ export async function setTaskStatus(id: string, status: TaskStatus) {
   await db.update(tasks).set({ status, completedAt: status === "CONCLUIDA" ? now : null, updatedAt: now }).where(eq(tasks.id, id));
 }
 
-export async function deleteTask(id: string) { await db.delete(tasks).where(eq(tasks.id, id)); }
+export async function deleteTask(id: string) {
+  const { deleteAttachmentsForEntity } = await import("@/modules/attachments/service");
+  await deleteAttachmentsForEntity("task", id);
+  await db.delete(tasks).where(eq(tasks.id, id));
+}
 
 export type TaskDependencyEdge = { fromTaskId: string; toTaskId: string };
 

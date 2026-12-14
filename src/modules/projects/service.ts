@@ -3,6 +3,7 @@ import { db } from "@/lib/db/client";
 import { demands, milestones, projects, projectStatusValues, projectLinks, projectVersions } from "@/lib/db/schema";
 import { parseDateInput } from "@/lib/dates";
 import { milestoneFormSchema, parseTechnologies, projectFormSchema, projectLinkFormSchema, type MilestoneFormValues, type ProjectFormValues, type ProjectLinkFormValues } from "@/lib/validations/project";
+import { deleteAttachmentsForEntity } from "@/modules/attachments/service";
 
 function nullableText(value?: string | null) {
   const trimmed = value?.trim();
@@ -206,6 +207,8 @@ export async function archiveProject(id: string) {
 }
 
 export async function deleteProject(id: string) {
+  // Arquivos primeiro; metadados só somem após o arquivo sair do storage.
+  await deleteAttachmentsForEntity("project", id);
   await db.delete(projects).where(eq(projects.id, id));
 }
 

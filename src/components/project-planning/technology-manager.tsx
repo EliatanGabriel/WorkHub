@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SelectField, StatusPill, usePlanningAction } from "./planning-ui";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import type { TechnologyRecord, TechnologyStatus } from "./types";
 
 export const TECHNOLOGY_CATEGORIES = [
@@ -121,21 +122,13 @@ export function TechnologyManager({
                     <StatusPill label={tech.status === "CONFIGURED" ? "Configurada" : tech.status === "DISCARDED" ? "Descartada" : "Planejada"} tone={STATUS_TONE[tech.status]} />
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
+                      <ConfirmDeleteButton
+                        title="Excluir tecnologia?"
+                        itemLabel={tech.name}
+                        ariaLabel={`Excluir ${tech.name}`}
                         disabled={pending}
-                        aria-label={`Excluir ${tech.name}`}
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => {
-                          if (window.confirm(`Excluir a tecnologia "${tech.name}"?`)) {
-                            run(() => actions.remove(tech.id, projectId), "Tecnologia excluída");
-                          }
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
+                        onConfirm={() => run(() => actions.remove(tech.id, projectId), "Tecnologia excluída")}
+                      />
                     </div>
                   </div>
                   <OptionalDetails label={hasDetails ? "Finalidade, link e observações" : "Adicionar finalidade, link ou nota (opcional)"} defaultOpen={hasDetails}>

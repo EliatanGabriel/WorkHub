@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Mail, Radio, Send, Webhook } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -51,7 +52,7 @@ export default async function NotificationsPage() {
       <Card><CardHeader><CardTitle>Lista ({items.length})</CardTitle></CardHeader><CardContent className="space-y-2">
         {items.map((item) => <div key={item.id} className={`flex flex-wrap items-start gap-3 rounded-md border p-3 ${item.isRead ? "opacity-60" : ""}`}>
           <div className="flex-1"><div className="flex flex-wrap items-center gap-2"><Badge variant={item.isRead ? "outline" : "default"}>{item.type}</Badge><span className="font-medium">{item.title}</span></div>{item.message && <p className="mt-1 text-sm text-muted-foreground">{item.message}</p>}<p className="mt-1 text-xs text-muted-foreground">{formatDateTime(item.createdAt)}</p></div>
-          <div className="flex gap-1">{item.link && <Button variant="ghost" size="sm" render={<Link href={item.link} />}>Abrir</Button>}{!item.isRead && <form action={markNotificationReadAction.bind(null, item.id)}><Button type="submit" size="sm" variant="secondary">Ler</Button></form>}<form action={deleteNotificationAction.bind(null, item.id)}><Button type="submit" size="sm" variant="ghost">Excluir</Button></form></div>
+          <div className="flex gap-1">{item.link && <Button variant="ghost" size="sm" render={<Link href={item.link} />}>Abrir</Button>}{!item.isRead && <form action={markNotificationReadAction.bind(null, item.id)}><Button type="submit" size="sm" variant="secondary">Ler</Button></form>}<ConfirmDeleteForm action={deleteNotificationAction.bind(null, item.id)} title="Excluir notificação?" description="A notificação será removida." variant="ghost" triggerLabel="Excluir" /></div>
         </div>)}
         {items.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground" role="status">Nenhuma notificação. Use “Gerar notificações de prazo” para criar alertas a partir de tarefas e bugs.</p>}
       </CardContent></Card>

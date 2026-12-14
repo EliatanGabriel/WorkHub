@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, Sparkles, Trash2 } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dateInputValue, Field, FormError, OptionalDetails, SegmentedField, SelectField, usePlanningAction } from "./planning-ui";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import type { StageRecord } from "./types";
 
 const PRIORITY_OPTIONS = [
@@ -40,20 +41,21 @@ export function StageManager({ projectId, stages, actions }: { projectId: string
             <CardTitle>Cronograma</CardTitle>
             <CardDescription>Só o nome da etapa já funciona. Datas e detalhes são opcionais.</CardDescription>
           </div>
-          <Button
-            type="button"
-            size="sm"
+          <ConfirmDeleteButton
+            title="Adicionar 10 etapas sugeridas?"
+            description="Etapas com o mesmo nome serão ignoradas."
+            confirmLabel="Adicionar etapas"
             variant="outline"
+            size="sm"
             disabled={pending}
-            onClick={() => {
-              if (!window.confirm("Adicionar as 10 etapas sugeridas ao cronograma? Etapas com o mesmo nome serão ignoradas.")) return;
+            onConfirm={() => {
               const formData = new FormData();
               formData.set("projectId", projectId);
               run(() => actions.seed(formData), "Etapas sugeridas aplicadas");
             }}
           >
             <Sparkles className="size-4" /> Carregar 10 etapas sugeridas
-          </Button>
+          </ConfirmDeleteButton>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -111,21 +113,13 @@ export function StageManager({ projectId, stages, actions }: { projectId: string
                     </select>
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
+                      <ConfirmDeleteButton
+                        title="Excluir etapa?"
+                        itemLabel={stage.name}
+                        ariaLabel={`Excluir etapa ${stage.name}`}
                         disabled={pending}
-                        aria-label={`Excluir etapa ${stage.name}`}
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => {
-                          if (window.confirm(`Excluir a etapa "${stage.name}"?`)) {
-                            run(() => actions.remove(stage.id, projectId), "Etapa excluída");
-                          }
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
+                        onConfirm={() => run(() => actions.remove(stage.id, projectId), "Etapa excluída")}
+                      />
                     </div>
                   </div>
                   <OptionalDetails label={hasDetails ? "Descrição, datas e observações" : "Adicionar descrição ou datas (opcional)"} defaultOpen={hasDetails}>

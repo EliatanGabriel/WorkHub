@@ -59,17 +59,19 @@ export async function saveRetentionPolicyAction(formData: FormData) {
 
 export async function runBackupAction() {
   await assertAccess();
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/api/cron/backup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-    });
-    if (res.ok) {
-      await logActivity({ action: "backup.manual.triggered", entityType: "system", entityId: "manual" });
-    }
-  } catch {
-    // Silently fail - the cron endpoint handles errors internally
-  }
+  const { executeScheduledBackup } = await import("@/lib/backup/scheduled-backup");
+  const result = await executeScheduledBackup();
   revalidatePath("/settings");
-  redirect("/settings?saved=" + encodeURIComponent("Backup solicitado"));
+  if (result.status === "completed") {
+    await logActivity({ action: "backup.manual.completed", entityType: "system", entityId: result.executionId });
+    redirect("/settings?saved=" + encodeURIComponent(`Backup concluído (${result.executionId})`));
+  }
+  if (result.status === "disabled") {
+    fail("Backups automáticos estão desativados. Ative a política de retenção para executar o backup.");
+  }
+  if (result.status === "locked") {
+    fail("Outro backup está em andamento. Tente novamente em alguns instantes.");
+  }
+  console.error("[settings] backup manual falhou", { executionId: result.executionId, error: result.error });
+  fail("Falha ao executar o backup. Verifique os logs do servidor.");
 }

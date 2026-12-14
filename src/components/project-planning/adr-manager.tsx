@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { dateInputValue, Field, FormError, LongField, OptionalDetails, usePlanningAction } from "./planning-ui";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import type { AdrRecord } from "./types";
 
 type Actions = {
@@ -62,21 +63,13 @@ export function AdrManager({ projectId, adrs, actions }: { projectId: string; ad
                     <Input name="decisionDate" type="date" defaultValue={dateInputValue(adr.decisionDate)} aria-label={`Data ADR ${adr.title}`} className="h-8 w-40 text-xs" />
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
+                      <ConfirmDeleteButton
+                        title="Excluir decisão?"
+                        itemLabel={adr.title}
+                        ariaLabel={`Excluir ADR ${adr.title}`}
                         disabled={pending}
-                        aria-label={`Excluir ADR ${adr.title}`}
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => {
-                          if (window.confirm(`Excluir a decisão "${adr.title}"?`)) {
-                            run(() => actions.remove(adr.id, projectId), "ADR excluído");
-                          }
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
+                        onConfirm={() => run(() => actions.remove(adr.id, projectId), "ADR excluído")}
+                      />
                     </div>
                   </div>
                   <OptionalDetails label={hasDetails ? "Contexto, alternativas e consequências" : "Adicionar contexto ou justificativa (opcional)"} defaultOpen={hasDetails}>

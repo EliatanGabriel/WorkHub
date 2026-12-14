@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, Clock3, Pencil, Trash2 } from "lucide-react";
+import { CalendarDays, Clock3, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { ActivityReportCategoryIcon } from "@/components/reports/activity-report-category";
 import { AttachmentsPanel } from "@/components/shared/attachments-panel";
 import { formatDate, formatDateTime } from "@/lib/dates";
@@ -44,11 +45,7 @@ export default async function ActivityReportDetailPage({ params }: { params: Pro
           <Button type="button" variant="outline" render={<Link href={`/reports/records/${report.id}/edit`} />}>
             <Pencil className="size-4" /> Editar
           </Button>
-          <form action={deleteActivityReportAction.bind(null, report.id)}>
-            <Button type="submit" variant="ghost" className="text-destructive hover:text-destructive">
-              <Trash2 className="size-4" /> Excluir
-            </Button>
-          </form>
+          <ConfirmDeleteForm action={deleteActivityReportAction.bind(null, report.id)} title="Excluir relatório?" itemLabel={report.title} description="Anexos do relatório também serão removidos." variant="ghost" className="text-destructive hover:text-destructive" />
         </div>
       </div>
 

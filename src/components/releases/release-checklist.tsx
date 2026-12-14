@@ -3,6 +3,7 @@ import { CheckSquare, Square, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDeleteForm } from "@/components/shared/confirm-delete";
 import { addReleaseChecklistAction, toggleReleaseChecklistAction, deleteReleaseChecklistAction } from "@/modules/releases/actions";
 
 export type ChecklistItem = { id: string; title: string; done: boolean; position: number };
@@ -32,7 +33,7 @@ export function ReleaseChecklist({ versionId, items }: { versionId: string; item
                 </button>
               </form>
               <span className={`flex-1 ${item.done ? "text-muted-foreground line-through" : ""}`}>{item.title}</span>
-              <form action={deleteReleaseChecklistAction.bind(null, item.id)}><Button type="submit" size="sm" variant="ghost" className="h-7 px-1.5 text-muted-foreground" aria-label="Remover item"><X className="size-3.5" /></Button></form>
+              <ConfirmDeleteForm action={deleteReleaseChecklistAction.bind(null, item.id)} title="Remover item?" itemLabel={item.title} confirmLabel="Remover" variant="ghost" size="sm" className="h-7 px-1.5 text-muted-foreground" ariaLabel="Remover item" triggerLabel={<X className="size-3.5" />} />
             </li>
           ))}
         </ul>

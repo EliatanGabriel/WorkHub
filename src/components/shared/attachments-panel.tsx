@@ -1,12 +1,13 @@
 "use client";
 
 import { useRef, useTransition } from "react";
-import { Paperclip, Trash2, Upload } from "lucide-react";
+import { Paperclip, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import type { AttachmentEntityType } from "@/lib/db/schema";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 
 type Attachment = { id: string; originalName: string; size: number; storagePath: string; mimeType: string; createdAt: Date | string };
 
@@ -54,9 +55,22 @@ export function AttachmentsPanel({
             <div key={a.id} className="flex items-center gap-2 text-sm border rounded-md px-3 py-2">
               <a href={`/api/files/${a.storagePath.split("/").map(encodeURIComponent).join("/")}`} target="_blank" className="flex-1 truncate hover:underline">{a.originalName}</a>
               <span className="text-xs text-muted-foreground">{fmtSize(a.size)}</span>
-              <form action={() => startTransition(async () => { await deleteAction(entityType, entityId, a.id); toast.success("Anexo removido"); })}>
-                <Button type="submit" variant="ghost" size="icon" disabled={pending}><Trash2 className="size-4" /></Button>
-              </form>
+              <ConfirmDeleteButton
+                title="Excluir anexo?"
+                itemLabel={a.originalName}
+                size="icon"
+                disabled={pending}
+                ariaLabel={`Excluir anexo ${a.originalName}`}
+                onConfirm={async () => {
+                  try {
+                    await deleteAction(entityType, entityId, a.id);
+                    toast.success("Anexo removido");
+                  } catch {
+                    toast.error("Falha ao excluir o anexo.");
+                    throw new Error("delete failed");
+                  }
+                }}
+              />
             </div>
           ))}
           {attachments.length === 0 && <p className="text-xs text-muted-foreground">Nenhum anexo.</p>}

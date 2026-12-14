@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import { toDateInputValue } from "@/lib/dates";
 
 type Milestone = {
@@ -63,7 +64,7 @@ export function MilestoneManager({ projectId, milestones, createAction, updateAc
               <Input name="startDate" type="date" defaultValue={toDateInputValue(m.startDate)} aria-label={`Início ${m.name}`} />
               <Input name="endDate" type="date" defaultValue={toDateInputValue(m.endDate)} aria-label={`Fim ${m.name}`} />
               <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
-              <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => run(() => deleteAction(m.id, projectId))}>Remover</Button>
+              <ConfirmDeleteButton title="Remover milestone?" itemLabel={m.name} confirmLabel="Remover" variant="ghost" size="sm" disabled={pending} onConfirm={() => run(() => deleteAction(m.id, projectId))}>Remover</ConfirmDeleteButton>
             </form>
           ))}
           {milestones.length === 0 && <p className="text-xs text-muted-foreground">Nenhum milestone cadastrado.</p>}

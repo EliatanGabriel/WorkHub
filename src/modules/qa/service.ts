@@ -112,7 +112,17 @@ export async function updateQaPlan(id: string, input: QaPlanFormValues) {
   await db.update(qaPlans).set({ ...data, description: data.description || null, objective: data.objective || null, scope: data.scope || null, preconditions: data.preconditions || null, updatedAt: new Date() }).where(eq(qaPlans.id, id));
 }
 
-export async function deleteQaPlan(id: string) { await db.delete(qaPlans).where(eq(qaPlans.id, id)); }
+export async function deleteQaPlan(id: string) {
+  const { deleteAttachmentsForEntities } = await import("@/modules/attachments/service");
+  const planCases = await db.select({ id: qaCases.id }).from(qaCases).where(eq(qaCases.planId, id));
+  const planExecutions = await db.select({ id: qaExecutions.id }).from(qaExecutions).where(eq(qaExecutions.planId, id));
+  await deleteAttachmentsForEntities([
+    { entityType: "qa_plan", entityId: id },
+    ...planCases.map((c) => ({ entityType: "qa_case" as const, entityId: c.id })),
+    ...planExecutions.map((e) => ({ entityType: "test_result" as const, entityId: e.id })),
+  ]);
+  await db.delete(qaPlans).where(eq(qaPlans.id, id));
+}
 
 export async function createQaSuite(input: QaSuiteFormValues) {
   const data = qaSuiteFormSchema.parse(input);
@@ -126,7 +136,16 @@ export async function updateQaSuite(id: string, input: QaSuiteFormValues) {
   await db.update(qaSuites).set({ name: data.name, description: data.description || null, sortOrder: data.sortOrder, updatedAt: new Date() }).where(eq(qaSuites.id, id));
 }
 
-export async function deleteQaSuite(id: string) { await db.delete(qaSuites).where(eq(qaSuites.id, id)); }
+export async function deleteQaSuite(id: string) {
+  const { deleteAttachmentsForEntities } = await import("@/modules/attachments/service");
+  const suiteCases = await db.select({ id: qaCases.id }).from(qaCases).where(eq(qaCases.suiteId, id));
+  const suiteExecutions = await db.select({ id: qaExecutions.id }).from(qaExecutions).where(eq(qaExecutions.suiteId, id));
+  await deleteAttachmentsForEntities([
+    ...suiteCases.map((c) => ({ entityType: "qa_case" as const, entityId: c.id })),
+    ...suiteExecutions.map((e) => ({ entityType: "test_result" as const, entityId: e.id })),
+  ]);
+  await db.delete(qaSuites).where(eq(qaSuites.id, id));
+}
 
 export async function listQaSuites(filters?: { planId?: string }) {
   const cond = [];

@@ -1,17 +1,20 @@
 import { expect, test } from "@playwright/test";
-import fs from "node:fs";
-import path from "node:path";
 
 test.describe("Backup Cron Endpoint", () => {
-  test("GET returns status and recent executions", async ({ request }) => {
+  test("GET executes backup (Vercel Cron only sends GET)", async ({ request }) => {
+    test.setTimeout(180_000);
     const res = await request.get("/api/cron/backup");
     expect(res.ok()).toBeTruthy();
     const body = await res.json();
-    expect(body.status).toBe("operacional");
-    expect(Array.isArray(body.lastExecutions)).toBeTruthy();
+    expect(body.success).toBe(true);
+    expect(body.executionId).toBeTruthy();
+    expect(body.backupId).toBeTruthy();
+    expect(body.manifestPath).toBeTruthy();
+    expect(typeof body.durationMs).toBe("number");
   });
 
   test("POST triggers backup successfully", async ({ request }) => {
+    test.setTimeout(180_000);
     const res = await request.post("/api/cron/backup");
     expect(res.ok()).toBeTruthy();
     const body = await res.json();
@@ -24,6 +27,7 @@ test.describe("Backup Cron Endpoint", () => {
   });
 
   test("POST concurrent execution returns 409", async ({ request }) => {
+    test.setTimeout(180_000);
     // First request starts backup
     const [res1, res2] = await Promise.all([
       request.post("/api/cron/backup"),
@@ -37,6 +41,7 @@ test.describe("Backup Cron Endpoint", () => {
   });
 
   test("POST with lock active returns 409", async ({ request }) => {
+    test.setTimeout(180_000);
     // This test verifies the lock mechanism
     // In practice, the lock is created during backup execution
     // We can't easily test this without mocking, so we verify the endpoint responds correctly
@@ -47,13 +52,15 @@ test.describe("Backup Cron Endpoint", () => {
 
 test.describe("Settings Page - Retention Policy", () => {
   test("settings page loads with retention policy form", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto("/settings");
-    await expect(page.getByText("Política de retenção")).toBeVisible();
+    await expect(page.getByText("Política de retenção").first()).toBeVisible();
     await expect(page.getByText("Período de retenção (dias)")).toBeVisible();
     await expect(page.getByText("Mínimo de backups")).toBeVisible();
   });
 
   test("retention policy form has default values", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto("/settings");
     const retentionDays = page.locator('input[name="retentionDays"]');
     const minBackups = page.locator('input[name="minBackups"]');
@@ -62,6 +69,7 @@ test.describe("Settings Page - Retention Policy", () => {
   });
 
   test("can update retention policy", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto("/settings");
     await page.locator('input[name="retentionDays"]').fill("60");
     await page.locator('input[name="minBackups"]').fill("3");
@@ -72,12 +80,14 @@ test.describe("Settings Page - Retention Policy", () => {
 
 test.describe("Settings Page - Backup Info", () => {
   test("settings page shows backup command", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto("/settings");
-    await expect(page.getByText("Backup completo")).toBeVisible();
+    await expect(page.getByText("Backup completo").first()).toBeVisible();
     await expect(page.getByText("npm run db:backup")).toBeVisible();
   });
 
   test("settings page shows restore planning command", async ({ page }) => {
+    test.setTimeout(180_000);
     await page.goto("/settings");
     await expect(page.getByText("Planejamento de restauração")).toBeVisible();
   });

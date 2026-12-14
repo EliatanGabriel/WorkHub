@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SelectField, StatusPill, usePlanningAction } from "./planning-ui";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import type { DocumentRecord } from "./types";
 
 export const DOCUMENT_CATEGORIES = [
@@ -67,21 +68,13 @@ export function DocumentManager({ projectId, documents, actions }: { projectId: 
                   </select>
                   <div className="ml-auto flex items-center gap-1">
                     <Button type="submit" size="sm" variant="secondary" disabled={pending}>Salvar</Button>
-                    <Button
-                      type="button"
-                      size="icon-sm"
-                      variant="ghost"
+                    <ConfirmDeleteButton
+                      title="Excluir documento?"
+                      itemLabel={document.title}
+                      ariaLabel={`Excluir documento ${document.title}`}
                       disabled={pending}
-                      aria-label={`Excluir documento ${document.title}`}
-                      className="text-muted-foreground hover:text-destructive"
-                      onClick={() => {
-                        if (window.confirm(`Excluir o documento "${document.title}"?`)) {
-                          run(() => actions.remove(document.id, projectId), "Documento excluído");
-                        }
-                      }}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                      onConfirm={() => run(() => actions.remove(document.id, projectId), "Documento excluído")}
+                    />
                   </div>
                 </div>
                 <OptionalDetails label={document.content ? "Conteúdo do documento" : "Escrever conteúdo (opcional)"} defaultOpen={Boolean(document.content)}>

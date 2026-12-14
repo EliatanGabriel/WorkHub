@@ -7,10 +7,6 @@
     {
       "path": "/api/cron/automations",
       "schedule": "0 7 * * *"
-    },
-    {
-      "path": "/api/cron/finance-recurring",
-      "schedule": "0 0 * * *"
     }
   ]
 }

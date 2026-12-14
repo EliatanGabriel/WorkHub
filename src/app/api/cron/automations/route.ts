@@ -1,19 +1,10 @@
 import { NextResponse } from "next/server";
 import { getAutomationSettings, isAutomationSchedulerEnabled, runDueAutomations } from "@/modules/automations/service";
-
-function authorized(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret) return true;
-  const header = request.headers.get("authorization") ?? "";
-  const bearer = header.match(/^Bearer\s+(.+)$/i)?.[1];
-  const query = new URL(request.url).searchParams.get("secret");
-  return bearer === secret || query === secret;
-}
+import { cronAuthErrorResponse, verifyCronSecret } from "@/lib/security/cron-auth";
 
 async function run(request: Request) {
-  if (!authorized(request)) {
-    return NextResponse.json({ error: "Não autorizado" }, { status: 401 });
-  }
+  const auth = await verifyCronSecret(request.headers);
+  if (auth !== "ok") return cronAuthErrorResponse(auth);
   try {
     const settings = await getAutomationSettings();
     if (!settings.canRunInServerlessCron) {
@@ -30,7 +21,8 @@ async function run(request: Request) {
       results: outcomes.map((outcome) => ({ runId: outcome.runId, status: outcome.status, message: outcome.message, skipped: outcome.skipped })),
     });
   } catch (error) {
-    return NextResponse.json({ error: error instanceof Error ? error.message : "Falha ao executar automações" }, { status: 500 });
+    console.error("[cron/automations] falha ao executar automações", error);
+    return NextResponse.json({ error: "Falha ao executar automações" }, { status: 500 });
   }
 }
 

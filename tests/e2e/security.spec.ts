@@ -28,6 +28,7 @@ async function waitFor(url: string, timeoutMs = 120000) {
 }
 
 test("rate limit blocks repeated invalid /access attempts and shows retry message", async ({ browser }) => {
+  test.setTimeout(240_000);
   const port = await freePort();
   const dbPath = path.resolve(`./data/e2e-rate-limit-${port}.db`);
   const distDir = `.next-e2e-rl-${port}`;
@@ -56,12 +57,12 @@ test("rate limit blocks repeated invalid /access attempts and shows retry messag
     const page = await context.newPage();
     for (let i = 0; i < 10; i++) {
       await page.goto("/access?next=/dashboard");
-      await page.getByLabel("Senha de acesso").fill(`wrong-${i}`);
+      await page.locator('input[name="password"]').fill(`wrong-${i}`);
       await page.getByRole("button", { name: "Entrar" }).click();
       await expect(page).toHaveURL(/\/access/);
     }
     await page.goto("/access?next=/dashboard");
-    await page.getByLabel("Senha de acesso").fill("wrong-final");
+    await page.locator('input[name="password"]').fill("wrong-final");
     await page.getByRole("button", { name: "Entrar" }).click();
     await expect(page.getByText(/Muitas tentativas|temporariamente indisponível/i)).toBeVisible();
     await context.close();

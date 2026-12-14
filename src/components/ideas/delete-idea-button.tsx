@@ -1,22 +1,20 @@
 "use client";
 
-import { useTransition } from "react";
 import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 
 /** Delete with confirmation; archiving is separate (not confused with delete). */
 export function DeleteIdeaButton({ action, label = "Excluir" }: { action: () => Promise<void>; label?: string }) {
-  const [pending, startTransition] = useTransition();
   return (
-    <form
-      action={() => {
-        if (typeof window !== "undefined" && !window.confirm("Excluir esta ideia permanentemente? Esta ação não pode ser desfeita.")) return;
-        startTransition(() => action());
-      }}
+    <ConfirmDeleteButton
+      title="Excluir ideia?"
+      description="Esta ação não pode ser desfeita."
+      variant="destructive"
+      size="sm"
+      ariaLabel="Excluir ideia"
+      onConfirm={() => action()}
     >
-      <Button type="submit" variant="destructive" size="sm" disabled={pending} aria-label="Excluir ideia">
-        <Trash2 className="size-4" /> {label}
-      </Button>
-    </form>
+      <Trash2 className="size-4" /> {label}
+    </ConfirmDeleteButton>
   );
 }

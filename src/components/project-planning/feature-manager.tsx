@@ -1,12 +1,13 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, FormError, OptionalDetails, SegmentedField, SelectField, usePlanningAction } from "./planning-ui";
+import { ConfirmDeleteButton } from "@/components/shared/confirm-delete";
 import type { FeatureRecord, ModuleRecord } from "./types";
 
 const PRIORITY_OPTIONS = [
@@ -98,21 +99,14 @@ export function FeatureManager({
                     </span>
                     <div className="ml-auto flex items-center gap-1">
                       <Button type="submit" size="sm" variant="secondary" disabled={moduleState.pending}>Salvar</Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
+                      <ConfirmDeleteButton
+                        title="Excluir módulo?"
+                        itemLabel={module.name}
+                        description="As funcionalidades ficarão sem módulo."
+                        ariaLabel={`Excluir módulo ${module.name}`}
                         disabled={moduleState.pending}
-                        aria-label={`Excluir módulo ${module.name}`}
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => {
-                          if (window.confirm(`Excluir o módulo "${module.name}"? As funcionalidades ficarão sem módulo.`)) {
-                            moduleState.run(() => moduleActions.remove(module.id, projectId), "Módulo excluído");
-                          }
-                        }}
-                      >
-                        <Trash2 className="size-4" />
-                      </Button>
+                        onConfirm={() => moduleState.run(() => moduleActions.remove(module.id, projectId), "Módulo excluído")}
+                      />
                     </div>
                   </div>
                   <OptionalDetails label={module.description ? "Descrição do módulo" : "Adicionar descrição (opcional)"} defaultOpen={Boolean(module.description)}>
@@ -232,21 +226,13 @@ function FeatureRow({
         </select>
         <div className="ml-auto flex items-center gap-1">
           <Button type="submit" size="sm" variant="secondary" disabled={state.pending}>Salvar</Button>
-          <Button
-            type="button"
-            size="icon-sm"
-            variant="ghost"
+          <ConfirmDeleteButton
+            title="Excluir funcionalidade?"
+            itemLabel={feature.name}
+            ariaLabel={`Excluir funcionalidade ${feature.name}`}
             disabled={state.pending}
-            aria-label={`Excluir funcionalidade ${feature.name}`}
-            className="text-muted-foreground hover:text-destructive"
-            onClick={() => {
-              if (window.confirm(`Excluir a funcionalidade "${feature.name}"?`)) {
-                state.run(() => actions.remove(feature.id, projectId), "Funcionalidade excluída");
-              }
-            }}
-          >
-            <Trash2 className="size-4" />
-          </Button>
+            onConfirm={() => state.run(() => actions.remove(feature.id, projectId), "Funcionalidade excluída")}
+          />
         </div>
       </div>
       <OptionalDetails label={hasDetails ? "Descrição, objetivo e requisitos" : "Adicionar descrição ou requisitos (opcional)"} defaultOpen={hasDetails}>
