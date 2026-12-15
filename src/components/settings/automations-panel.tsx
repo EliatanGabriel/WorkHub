@@ -16,6 +16,7 @@ export type AutomationPanelItem = {
   intervalMinutes: number;
   lastRun: string | null;
   lastStatus: string | null;
+  details?: string[];
 };
 
 export type AutomationRunItem = {
@@ -100,6 +101,9 @@ export function AutomationsPanel({ automations, runs, runAction, toggleAction }:
                 <TableCell>
                   <div className="font-medium">{automation.name}</div>
                   <div className="text-xs text-muted-foreground">a cada {automation.intervalMinutes} min</div>
+                  {automation.details?.map((line) => (
+                    <div key={line} className="max-w-72 text-[11px] text-muted-foreground">{line}</div>
+                  ))}
                 </TableCell>
                 <TableCell>{automation.type}</TableCell>
                 <TableCell>{automation.trigger}</TableCell>

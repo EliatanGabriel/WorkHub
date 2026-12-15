@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { activityLogs, calendarEvents, categories, demands, projectVersions, projects, qaCases, qaExecutions, qaPlans, qaSuites, tasks } from "@/lib/db/schema";
+import { activityLogs, calendarEvents, categories, demands, projectVersions, projects, qaCases, qaExecutions, qaPlans, qaSuites, tasks, users } from "@/lib/db/schema";
 import { demandPriorityValues, demandStatusValues, demandTypeValues } from "@/lib/db/schema/demands";
 import { projectStatusValues } from "@/lib/db/schema/projects";
 import { qaPlatformValues } from "@/lib/db/schema/qa";
@@ -236,7 +236,11 @@ export async function getBugsReport(f: ReportFilters = {}) {
     .where(demandConditions(f));
   const nowStart = new Date();
   nowStart.setHours(0, 0, 0, 0);
+  const resolvedBugs = rows.map((r) => r.demand).filter((d) => d.type === "BUG" && (d.completedAt ?? d.resolvedAt));
+  const resolutionDays = resolvedBugs.map((d) => Math.max(0, (d.completedAt ?? d.resolvedAt)!.getTime() - d.createdAt.getTime()) / 86_400_000);
   return {
+    resolvedCount: resolvedBugs.length,
+    avgResolutionDays: resolutionDays.length ? Math.round((resolutionDays.reduce((s, v) => s + v, 0) / resolutionDays.length) * 10) / 10 : null,
     byStatus: fillCounts(countBy(rows.map((r) => r.demand), (d) => d.status), ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]),
     byType: fillCounts(countBy(rows.map((r) => r.demand), (d) => d.type), ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"]),
     bugsByPriority: fillCounts(countBy(rows.map((r) => r.demand).filter((d) => d.type === "BUG"), (d) => d.priority), [...DEMAND_PRIORITY_ORDER]),
@@ -334,9 +338,10 @@ export async function getQaReport(f: ReportFilters = {}) {
 }
 
 export async function getProductivityReport(f: ReportFilters = {}) {
-  const rows = await db.select({ task: tasks, category: categories, project: projects }).from(tasks)
+  const rows = await db.select({ task: tasks, category: categories, project: projects, assignee: users }).from(tasks)
     .leftJoin(categories, eq(tasks.categoryId, categories.id))
     .leftJoin(projects, eq(tasks.projectId, projects.id))
+    .leftJoin(users, eq(tasks.assigneeId, users.id))
     .where(taskConditions(f));
   const nowStart = new Date();
   nowStart.setHours(0, 0, 0, 0);
@@ -346,6 +351,20 @@ export async function getProductivityReport(f: ReportFilters = {}) {
     overdue: rows.filter((r) => r.task.dueDate && r.task.dueDate < nowStart && !["CONCLUIDA", "CANCELADA"].includes(r.task.status)).length,
     byCategory: countBy(rows, (r) => r.category?.name ?? "Sem categoria").sort((a, b) => b.count - a.count),
     byPriority: fillCounts(countBy(rows.map((r) => r.task), (t) => t.priority), ["BAIXA", "MEDIA", "ALTA", "CRITICA"]),
+    byAssignee: (() => {
+      const byKey = new Map<string, { assignee: string; completed: number; open: number; overdue: number }>();
+      for (const r of rows) {
+        const name = r.assignee?.name ?? "Sem responsável";
+        const entry = byKey.get(name) ?? { assignee: name, completed: 0, open: 0, overdue: 0 };
+        if (r.task.status === "CONCLUIDA") entry.completed += 1;
+        else if (r.task.status !== "CANCELADA") {
+          entry.open += 1;
+          if (r.task.dueDate && r.task.dueDate < nowStart) entry.overdue += 1;
+        }
+        byKey.set(name, entry);
+      }
+      return [...byKey.values()].sort((a, b) => b.completed - a.completed);
+    })(),
     table: rows.map(({ task, category, project }) => ({ id: task.id, title: task.title, project: project?.name ?? "—", category: category?.name ?? "—", priority: task.priority, status: task.status, dueDate: task.dueDate })),
   };
 }

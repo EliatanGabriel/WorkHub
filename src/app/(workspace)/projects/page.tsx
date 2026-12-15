@@ -1,9 +1,11 @@
 import { FolderKanban } from "lucide-react";
 import { listProjects } from "@/modules/projects/service";
 import { ProjectsClient, type ProjectItem } from "./projects-client";
+import { listProjectHealth } from "@/modules/metrics/service";
 
 export default async function ProjectsPage() {
-  const rows = await listProjects();
+  const [rows, healthList] = await Promise.all([listProjects(), listProjectHealth().catch(() => [])]);
+  const healthById = new Map(healthList.map((h) => [h.projectId, h]));
 
   const projects: ProjectItem[] = rows.map((p) => ({
     id: p.id,
@@ -19,6 +21,7 @@ export default async function ProjectsPage() {
     endDate: p.endDate ? p.endDate.toISOString() : null,
     createdAt: p.createdAt.toISOString(),
     updatedAt: p.updatedAt.toISOString(),
+    health: (() => { const h = healthById.get(p.id); return h ? { score: h.score, level: h.level } : undefined; })(),
   }));
 
   return (

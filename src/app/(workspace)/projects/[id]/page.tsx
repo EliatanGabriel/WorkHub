@@ -13,7 +13,7 @@ import { listDemands } from "@/modules/demands/service";
 import { listQaPlans } from "@/modules/qa/service";
 import { listReleases } from "@/modules/releases/service";
 import { getProjectPlanningBundle } from "@/modules/project-planning/service";
-import { getDemandMetrics } from "@/modules/metrics/service";
+import { getDemandMetrics, getProjectHealth } from "@/modules/metrics/service";
 import { listTasks } from "@/modules/tasks/service";
 import { listIdeas } from "@/modules/ideas/service";
 import { listAttachments } from "@/modules/attachments/service";
@@ -41,7 +41,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
   const project = await getProjectById(id);
   if (!project) notFound();
   await migrateLegacyProjectLinks(project.id, [project.link1, project.link2, project.link3]).catch(() => []);
-  const [projectAttachments, relatedTasks, relatedIdeas, milestones, projectLinks, relatedDemands, qaPlans, releases, bundle, demandMetrics, activities] = await Promise.all([
+  const [projectAttachments, relatedTasks, relatedIdeas, milestones, projectLinks, relatedDemands, qaPlans, releases, bundle, demandMetrics, activities, health] = await Promise.all([
     listAttachments("project", project.id),
     listTasks({ projectId: project.id, sort: "due_asc" }),
     listIdeas({ projectId: project.id }),
@@ -53,6 +53,7 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
     getProjectPlanningBundle(project.id).catch(() => null),
     getDemandMetrics({ projectId: project.id }).catch(() => null),
     getProjectActivities(project.id, 10).catch(() => []),
+    getProjectHealth(project.id).catch(() => null),
   ]);
   const archive = archiveProjectAction.bind(null, project.id);
   const pendingTasks = relatedTasks.filter(({ task }) => task.status === "A_FAZER" || task.status === "EM_ANDAMENTO").length;
@@ -112,6 +113,34 @@ export default async function ProjectDetailPage({ params }: { params: Promise<{ 
             <div><span className="text-muted-foreground">Versões: </span>{releases.length}</div>
           </CardContent></Card>
         </div>
+        {health ? (
+          <Card>
+            <CardHeader className="pb-2"><CardTitle>Saúde do projeto</CardTitle></CardHeader>
+            <CardContent className="space-y-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge variant="outline" className={health.level === "healthy" ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20" : health.level === "attention" ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" : health.level === "critical" ? "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20" : ""}>
+                  {health.level === "healthy" ? "Saudável" : health.level === "attention" ? "Atenção" : health.level === "critical" ? "Crítico" : "Sem dados suficientes"}
+                  {health.score !== null ? ` · ${health.score}/100` : ""}
+                </Badge>
+                <span className="text-xs text-muted-foreground">{health.activityCount} registro(s) relacionado(s) analisado(s)</span>
+              </div>
+              {health.factors.length ? (
+                <ul className="space-y-1">
+                  {health.factors.map((factor) => (
+                    <li key={factor.key} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span>{factor.label} — <span className="text-muted-foreground">{factor.detail}</span></span>
+                      <Badge variant="outline" className="text-[10px]">-{factor.penalty}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              ) : health.level === "unknown" ? (
+                <p className="text-xs text-muted-foreground">Sem tarefas, demandas, etapas ou execuções vinculadas para avaliar. Isso não significa problema — apenas ausência de dados.</p>
+              ) : (
+                <p className="text-xs text-muted-foreground">Nenhum fator de risco identificado.</p>
+              )}
+            </CardContent>
+          </Card>
+        ) : null}
         <ProjectLinksPanel
           projectId={project.id}
           links={projectLinks.map((link) => ({ id: link.id, type: link.type, label: link.label, url: link.url }))}

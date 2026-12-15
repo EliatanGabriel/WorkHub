@@ -16,6 +16,7 @@ import {
   DEFAULT_AUTOMATIONS,
   isAutomationTrigger,
   nextRunDate,
+  resolveCiChecks,
 } from "./rules";
 import type { AutomationRunOutcome } from "./types";
 
@@ -196,4 +197,45 @@ export async function runDueAutomations(trigger: AutomationTrigger): Promise<Aut
     outcomes.push(await runAutomationById(automation.id, trigger));
   }
   return outcomes;
+}
+
+export const AUTOMATION_TRIGGER_LABELS: Record<string, string> = {
+  MANUAL: "Manual",
+  SCHEDULE: "Agendado",
+  CI: "CI",
+};
+
+/** Descrição legível (condições/ações) de uma automação, derivada do tipo+config reais. */
+export function describeAutomation(a: { type: string; trigger: string; config?: unknown; intervalMinutes?: number }) {
+  const cfg = (a.config && typeof a.config === "object" && !Array.isArray(a.config) ? a.config : {}) as Record<string, unknown>;
+  const triggerLabel = AUTOMATION_TRIGGER_LABELS[a.trigger] ?? a.trigger;
+  if (a.type === "DEADLINE_REMINDER") {
+    const windowDays = Math.max(1, Math.floor(Number(cfg.windowDays ?? 3)) || 3);
+    return {
+      triggerLabel,
+      conditions: [`Tarefas e demandas abertas com prazo em até ${windowDays} dia(s) (inclui atrasadas)`],
+      actions: ["Registra lembrete no histórico de atividades (não envia notificação)"],
+    };
+  }
+  if (a.type === "BUG_ESCALATION") {
+    const maxBugs = Math.max(1, Math.floor(Number(cfg.maxBugsPerRun ?? 10)) || 10);
+    const bugPriority = typeof cfg.bugPriority === "string" ? cfg.bugPriority : "CRITICA";
+    return {
+      triggerLabel,
+      conditions: ["Bugs abertos com prazo vencido", `Execuções de QA reprovadas sem bug vinculado (máx. ${maxBugs}/execução)`],
+      actions: [
+        cfg.promotePriority !== false ? `Promove bugs vencidos para ${bugPriority}` : "Promoção de prioridade desativada",
+        "Cria bugs rastreáveis a partir das execuções reprovadas",
+      ],
+    };
+  }
+  if (a.type === "CI_TRIGGER") {
+    const checks = resolveCiChecks(cfg as AutomationConfig).map((c) => c.name);
+    return {
+      triggerLabel,
+      conditions: ["Disparo manual ou por CI (sem webhook externo)"],
+      actions: [`Registra checks locais: ${checks.join(", ")}`, "Nenhum serviço externo é acionado (simulação local)"],
+    };
+  }
+  return { triggerLabel, conditions: ["—"], actions: ["—"] };
 }

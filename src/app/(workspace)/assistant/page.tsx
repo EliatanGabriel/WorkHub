@@ -16,10 +16,12 @@ const TONE_STYLES: Record<AssistantInsight["tone"], { border: string; icon: type
 
 const QUICK_QUESTIONS = [
   "O que está atrasado?",
+  "Quais são os itens mais urgentes?",
+  "Quais projetos estão em risco?",
   "Como estão os bugs e o QA?",
   "Quantas ideias estão pendentes?",
   "Como está meu tempo esta semana?",
-  "Quais bugs estão paradas?",
+  "Quais demandas estão paradas?",
 ];
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

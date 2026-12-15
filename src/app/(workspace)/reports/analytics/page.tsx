@@ -24,7 +24,7 @@ export default async function ReportsOverviewPage({ searchParams }: { searchPara
       <ReportFilters {...options} />
       <div className="grid gap-4 md:grid-cols-4">
         <Metric title="Projetos ativos" value={data.projects.active} note={`${data.projects.total} total`} />
-        <Metric title="Bugs abertos" value={data.demands.open} note={`${data.demands.total} total`} />
+        <Metric title="Demandas abertas" value={data.demands.open} note={`${data.demands.bugs} bugs cadastrados no filtro`} />
         <Metric title="Taxa aprovação QA" value={`${data.qa.approvalRate}%`} note={`${data.qa.totalExecutions} execuções`} />
         <Metric title="Tarefas atrasadas" value={data.organization.overdue} note={`${data.organization.pending} pendentes`} />
         <Metric title="Cobertura de casos" value={`${data.qa.coverageRate}%`} note={`${data.qa.coveredCases}/${data.qa.totalCases} casos`} />
@@ -34,8 +34,8 @@ export default async function ReportsOverviewPage({ searchParams }: { searchPara
       </div>
       <div className="grid gap-4 xl:grid-cols-2">
         <CountBarChart title="Projetos por status" data={data.projects.byStatus} />
-        <CountBarChart title="Bugs por status" data={data.demands.byStatus} />
-        <DistributionPie title="Bugs por prioridade" data={data.demands.byPriority} />
+        <CountBarChart title="Demandas por status" data={data.demands.byStatus} />
+        <DistributionPie title="Demandas por prioridade" data={data.demands.byPriority} />
         <CountBarChart title="Resultados QA" data={data.qa.byResult} />
       </div>
       <ReportTable title="Atividades recentes" columns={["Data","Atividade","Link"]} rows={data.recent.map(a=>[formatDateTime(a.date), a.text, a.href ? a.href : "—"])} />

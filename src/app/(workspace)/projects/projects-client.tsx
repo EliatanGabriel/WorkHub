@@ -33,6 +33,7 @@ export type ProjectItem = {
   endDate: string | null;
   createdAt: string;
   updatedAt: string;
+  health?: { score: number | null; level: "healthy" | "attention" | "critical" | "unknown" };
 };
 
 type FormState = {
@@ -67,6 +68,19 @@ const STATUS: Record<ProjectItem["status"], { label: string; cls: string; icon: 
   completed: { label: "Concluído", cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20", icon: CheckCircle2 },
   archived: { label: "Arquivado", cls: "bg-zinc-500/10 text-zinc-600 dark:text-zinc-400 border-zinc-500/20", icon: FolderKanban },
 };
+
+const HEALTH_META: Record<string, { label: string; cls: string }> = {
+  healthy: { label: "Saudável", cls: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20" },
+  attention: { label: "Atenção", cls: "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/20" },
+  critical: { label: "Crítico", cls: "bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20" },
+  unknown: { label: "Sem dados", cls: "bg-muted text-muted-foreground border-border" },
+};
+
+function HealthBadge({ health }: { health?: ProjectItem["health"] }) {
+  if (!health) return null;
+  const meta = HEALTH_META[health.level] ?? HEALTH_META.unknown;
+  return <Badge variant="outline" className={`text-[11px] ${meta.cls}`}>Saúde: {health.score === null ? meta.label : `${meta.label} · ${health.score}`}</Badge>;
+}
 
 function StatusBadge({ status }: { status: ProjectItem["status"] }) {
   const c = STATUS[status] ?? STATUS.active;
@@ -338,7 +352,7 @@ export function ProjectsClient({ projects }: { projects: ProjectItem[] }) {
               {p.description && <p className="text-sm text-muted-foreground line-clamp-2">{p.description}</p>}
 
               <div className="flex flex-wrap items-center gap-2">
-                <StatusBadge status={p.status} />
+                <span className="flex flex-wrap items-center gap-1.5"><StatusBadge status={p.status} /><HealthBadge health={p.health} /></span>
                 {p.endDate && (
                   <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                     <Calendar className="size-3" />{fmtDate(p.endDate)}

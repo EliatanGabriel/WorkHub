@@ -6,7 +6,7 @@ import { PreferencesForm } from "@/components/settings/preferences-form";
 import { SystemForm } from "@/components/settings/system-form";
 import { AutomationsPanel } from "@/components/settings/automations-panel";
 import { runAutomationAction, saveAutomationSettingsAction, toggleAutomationAction } from "@/modules/automations/actions";
-import { getAutomationSettings, listAutomationRuns, listAutomations } from "@/modules/automations/service";
+import { describeAutomation, getAutomationSettings, listAutomationRuns, listAutomations } from "@/modules/automations/service";
 import { savePreferencesAction, saveProfileAction, saveSystemAction, saveRetentionPolicyAction, runBackupAction } from "@/modules/settings/actions";
 import { getSettings } from "@/modules/settings/service";
 import { ThemeCustomizer } from "@/components/theme-customizer";
@@ -51,6 +51,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
     intervalMinutes: automation.intervalMinutes,
     lastRun: automation.lastRunAt ? new Date(automation.lastRunAt).toLocaleString("pt-BR") : null,
     lastStatus: automation.lastStatus,
+    details: (() => { const d = describeAutomation(automation); return [`Condições: ${d.conditions.join("; ")}`, `Ações: ${d.actions.join("; ")}`]; })(),
   }));
   const runs = runRows.map(({ run, automationName }) => ({
     id: run.id,

@@ -58,6 +58,27 @@ export default async function ReleaseDetailPage({ params }: { params: Promise<{ 
       {/* Changelog */}
       <Card><CardHeader><CardTitle className="text-base">Changelog</CardTitle></CardHeader><CardContent>{version.changelog ? <pre className="whitespace-pre-wrap font-sans text-sm leading-6">{version.changelog}</pre> : <p className="text-sm text-muted-foreground">Sem changelog.</p>}</CardContent></Card>
 
+      {/* Changelog derivado dos vínculos (somente leitura) */}
+      <Card><CardHeader><CardTitle className="text-base">Resumo gerado dos vínculos</CardTitle></CardHeader><CardContent>
+        {(() => {
+          const resolved = bugs.filter(({ bugStatus }) => bugStatus === "CORRIGIDO" || bugStatus === "FECHADO");
+          const open = bugs.filter(({ bugStatus }) => bugStatus !== "CORRIGIDO" && bugStatus !== "FECHADO");
+          const approved = qaRows.filter((r) => r.result === "APROVADO").length;
+          const reproved = qaRows.filter((r) => r.result === "REPROVADO").length;
+          const lines: string[] = [];
+          if (resolved.length) lines.push(`Bugs corrigidos/fechados (${resolved.length}): ${resolved.map(({ demand }) => demand.title).join("; ")}`);
+          if (open.length) lines.push(`Bugs ainda abertos (${open.length}): ${open.map(({ demand }) => demand.title).join("; ")}`);
+          if (qaRows.length) lines.push(`Execuções de QA vinculadas: ${approved} aprovada(s), ${reproved} reprovada(s), ${qaRows.length} no total.`);
+          lines.push(`Checklist da versão: ${done}/${checklist.length} item(ns) concluído(s).`);
+          return (
+            <div className="space-y-2">
+              <pre className="whitespace-pre-wrap font-sans text-sm leading-6">{lines.join("\n")}</pre>
+              <p className="text-[11px] text-muted-foreground">Gerado automaticamente a partir dos vínculos atuais (bugs e execuções QA desta versão). O changelog editável acima permanece a fonte oficial.</p>
+            </div>
+          );
+        })()}
+      </CardContent></Card>
+
       {/* Itens relacionados */}
       <Card><CardHeader><CardTitle className="flex items-center gap-2 text-base"><BookOpen className="size-4" /> Itens relacionados</CardTitle></CardHeader><CardContent className="space-y-4">
         {project && <RelatedBlock icon={<FolderKanban className="size-3.5" />} title="Projeto" count={1}><Link href={`/projects/${project.id}`} className="text-sm hover:underline">{project.name}</Link></RelatedBlock>}

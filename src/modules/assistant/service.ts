@@ -1,6 +1,6 @@
 import { and, gte, inArray, lt, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { projectIdeas, timeEntries } from "@/lib/db/schema";
+import { projectIdeas, projects, timeEntries } from "@/lib/db/schema";
 import { fmtMinutes } from "@/components/time/format";
 import { getCoreMetrics, getStaleDemandsCount, type CoreMetrics } from "@/modules/metrics/service";
 
@@ -164,6 +164,11 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
   const q = question.trim();
   const normalized = q.toLowerCase();
   const snapshot = await getAssistantSnapshot();
+  const normalizeName = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const allProjects = /projeto/.test(normalized)
+    ? await db.select({ id: projects.id, name: projects.name }).from(projects).catch(() => [] as Array<{ id: string; name: string }>)
+    : [];
+  const matchedProject = allProjects.find((proj) => normalizeName(proj.name).length >= 3 && normalizeName(q).includes(normalizeName(proj.name))) ?? null;
   const links: Array<{ label: string; href: string }> = [];
 
   const add = (label: string, href: string) => links.push({ label, href });
@@ -175,6 +180,42 @@ export async function answerAssistantQuestion(question: string): Promise<Assista
     answer = snapshot.overdueTasks
       ? `Você tem ${snapshot.overdueTasks} tarefa(s) atrasada(s). Comece por elas para reduzir o acúmulo. Há também ${snapshot.todayTasks} tarefa(s) com prazo hoje.`
       : `Não há tarefas atrasadas agora. Você tem ${snapshot.todayTasks} tarefa(s) com prazo para hoje.`;
+  } else if (/prioridade|urgente|mais importante|resolver.*semana|esta semana/.test(normalized)) {
+    const { getPriorityItems } = await import("@/modules/priorities/service");
+    const items = await getPriorityItems({ limit: 5 });
+    for (const item of items) add(item.title, item.href);
+    add("Central de prioridades", "/priorities");
+    answer = items.length
+      ? `Itens mais urgentes agora (pontuação calculada): ${items.map((i) => `${i.title} (${i.score})`).join("; ")}.`
+      : "Nada exige atenção imediata no momento.";
+  } else if (matchedProject) {
+    const { listProjectHealth, getDemandMetrics } = await import("@/modules/metrics/service");
+    const [health, demandMetrics] = await Promise.all([
+      listProjectHealth().then((list) => list.find((h) => h.projectId === matchedProject.id) ?? null),
+      getDemandMetrics({ projectId: matchedProject.id }),
+    ]);
+    add(matchedProject.name, `/projects/${matchedProject.id}`);
+    add("Planejamento", `/projects/planning/${matchedProject.id}`);
+    const levelLabel = health?.level === "healthy" ? "saudável" : health?.level === "attention" ? "em atenção" : health?.level === "critical" ? "crítico" : "sem dados suficientes";
+    const topFactors = health?.factors.slice(0, 3).map((f) => f.label).join("; ") ?? "";
+    answer = `Projeto ${matchedProject.name}: saúde ${levelLabel}${health?.score !== null && health?.score !== undefined ? ` (${health.score}/100)` : ""}, ${demandMetrics.openBugs} bug(s) aberto(s) e ${demandMetrics.openDemands} demanda(s) aberta(s).${topFactors ? ` Principais fatores: ${topFactors}.` : ""}`;
+  } else if (/risco|saúde|saudavel|crítico|critico/.test(normalized)) {
+    const { listProjectHealth } = await import("@/modules/metrics/service");
+    const health = (await listProjectHealth()).filter((h) => h.level === "critical" || h.level === "attention");
+    health.sort((a, b) => (a.score ?? 100) - (b.score ?? 100));
+    for (const h of health.slice(0, 5)) add(h.projectName, `/projects/${h.projectId}`);
+    add("Projetos", "/projects");
+    answer = health.length
+      ? `Projetos em atenção/crítico: ${health.slice(0, 5).map((h) => `${h.projectName} (${h.score ?? "sem dados"})`).join("; ")}.`
+      : "Nenhum projeto está em atenção ou crítico no momento.";
+  } else if (/sem atividade|inativ/.test(normalized)) {
+    const { listProjectHealth } = await import("@/modules/metrics/service");
+    const health = (await listProjectHealth()).filter((h) => h.level === "unknown" || h.factors.some((f) => f.key === "inactivity"));
+    for (const h of health.slice(0, 5)) add(h.projectName, `/projects/${h.projectId}`);
+    add("Projetos", "/projects");
+    answer = health.length
+      ? `Projetos sem atividade recente ou sem dados: ${health.slice(0, 5).map((h) => h.projectName).join("; ")}.`
+      : "Todos os projetos têm atividade recente registrada.";
   } else if (/andamento|parada/.test(normalized)) {
     add("Bugs", "/bugs");
     answer = `Há ${snapshot.staleDemands} demanda(s) em andamento sem atualização há mais de 14 dias. Vale revisar bloqueios e próximos passos.`;

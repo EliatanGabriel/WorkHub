@@ -26,6 +26,19 @@ export default async function ProductivityReportPage({ searchParams }: { searchP
       <CountBarChart title="Tarefas por categoria" data={report.byCategory} />
       <DistributionPie title="Distribuição por prioridade" data={report.byPriority} />
     </div>
+    <Card><CardHeader className="pb-2"><CardTitle className="text-base">Distribuição por responsável</CardTitle></CardHeader><CardContent>
+      {report.byAssignee.length === 0 ? <p className="text-sm text-muted-foreground">Sem tarefas no filtro atual.</p> : (
+        <div className="space-y-1.5">
+          {report.byAssignee.map((row) => (
+            <div key={row.assignee} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="min-w-40 font-medium">{row.assignee}</span>
+              <span className="text-muted-foreground">{row.completed} concluída(s) · {row.open} aberta(s) · {row.overdue} atrasada(s)</span>
+            </div>
+          ))}
+          <p className="pt-1 text-[11px] text-muted-foreground">Contagens operacionais por responsável — não medem produtividade individual isoladamente (considere complexidade e contexto).</p>
+        </div>
+      )}
+    </CardContent></Card>
     <ReportTable title="Tarefas" columns={["Título","Projeto","Categoria","Prioridade","Status","Vencimento"]} rows={report.table.map(r=>[r.title,r.project,r.category,r.priority,r.status,formatDate(r.dueDate)])} />
   </div>;
 }
