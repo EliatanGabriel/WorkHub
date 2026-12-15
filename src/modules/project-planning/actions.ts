@@ -289,3 +289,22 @@ export async function createProjectWithPlanningAction(formData: FormData): Promi
   revalidatePath("/reports/analytics");
   redirect(`/projects/planning/${id}`);
 }
+
+export async function convertFeatureToTaskAction(featureId: string) {
+  await assertAccess();
+  const { convertFeatureToTask } = await import("./service");
+  const result = await convertFeatureToTask(featureId);
+  await logActivity({ action: "converted", entityType: "project_feature", entityId: featureId, metadata: { target: "task", ...result } });
+  revalidatePath("/tasks");
+  revalidatePath("/projects/planning", "layout");
+}
+
+export async function convertFeatureToDemandAction(featureId: string) {
+  await assertAccess();
+  const { convertFeatureToDemand } = await import("./service");
+  const result = await convertFeatureToDemand(featureId);
+  await logActivity({ action: "converted", entityType: "project_feature", entityId: featureId, metadata: { target: "demand", ...result } });
+  revalidatePath("/bugs");
+  revalidatePath("/dashboard");
+  revalidatePath("/projects/planning", "layout");
+}

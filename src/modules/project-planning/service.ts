@@ -894,3 +894,70 @@ export async function getPlanningProjects(): Promise<PlanningProjectListItem[]> 
     };
   });
 }
+
+/* ============================ Conversões (Etapa 4) ============================ */
+
+export function featureOriginMarker(featureId: string): string {
+  return `Origem planejamento: feature ${featureId}`;
+}
+
+async function loadFeatureForConversion(featureId: string) {
+  const [feature] = await db.select().from(projectFeatures).where(eq(projectFeatures.id, featureId)).limit(1);
+  if (!feature) throw new Error("Funcionalidade não encontrada no planejamento");
+  return feature;
+}
+
+/** Converte a funcionalidade planejada em tarefa do projeto (idempotente pela origem). */
+export async function convertFeatureToTask(featureId: string) {
+  const marker = featureOriginMarker(featureId);
+  const { tasks: tasksTable } = await import("@/lib/db/schema/organization");
+  const { like } = await import("drizzle-orm");
+  const [existing] = await db.select({ id: tasksTable.id }).from(tasksTable).where(like(tasksTable.notes, `%${marker}%`)).limit(1);
+  if (existing) return { taskId: existing.id, duplicate: true };
+  const feature = await loadFeatureForConversion(featureId);
+  const { createTask } = await import("@/modules/tasks/service");
+  const description = [feature.description, feature.objective].filter(Boolean).join("\n\n");
+  const taskId = await createTask({
+    title: feature.name,
+    description,
+    projectId: feature.projectId,
+    priority: feature.priority,
+    status: "A_FAZER",
+    type: "PROFISSIONAL",
+    notes: marker,
+  } as Parameters<typeof createTask>[0]);
+  return { taskId, duplicate: false };
+}
+
+/** Converte a funcionalidade planejada em demanda IMPLEMENTACAO (idempotente pela origem). */
+export async function convertFeatureToDemand(featureId: string) {
+  const marker = featureOriginMarker(featureId);
+  const { createDemand, findDemandByTechnicalMarker } = await import("@/modules/demands/service");
+  const existing = await findDemandByTechnicalMarker(marker);
+  if (existing) return { demandId: existing.id, duplicate: true };
+  const feature = await loadFeatureForConversion(featureId);
+  const description = [feature.description, feature.objective, feature.requirements].filter(Boolean).join("\n\n");
+  const demandId = await createDemand({
+    title: feature.name,
+    description,
+    type: "IMPLEMENTACAO",
+    priority: feature.priority as "MEDIA",
+    status: "BACKLOG",
+    projectId: feature.projectId,
+    assigneeId: "",
+    milestoneId: "",
+    dueDate: "",
+    acceptanceCriteria: feature.requirements ?? "",
+    technicalNotes: marker,
+  });
+  return { demandId, duplicate: false };
+}
+
+/** Todas as etapas de todos os projetos (fonte do Gantt para a visão de planejamento). */
+export async function listAllProjectStages() {
+  return db
+    .select({ stage: projectStages, project: { id: projects.id, name: projects.name } })
+    .from(projectStages)
+    .leftJoin(projects, eq(projectStages.projectId, projects.id))
+    .orderBy(projectStages.projectId, projectStages.position, projectStages.createdAt);
+}

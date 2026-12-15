@@ -343,12 +343,22 @@ export const TYPE_META: Record<
     border: "border-sky-500/40",
     text: "text-sky-700 dark:text-sky-300",
   },
+  STAGE: {
+    label: "Etapa",
+    shortLabel: "Etapa",
+    dot: "bg-teal-500",
+    soft: "bg-teal-500/18",
+    strong: "bg-teal-500/80",
+    border: "border-teal-500/40",
+    text: "text-teal-700 dark:text-teal-300",
+  },
 };
 
 export const TYPE_ORDER: Record<GanttItemType, number> = {
   MILESTONE: 0,
   DEMAND: 1,
   TASK: 2,
+  STAGE: 3,
 };
 
 export const STATUS_META: Record<string, { label: string; dot: string; text: string }> = {

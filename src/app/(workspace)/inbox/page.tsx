@@ -39,7 +39,14 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
       <Card><CardHeader><CardTitle>Itens ({items.length})</CardTitle></CardHeader><CardContent><div className="overflow-x-auto"><Table>
         <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo</TableHead><TableHead>Projeto</TableHead><TableHead>Prazo</TableHead><TableHead>Status</TableHead><TableHead>Ações</TableHead></TableRow></TableHeader>
         <TableBody>{items.map((item) => {
-          const convertTask = convertInboxItemAction.bind(null, item.id, "task");
+          const convertTask = convertInboxItemAction.bind(null, item.id);
+          const convertLabel = item.kind === "IDEA" ? "Ideia" : item.kind === "REMINDER" ? "Lembrete" : item.kind === "TASK" ? "Tarefa" : item.projectId ? "Documento" : "Nota";
+          const convertedHref =
+            item.convertedEntityType === "task" ? `/tasks/${item.convertedEntityId}` :
+            item.convertedEntityType === "idea" ? `/ideas/${item.convertedEntityId}` :
+            item.convertedEntityType === "calendar_event" ? `/calendar/${item.convertedEntityId}/edit` :
+            item.convertedEntityType === "project_document" && item.projectId ? `/projects/planning/${item.projectId}?tab=documents` :
+            "/inbox?status=PROCESSED";
           const discard = setInboxStatusAction.bind(null, item.id, "DISCARDED");
           return <TableRow key={item.id}><TableCell className="font-medium">{item.title}{item.content && <p className="line-clamp-1 text-xs text-muted-foreground">{item.content}</p>}</TableCell>
             <TableCell><Badge variant="secondary">{KIND_LABELS[item.kind]}</Badge></TableCell>
@@ -47,8 +54,8 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             <TableCell>{formatDate(item.dueDate)}</TableCell>
             <TableCell><Badge variant={item.status === "NEW" ? "default" : item.status === "PROCESSED" ? "secondary" : "outline"}>{STATUS_LABELS[item.status]}</Badge></TableCell>
             <TableCell><div className="flex flex-wrap gap-1">
-              {item.status === "NEW" && <><form action={convertTask}><Button type="submit" size="sm" variant="secondary">Tarefa</Button></form><form action={discard}><Button type="submit" size="sm" variant="ghost">Descartar</Button></form></>}
-              {item.convertedEntityId && item.convertedEntityType === "task" && <Link className="text-sm text-primary hover:underline" href={`/tasks/${item.convertedEntityId}`}>Ver registro</Link>}
+              {item.status === "NEW" && <><form action={convertTask}><Button type="submit" size="sm" variant="secondary">{convertLabel}</Button></form><form action={discard}><Button type="submit" size="sm" variant="ghost">Descartar</Button></form></>}
+              {item.convertedEntityId && <Link className="text-sm text-primary hover:underline" href={convertedHref}>Ver registro</Link>}
             </div></TableCell></TableRow>;
         })}
         {items.length === 0 && <TableRow><TableCell colSpan={6} className="text-muted-foreground">Nenhum item nesta visão.</TableCell></TableRow>}

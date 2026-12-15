@@ -45,3 +45,12 @@ Monólito modular Next.js 16.4.6 App Router, TypeScript strict, Drizzle/libSQL, 
 
 ## Deploy alvo
 - Vercel + Turso/libSQL + Vercel Blob + Upstash Redis (rate limit). **Não implementado**.
+
+## Integração entre módulos (Etapa 4)
+- **Projeto como hub** (`/projects/[id]`): seções Visão geral, Planejamento, Tarefas, Demandas, QA, Versões, Documentos e Atividade reusam os services existentes; navegação por âncoras, estados vazios por seção.
+- **Fonte de verdade temporal:** macroplanejamento em `project_stages` (planejamento); execução em `tasks`/`milestones`/`demands`; eventos em `calendar_events`. O **Gantt unifica** essas fontes como leitura (inclui etapas com `type=STAGE`, deep-link `?tab=schedule`) — nenhuma cópia paralela é criada. Dependências exibidas são as de `task_dependencies` (sem invenção automática).
+- **Demandas por tipo:** BUG → `/bugs/[id]` (com `bug_details`); demais tipos → `/demands/[id]` (página completa com edição/exclusão/anexos). Helper único `demandHref` em `src/lib/demands.ts`; `/demands/[id]` redireciona BUGs apenas para trás (links genéricos seguros).
+- **Workflows operacionais:** `workflow_stages` (escopo global ou por projeto; DEMAND/TASK) com FKs `demands.workflow_stage_id`/`tasks.workflow_stage_id` (migration 0026). Kanban de bugs usa as etapas como colunas quando configuradas; mover sincroniza o status legado (final→CONCLUIDA/FECHADO, primeira→A_FAZER/ABERTO, demais→EM_ANDAMENTO/EM_DESENVOLVIMENTO). Excluir etapa limpa as referências antes do delete.
+- **Templates por tipo:** PROJECT→projeto (com campos gerais), DEMAND→demanda do tipo do payload (BUG com detalhes), TEST_PLAN→plano QA, TEST_CASE→caso QA (exige plano), CHECKLIST→itens em release (com `versionId`) ou tarefa com checklist. Tipo sem destino lança erro claro (sem fallback genérico).
+- **Conversões com rastreabilidade idempotente:** ideia→demanda, inbox→tipo correspondente (tarefa/ideia/evento/documento/nota), feature do planejamento→tarefa/demanda — marcadas por origem (`Origem: ideia <id>`, `Origem planejamento: feature <id>`, `convertedEntity*` no inbox); repetir a ação retorna o registro já criado.
+- **QA:** execução em lote nasce EM_ANDAMENTO com progresso real (recálculo a cada registro de resultado; conclui ao executar todos); bug de QA nasce com `bug_details` + histórico (mesma representação do fluxo de bugs).

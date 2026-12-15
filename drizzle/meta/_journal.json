@@ -183,6 +183,13 @@
       "when": 1797281145922,
       "tag": "0025_remove_personal_finance_spaces",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797291983515,
+      "tag": "0026_workflow_stage_refs",
+      "breakpoints": true
     }
   ]
 }

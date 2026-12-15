@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { demandHref } from "@/lib/demands";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { QaExecutionForm } from "@/components/qa/qa-execution-form";
 import { getQaCaseById, listQaProjectVersions } from "@/modules/qa/service";
@@ -39,7 +40,7 @@ export default async function ExecuteQaCasePage({ params }: { params: Promise<{ 
             <p><span className="text-muted-foreground">Plano: </span>{data.plan?.name ?? "—"}</p>
             <p><span className="text-muted-foreground">Suíte: </span>{data.suite?.name ?? "—"}</p>
             <p><span className="text-muted-foreground">Prioridade: </span>{data.case.priority}</p>
-            <p><span className="text-muted-foreground">Bug: </span>{data.demand ? <a href={`/bugs/${data.demand.id}`} className="hover:underline">{data.demand.title}</a> : "—"}</p>
+            <p><span className="text-muted-foreground">Demanda vinculada: </span>{data.demand ? <a href={demandHref(data.demand)} className="hover:underline">{data.demand.title}</a> : "—"}</p>
             <p><span className="text-muted-foreground">Última versão: </span>{data.executions[0]?.version?.name ?? latest?.testedVersion ?? "—"}</p>
             <p><span className="text-muted-foreground">Último branch: </span>{latest?.gitBranch ?? "—"}</p>
           </div>

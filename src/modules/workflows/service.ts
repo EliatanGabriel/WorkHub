@@ -1,19 +1,12 @@
 import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
-import { projects, workflowStages } from "@/lib/db/schema";
+import { demands, projects, tasks, workflowStages } from "@/lib/db/schema";
 import { workflowStageFormSchema, type WorkflowStageFormValues } from "@/lib/validations/workhub2";
+import { normalizeWorkflowName } from "@/lib/workflows";
 
 type WorkflowEntityType = "DEMAND" | "TASK";
 
-/** Normaliza nomes para comparação (sem acentos, espaços ou pontuação). */
-export function normalizeWorkflowName(value: string) {
-  return value
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "");
-}
+export { normalizeWorkflowName } from "@/lib/workflows";
 
 function scopeConditions(projectId: string | null, entityType: WorkflowEntityType) {
   return [
@@ -108,7 +101,11 @@ export async function updateWorkflowStage(id: string, input: WorkflowStageFormVa
 }
 
 export async function deleteWorkflowStage(id: string) {
-  await db.delete(workflowStages).where(eq(workflowStages.id, id));
+  await db.transaction(async (tx) => {
+    await tx.update(demands).set({ workflowStageId: null, updatedAt: new Date() }).where(eq(demands.workflowStageId, id));
+    await tx.update(tasks).set({ workflowStageId: null, updatedAt: new Date() }).where(eq(tasks.workflowStageId, id));
+    await tx.delete(workflowStages).where(eq(workflowStages.id, id));
+  });
 }
 
 export async function reorderWorkflowStages(ids: string[]) {

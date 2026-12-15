@@ -6,7 +6,8 @@ import { listProjects } from "@/modules/projects/service";
 import { TemplateForm } from "@/components/templates/template-form";
 import { TemplateView, type TemplateRow } from "@/components/templates/template-view";
 
-export default async function TemplatesPage() {
+export default async function TemplatesPage({ searchParams }: { searchParams?: Promise<{ error?: string; saved?: string }> }) {
+  const sp = (await searchParams) ?? {};
   const [templates, projects] = await Promise.all([listTemplates(), listProjects()]);
 
   const rows: TemplateRow[] = templates.map((t) => ({
@@ -22,6 +23,9 @@ export default async function TemplatesPage() {
         <div className="flex items-center gap-2"><span className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><LayoutTemplate className="size-5" /></span><h1 className="text-2xl font-semibold tracking-tight">Modelos</h1></div>
         <p className="mt-1 text-sm text-muted-foreground">Reutilize estruturas de projetos, bugs, testes e checklists.</p>
       </header>
+
+      {sp.error ? <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm text-destructive">{decodeURIComponent(sp.error)}</p> : null}
+      {sp.saved ? <p role="status" className="rounded-md border border-primary/40 bg-primary/5 px-3 py-2 text-sm">{decodeURIComponent(sp.saved)}</p> : null}
 
       {/* Cartão de criação — Novo modelo */}
       <section id="novo-modelo" className="scroll-mt-24" aria-label="Novo modelo">

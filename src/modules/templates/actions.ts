@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { assertAccess } from "@/lib/security/access";
 import { logActivity } from "@/lib/activity";
 import { templateFormSchema } from "@/lib/validations/workhub2";
@@ -44,8 +45,17 @@ export async function deleteTemplateAction(id: string) {
 
 export async function instantiateTemplateAction(id: string, fd: FormData) {
   await assertAccess();
-  const result = await instantiateTemplate(id, { title: field(fd, "title"), projectId: field(fd, "projectId") });
+  let result: Awaited<ReturnType<typeof instantiateTemplate>>;
+  try {
+    result = await instantiateTemplate(id, { title: field(fd, "title"), projectId: field(fd, "projectId") });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Falha ao instanciar modelo";
+    redirect(`/templates?error=${encodeURIComponent(message)}`);
+  }
   await logActivity({ action: "instantiated", entityType: "template", entityId: id, metadata: result });
   revalidatePath("/templates");
-  revalidatePath(`/${result.entityType === "project" ? "projects" : "tasks"}`);
+  const sectionByEntity: Record<string, string> = { project: "projects", task: "tasks", demand: "bugs", qa_plan: "qa/plans", qa_case: "qa/cases", release: "releases" };
+  const section = sectionByEntity[result.entityType];
+  if (section) revalidatePath(`/${section}`);
+  redirect(`/templates?saved=${encodeURIComponent("Modelo instanciado com sucesso")}`);
 }

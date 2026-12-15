@@ -44,12 +44,14 @@ export function FeatureManager({
   features,
   moduleActions,
   featureActions,
+  convertActions,
 }: {
   projectId: string;
   modules: ModuleRecord[];
   features: FeatureRecord[];
   moduleActions: ModuleActions;
   featureActions: FeatureActions;
+  convertActions?: { toTask: (featureId: string) => Promise<void>; toDemand: (featureId: string) => Promise<void> };
 }) {
   const moduleState = usePlanningAction();
   const featureState = usePlanningAction();
@@ -170,7 +172,7 @@ export function FeatureManager({
                   <section key={module.id} className="space-y-2.5">
                     <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{module.name}</h3>
                     {grouped.map((feature) => (
-                      <FeatureRow key={feature.id} feature={feature} projectId={projectId} moduleOptions={moduleOptions} actions={featureActions} state={featureState} />
+                      <FeatureRow key={feature.id} feature={feature} projectId={projectId} moduleOptions={moduleOptions} actions={featureActions} convertActions={convertActions} state={featureState} />
                     ))}
                   </section>
                 );
@@ -179,7 +181,7 @@ export function FeatureManager({
                 <section className="space-y-2.5">
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Sem módulo</h3>
                   {features.filter((feature) => !feature.moduleId || !modules.some((m) => m.id === feature.moduleId)).map((feature) => (
-                    <FeatureRow key={feature.id} feature={feature} projectId={projectId} moduleOptions={moduleOptions} actions={featureActions} state={featureState} />
+                    <FeatureRow key={feature.id} feature={feature} projectId={projectId} moduleOptions={moduleOptions} actions={featureActions} convertActions={convertActions} state={featureState} />
                   ))}
                 </section>
               ) : null}
@@ -196,12 +198,14 @@ function FeatureRow({
   projectId,
   moduleOptions,
   actions,
+  convertActions,
   state,
 }: {
   feature: FeatureRecord;
   projectId: string;
   moduleOptions: Array<{ value: string; label: string }>;
   actions: FeatureActions;
+  convertActions?: { toTask: (featureId: string) => Promise<void>; toDemand: (featureId: string) => Promise<void> };
   state: ReturnType<typeof usePlanningAction>;
 }) {
   const hasDetails = Boolean(feature.description || feature.objective || feature.requirements || feature.technicalNotes);
@@ -239,6 +243,13 @@ function FeatureRow({
             <Textarea name="technicalNotes" defaultValue={feature.technicalNotes ?? ""} rows={2} placeholder="Notas de implementação" aria-label={`Observações ${feature.name}`} />
           </Field>
         </div>
+        {convertActions ? (
+          <div className="flex flex-wrap items-center gap-2 border-t pt-2">
+            <span className="text-[11px] text-muted-foreground">Converter (idempotente, preserva a origem):</span>
+            <Button type="button" size="sm" variant="outline" disabled={state.pending} onClick={() => state.run(() => convertActions.toTask(feature.id), "Funcionalidade convertida em tarefa")}>Converter em tarefa</Button>
+            <Button type="button" size="sm" variant="outline" disabled={state.pending} onClick={() => state.run(() => convertActions.toDemand(feature.id), "Funcionalidade convertida em demanda")}>Converter em demanda</Button>
+          </div>
+        ) : null}
       </OptionalDetails>
     </form>
   );

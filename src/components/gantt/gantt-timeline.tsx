@@ -7,6 +7,7 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Flag,
   Layers,
   ListTodo,
@@ -99,6 +100,7 @@ function dependencyAnchor(geometry: ItemGeometry, type: string, side: "from" | "
 function typeIcon(type: GanttItem["type"]) {
   if (type === "MILESTONE") return Flag;
   if (type === "DEMAND") return Layers;
+  if (type === "STAGE") return ClipboardList;
   return ListTodo;
 }
 

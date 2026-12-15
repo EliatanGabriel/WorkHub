@@ -471,7 +471,7 @@ export async function getRecentActivities(limit = 12, f: ReportFilters = {}): Pr
       db.select().from(tasks).where(and(f.projectId ? eq(tasks.projectId, f.projectId) : undefined, ...rangeCond(tasks.updatedAt))).orderBy(desc(tasks.updatedAt)).limit(10),
     ]);
     for (const p of recentProjects) items.push({ id: `p-${p.id}`, date: p.createdAt, text: `Projeto criado: ${p.name}.`, href: `/projects/${p.id}`, entityType: "project", action: "created" });
-    for (const d of recentDemands) items.push({ id: `d-${d.id}`, date: d.updatedAt, text: `Bug atualizada: ${d.title}.`, href: `/bugs/${d.id}`, entityType: "demand", action: "updated" });
+    for (const d of recentDemands) items.push({ id: `d-${d.id}`, date: d.updatedAt, text: `Demanda atualizada: ${d.title}.`, href: `/demands/${d.id}`, entityType: "demand", action: "updated" });
     for (const e of recentExecs) items.push({ id: `qe-${e.execution.id}`, date: e.execution.executedAt, text: QA_RESULT_PHRASE[e.execution.result] ?? "Teste executado.", href: `/qa/executions/${e.execution.id}`, entityType: "qa_execution", action: "qa_executed" });
     for (const t of recentTasks) if (t.status === "CONCLUIDA") items.push({ id: `t-${t.id}`, date: t.updatedAt, text: `Tarefa concluída: ${t.title}.`, href: `/tasks/${t.id}`, entityType: "task", action: "completed" });
   }
@@ -481,7 +481,7 @@ export async function getRecentActivities(limit = 12, f: ReportFilters = {}): Pr
 function hrefFor(entityType: string, entityId: string | null) {
   if (!entityId) return undefined;
   if (entityType === "project") return `/projects/${entityId}`;
-  if (entityType === "demand" || entityType === "bug") return `/bugs/${entityId}`;
+  if (entityType === "demand" || entityType === "bug") return `/demands/${entityId}`; // /demands/[id] redireciona BUGs para /bugs/[id]
   if (entityType === "task") return `/tasks/${entityId}`;
   if (entityType === "qa_execution") return `/qa/executions/${entityId}`;
   if (entityType === "inbox_item") return `/inbox`;

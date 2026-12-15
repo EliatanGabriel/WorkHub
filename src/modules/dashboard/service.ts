@@ -6,6 +6,7 @@ import { getRecentActivities, type RecentActivity } from "@/modules/reports/serv
 import { isBugResolved } from "@/lib/bugs";
 import { getSettings } from "@/modules/settings/service";
 import { getCoreMetrics, type CoreMetrics } from "@/modules/metrics/service";
+import { demandHref } from "@/lib/demands";
 
 const priorityRank: Record<string, number> = { URGENTE: 0, CRITICA: 0, ALTA: 1, MEDIA: 2, BAIXA: 3 };
 const CLOSED_STATUSES = ["CONCLUIDA", "CANCELADA", "FECHADO"];
@@ -565,7 +566,7 @@ export async function getDashboardSnapshot(options: DashboardPeriodOptions = {})
         dueTime: null,
         priority: demand.priority,
         context: project?.name ?? null,
-        href: `/bugs/${demand.id}`,
+        href: demandHref(demand),
       })),
   ]
     .sort((a, b) => {

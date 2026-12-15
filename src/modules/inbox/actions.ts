@@ -34,9 +34,11 @@ export async function setInboxStatusAction(id: string, status: "NEW" | "PROCESSE
   refresh();
 }
 
-export async function convertInboxItemAction(id: string, target: ConversionTarget) {
+export async function convertInboxItemAction(id: string, _target?: ConversionTarget | FormData, _fd?: FormData) {
+  void _target;
+  void _fd;
   await assertAccess();
-  const result = await convertInboxItem(id, target);
+  const result = await convertInboxItem(id);
   await logActivity({ action: "converted", entityType: "inbox_item", entityId: id, metadata: result });
   refresh();
 }

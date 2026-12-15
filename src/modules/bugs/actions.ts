@@ -107,3 +107,11 @@ export async function addBugCommentAction(id: string, formData: FormData) {
   await logActivity({ action: "commented", entityType: "bug", entityId: id, metadata: { name: content.slice(0, 80) } });
   revalidateBug(id);
 }
+
+export async function setBugWorkflowStageAction(id: string, stageId: string | null) {
+  await assertAccess();
+  const { setDemandWorkflowStage } = await import("@/modules/demands/service");
+  await setDemandWorkflowStage(id, stageId || null);
+  await logActivity({ action: "status_changed", entityType: "bug", entityId: id, metadata: { workflowStageId: stageId || null } });
+  revalidateBug(id);
+}

@@ -19,24 +19,31 @@ import {
 } from "@/modules/tasks/actions";
 import { listAttachments } from "@/modules/attachments/service";
 import { uploadAttachmentAction, deleteAttachmentAction } from "@/modules/attachments/actions";
+import { demandHref } from "@/lib/demands";
 import { AttachmentsPanel } from "@/components/shared/attachments-panel";
 import { TaskPlanningPanel } from "@/components/tasks/task-planning-panel";
 import { formatDate } from "@/lib/dates";
 import { RecurrencePanel } from "@/components/tasks/recurrence-panel";
 import { getRecurrenceForTask, listOccurrences } from "@/modules/recurrence/service";
+import { listWorkflowStages } from "@/modules/workflows/service";
+import { setTaskWorkflowStageAction } from "@/modules/tasks/actions";
+import { FormSelect } from "@/components/shared/form-select";
 
 export default async function TaskDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const data = await getTaskById(id);
   if (!data) notFound();
   const { task, project, category, assignee, milestone, demand, checklists, subtasks } = data;
-  const [dependencies, taskAttachments, taskOptions, recurrence, occurrences] = await Promise.all([
+  const [dependencies, taskAttachments, taskOptions, recurrence, occurrences, globalStages, projectStages] = await Promise.all([
     listTaskDependencies({ taskId: task.id }),
     listAttachments("task", task.id),
     listTasks({ sort: "created_desc" }),
     getRecurrenceForTask(task.id),
     listOccurrences(task.id),
+    listWorkflowStages({ entityType: "TASK" }).catch(() => []),
+    task.projectId ? listWorkflowStages({ projectId: task.projectId, entityType: "TASK" }).catch(() => []) : Promise.resolve([]),
   ]);
+  const workflowStages = projectStages.length ? projectStages : globalStages;
   const overdue = task.dueDate && new Date(task.dueDate).setHours(0,0,0,0) < new Date().setHours(0,0,0,0) && task.status !== "CONCLUIDA" && task.status !== "CANCELADA";
   const add = addTaskChecklistAction.bind(null, task.id);
   const del = deleteTaskAction.bind(null, task.id);
@@ -44,7 +51,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
   const cancel = setTaskStatusAction.bind(null, task.id, "CANCELADA");
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1><Badge variant="outline">{task.status}</Badge><Badge>{task.priority}</Badge>{overdue && <Badge variant="destructive">Atrasada</Badge>}</div><p className="text-sm text-muted-foreground">{category?.name ?? "Sem categoria"} · {project ? <Link href={`/projects/${project.id}`} className="hover:underline">{project.name}</Link> : "Sem projeto"} · Responsável: {assignee?.name ?? "—"} · Milestone: {milestone?.name ?? "—"} · Bug: {demand ? <Link href={`/bugs/${demand.id}`} className="hover:underline">{demand.title}</Link> : "—"}</p>{task.parentTaskId && <p className="text-xs text-muted-foreground">Subtarefa de <Link href={`/tasks/${task.parentTaskId}`} className="hover:underline">{task.parentTaskId}</Link></p>}</div>
+      <div className="flex items-start justify-between gap-4"><div><div className="flex items-center gap-2 flex-wrap"><h1 className="text-2xl font-semibold tracking-tight">{task.title}</h1><Badge variant="outline">{task.status}</Badge><Badge>{task.priority}</Badge>{overdue && <Badge variant="destructive">Atrasada</Badge>}</div><p className="text-sm text-muted-foreground">{category?.name ?? "Sem categoria"} · {project ? <Link href={`/projects/${project.id}`} className="hover:underline">{project.name}</Link> : "Sem projeto"} · Responsável: {assignee?.name ?? "—"} · Milestone: {milestone?.name ?? "—"} · Demanda: {demand ? <Link href={demandHref(demand)} className="hover:underline">{demand.title}</Link> : "—"}</p>{task.parentTaskId && <p className="text-xs text-muted-foreground">Subtarefa de <Link href={`/tasks/${task.parentTaskId}`} className="hover:underline">{task.parentTaskId}</Link></p>}</div>
         <div className="flex gap-2"><form action={done}><Button type="submit" variant="secondary">Concluir</Button></form><form action={cancel}><Button type="submit" variant="outline">Cancelar</Button></form><Button variant="outline" render={<Link href={`/tasks/${task.id}/edit`} />}><Pencil className="size-4" />Editar</Button><ConfirmDeleteForm action={del} title="Excluir tarefa?" itemLabel={task.title} variant="destructive" size="default" /></div></div>
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2"><CardHeader><CardTitle>Detalhes</CardTitle></CardHeader><CardContent className="space-y-2 text-sm">
@@ -72,6 +79,20 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         deleteDependencyAction={deleteTaskDependencyAction}
         createSubtaskAction={createSubtaskAction.bind(null, task.id)}
       />
+      {workflowStages.length ? (
+        <Card>
+          <CardHeader><CardTitle>Etapa do workflow</CardTitle></CardHeader>
+          <CardContent>
+            <form action={setTaskWorkflowStageAction.bind(null, task.id)} className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1.5">
+                <span className="text-[11px] font-medium tracking-wide text-muted-foreground">Etapa atual</span>
+                <FormSelect name="stageId" defaultValue={task.workflowStageId ?? ""} ariaLabel="Etapa do workflow" triggerClassName="h-9 w-56" options={[{ value: "", label: "Sem etapa" }, ...workflowStages.map(({ stage }) => ({ value: stage.id, label: stage.name }))]} />
+              </div>
+              <Button type="submit" size="sm" variant="secondary">Definir etapa</Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : null}
       <RecurrencePanel taskId={task.id} rule={recurrence} occurrences={occurrences} />
       <AttachmentsPanel entityType="task" entityId={task.id} attachments={taskAttachments} uploadAction={uploadAttachmentAction} deleteAction={deleteAttachmentAction} />
     </div>

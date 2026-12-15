@@ -83,3 +83,143 @@ export async function listDemandChecklistProgress() {
     done: sql<number>`coalesce(sum(case when ${demandChecklists.done} = 1 then 1 else 0 end), 0)`,
   }).from(demandChecklists).groupBy(demandChecklists.demandId);
 }
+
+/* ============================ Escrita (Etapa 4) ============================ */
+
+import { bugDetails, bugHistory, workflowStages } from "@/lib/db/schema";
+import { demandFormSchema, type DemandFormValues } from "@/lib/validations/demand";
+import { kanbanStatus } from "@/lib/bugs";
+import { parseDateInput } from "@/lib/dates";
+
+export type DemandInput = DemandFormValues & { severity?: string; workflowStageId?: string | null };
+
+const BUG_SEVERITIES = ["LOW", "MEDIUM", "HIGH", "CRITICAL"] as const;
+
+export async function createDemand(input: DemandInput): Promise<string> {
+  const data = demandFormSchema.parse(input);
+  const id = crypto.randomUUID();
+  const now = new Date();
+  const severity = input.severity && (BUG_SEVERITIES as readonly string[]).includes(input.severity) ? input.severity : null;
+  await db.transaction(async (tx) => {
+    await tx.insert(demands).values({
+      id,
+      title: data.title,
+      description: data.description || null,
+      type: data.type,
+      projectId: data.projectId || null,
+      assigneeId: data.assigneeId || null,
+      milestoneId: data.milestoneId || null,
+      priority: data.priority,
+      status: data.status,
+      dueDate: parseDateInput(data.dueDate),
+      acceptanceCriteria: data.acceptanceCriteria || null,
+      technicalNotes: data.technicalNotes || null,
+      severity: data.type === "BUG" ? (severity as "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" | null) : null,
+      workflowStageId: input.workflowStageId || null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    if (data.type === "BUG") {
+      const bugStatus = kanbanStatus(data.status);
+      await tx.insert(bugDetails).values({
+        demandId: id,
+        status: bugStatus as "ABERTO",
+        createdAt: now,
+        updatedAt: now,
+      });
+      await tx.insert(bugHistory).values({
+        id: crypto.randomUUID(),
+        demandId: id,
+        action: "CREATED",
+        fromStatus: null,
+        toStatus: bugStatus,
+        createdAt: now,
+      });
+    }
+  });
+  return id;
+}
+
+export async function getDemandById(id: string) {
+  const [row] = await applyDemandJoins(db.select({ demand: demands, ...demandJoins() }).from(demands))
+    .where(eq(demands.id, id))
+    .limit(1);
+  if (!row) return null;
+  const [details] = await db.select().from(bugDetails).where(eq(bugDetails.demandId, id)).limit(1);
+  const checklists = await db.select().from(demandChecklists).where(eq(demandChecklists.demandId, id)).orderBy(demandChecklists.position);
+  return { ...row, details: details ?? null, checklists };
+}
+
+export async function findDemandByTechnicalMarker(marker: string) {
+  const [row] = await db
+    .select({ id: demands.id, type: demands.type })
+    .from(demands)
+    .where(like(demands.technicalNotes, `%${marker}%`))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function updateDemand(id: string, input: DemandInput): Promise<void> {
+  const data = demandFormSchema.parse(input);
+  const [existing] = await db.select().from(demands).where(eq(demands.id, id)).limit(1);
+  if (!existing) throw new Error("Demanda não encontrada");
+  if (existing.type === "BUG") throw new Error("Bugs são editados no fluxo de bugs");
+  await db.update(demands).set({
+    title: data.title,
+    description: data.description || null,
+    projectId: data.projectId || null,
+    assigneeId: data.assigneeId || null,
+    milestoneId: data.milestoneId || null,
+    priority: data.priority,
+    status: data.status,
+    dueDate: parseDateInput(data.dueDate),
+    acceptanceCriteria: data.acceptanceCriteria || null,
+    technicalNotes: data.technicalNotes || null,
+    updatedAt: new Date(),
+  }).where(eq(demands.id, id));
+  if (input.workflowStageId !== undefined) {
+    await setDemandWorkflowStage(id, input.workflowStageId || null);
+  }
+}
+
+export async function deleteDemand(id: string): Promise<void> {
+  const [existing] = await db.select({ type: demands.type }).from(demands).where(eq(demands.id, id)).limit(1);
+  if (!existing) throw new Error("Demanda não encontrada");
+  if (existing.type === "BUG") throw new Error("Bugs são excluídos no fluxo de bugs");
+  const { deleteAttachmentsForEntity } = await import("@/modules/attachments/service");
+  await deleteAttachmentsForEntity("demand", id);
+  await db.delete(demands).where(eq(demands.id, id));
+}
+
+/** Atribui etapa de workflow à demanda, sincronizando o status legado/detalhes. */
+export async function setDemandWorkflowStage(id: string, stageId: string | null): Promise<void> {
+  const [demand] = await db.select().from(demands).where(eq(demands.id, id)).limit(1);
+  if (!demand) throw new Error("Demanda não encontrada");
+  if (!stageId) {
+    await db.update(demands).set({ workflowStageId: null, updatedAt: new Date() }).where(eq(demands.id, id));
+    return;
+  }
+  const [stage] = await db.select().from(workflowStages).where(eq(workflowStages.id, stageId)).limit(1);
+  if (!stage || stage.entityType !== "DEMAND") throw new Error("Etapa de workflow inválida para demandas");
+  if (stage.projectId && demand.projectId && stage.projectId !== demand.projectId) {
+    throw new Error("Etapa pertence a outro projeto");
+  }
+  const now = new Date();
+  const legacyStatus = stage.isFinal ? "CONCLUIDA" : stage.position === 0 ? "A_FAZER" : "EM_ANDAMENTO";
+  const bugStatus = stage.isFinal ? "FECHADO" : stage.position === 0 ? "ABERTO" : "EM_DESENVOLVIMENTO";
+  await db.transaction(async (tx) => {
+    await tx.update(demands).set({
+      workflowStageId: stage.id,
+      status: legacyStatus as "CONCLUIDA",
+      completedAt: stage.isFinal ? (demand.completedAt ?? now) : null,
+      resolvedAt: stage.isFinal ? (demand.resolvedAt ?? now) : demand.resolvedAt,
+      updatedAt: now,
+    }).where(eq(demands.id, id));
+    if (demand.type === "BUG") {
+      const [details] = await tx.select().from(bugDetails).where(eq(bugDetails.demandId, id)).limit(1);
+      if (details) {
+        await tx.update(bugDetails).set({ status: bugStatus as "ABERTO", updatedAt: now }).where(eq(bugDetails.demandId, id));
+      }
+    }
+  });
+}

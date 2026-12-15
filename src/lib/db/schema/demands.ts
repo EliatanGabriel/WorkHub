@@ -2,6 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import { integer, sqliteTable, text, index } from "drizzle-orm/sqlite-core";
 import { users } from "./auth";
 import { milestones, projectVersions, projects } from "./projects";
+import { workflowStages } from "./workhub2";
 
 export const demandTypeValues = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
 export const demandPriorityValues = ["BAIXA", "MEDIA", "ALTA", "CRITICA", "URGENTE"] as const;
@@ -32,6 +33,7 @@ export const demands = sqliteTable("demands", {
   createdById: text("created_by_id").references(() => users.id, { onDelete: "set null" }),
   assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),
   milestoneId: text("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
+  workflowStageId: text("workflow_stage_id").references(() => workflowStages.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
 }, (t) => [
@@ -40,6 +42,7 @@ export const demands = sqliteTable("demands", {
   index("demands_milestone_idx").on(t.milestoneId),
   index("demands_status_idx").on(t.status),
   index("demands_priority_idx").on(t.priority),
+  index("demands_workflow_stage_idx").on(t.workflowStageId),
 ]);
 
 export const demandChecklists = sqliteTable("demand_checklists", {

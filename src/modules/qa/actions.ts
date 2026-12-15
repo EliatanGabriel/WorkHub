@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { qaCaseFormSchema, qaExecutionFormSchema, qaPlanFormSchema, qaRunFormSchema, qaSuiteFormSchema } from "@/lib/validations/qa";
 import { logActivity } from "@/lib/activity";
-import { createBugFromExecution, createQaCase, createQaExecution, createQaExecutionBatch, createQaPlan, createQaSuite, deleteQaPlan, deleteQaSuite, updateQaCase, updateQaPlan, updateQaSuite } from "./service";
+import { createBugFromExecution, createQaCase, createQaExecution, createQaExecutionBatch, createQaPlan, createQaSuite, deleteQaPlan, deleteQaSuite, updateQaCase, updateQaExecutionResult, updateQaPlan, updateQaSuite } from "./service";
 
 function s(v: FormDataEntryValue | null) { return String(v ?? ""); }
 
@@ -132,4 +132,16 @@ export async function createBugFromExecutionAction(executionId: string, formData
   if (!res.duplicate) await logActivity({ action: "bug_created_from_qa", entityType: "demand", entityId: res.demandId, metadata: { executionId } });
   revalidatePath(`/qa/executions/${executionId}`); revalidatePath("/bugs"); revalidatePath("/qa"); revalidatePath("/dashboard"); revalidatePath("/reports"); revalidatePath("/reports/analytics");
   return res;
+}
+
+export async function updateQaExecutionResultAction(executionId: string, formData: FormData) {
+  await assertAccess();
+  const result = await updateQaExecutionResult(executionId, {
+    result: s(formData.get("result")),
+    observations: s(formData.get("observations")),
+  });
+  await logActivity({ action: "updated", entityType: "qa_execution", entityId: executionId, metadata: { result: s(formData.get("result")) } });
+  revalidatePath(`/qa/executions/${executionId}`);
+  revalidatePath("/qa");
+  if (result.runId) revalidatePath("/qa/plans");
 }

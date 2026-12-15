@@ -86,3 +86,12 @@ export async function deleteTaskDependencyAction(id: string, taskId?: string) {
   await logActivity({ action: "deleted", entityType: "task_dependency", entityId: id });
   revalidateAll(taskId);
 }
+
+export async function setTaskWorkflowStageAction(taskId: string, fd: FormData) {
+  await assertAccess();
+  const { setTaskWorkflowStage } = await import("./service");
+  const stageId = String(fd.get("stageId") ?? "") || null;
+  await setTaskWorkflowStage(taskId, stageId);
+  await logActivity({ action: "updated", entityType: "task", entityId: taskId, metadata: { workflowStageId: stageId } });
+  revalidateAll(taskId);
+}

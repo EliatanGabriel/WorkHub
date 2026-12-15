@@ -22,7 +22,8 @@ function isToday(due: Date | null) {
   return due.getFullYear() === now.getFullYear() && due.getMonth() === now.getMonth() && due.getDate() === now.getDate();
 }
 
-export default async function TasksPage() {
+export default async function TasksPage({ searchParams }: { searchParams?: Promise<{ projectId?: string; status?: string }> }) {
+  const sp = (await searchParams) ?? {};
   await ensureDefaultCategories();
   const [rows, categories, projects, users, milestones, demands] = await Promise.all([
     listTasks({ sort: "created_desc" }),
@@ -69,8 +70,10 @@ export default async function TasksPage() {
       </div>
 
       <TasksClient
+        initialProjectId={sp.projectId}
+        initialStatusFilter={sp.status === "overdue" ? "OVERDUE" : undefined}
         tasks={tasks}
-        categories={categories.filter((c) => !c.archivedAt).map((c: any) => ({ id: String(c.id), name: String(c.name), color: String(c.color ?? "#94a3b8") }))}
+        categories={categories.filter((c) => !c.archivedAt).map((c) => ({ id: String(c.id), name: String(c.name), color: String(c.color ?? "#94a3b8") }))}
         projects={projects.map((p) => ({ id: p.id, name: p.name }))}
         users={users.map((u) => ({ id: u.id, name: u.name }))}
         milestones={milestones.map((m) => ({ id: m.id, name: m.name }))}

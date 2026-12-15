@@ -9,6 +9,8 @@ import {
   listTasks,
 } from "@/modules/tasks/service";
 import { listUsers } from "@/lib/users";
+import { listAllProjectStages } from "@/modules/project-planning/service";
+import { demandHref } from "@/lib/demands";
 
 function checklistProgress(total: number, done: number): number | null {
   if (!total) return null;
@@ -16,7 +18,7 @@ function checklistProgress(total: number, done: number): number | null {
 }
 
 export default async function GanttPage() {
-  const [projectRows, milestoneRows, taskRows, demandRows, dependencyRows, userRows, taskProgressRows, demandProgressRows] =
+  const [projectRows, milestoneRows, taskRows, demandRows, dependencyRows, userRows, taskProgressRows, demandProgressRows, stageRows] =
     await Promise.all([
       listProjects(),
       listMilestoneDetails(),
@@ -26,6 +28,7 @@ export default async function GanttPage() {
       listUsers(),
       listTaskChecklistProgress(),
       listDemandChecklistProgress(),
+      listAllProjectStages().catch(() => []),
     ]);
 
   const projectById = new Map(projectRows.map((project) => [project.id, project]));
@@ -78,7 +81,7 @@ export default async function GanttPage() {
     assigneeId: demand.assigneeId,
     assigneeName: assignee?.name ?? null,
     progress: demandProgress.get(demand.id) ?? null,
-    href: `/bugs/${demand.id}`,
+    href: demandHref(demand),
     createdAt: toDateKey(demand.createdAt),
     milestoneName: milestone?.name ?? null,
     demandTitle: null,
@@ -106,6 +109,27 @@ export default async function GanttPage() {
     milestoneKind: milestone?.kind ?? null,
   }));
 
+  const stages: GanttItem[] = stageRows.map(({ stage, project }) => ({
+    id: stage.id,
+    type: "STAGE",
+    title: stage.name,
+    description: stage.description,
+    projectId: stage.projectId,
+    projectName: project?.name ?? null,
+    start: toDateKey(stage.startDate) || null,
+    end: toDateKey(stage.endDate) || null,
+    status: stage.status,
+    priority: stage.priority,
+    assigneeId: null,
+    assigneeName: null,
+    progress: null,
+    href: `/projects/planning/${stage.projectId}?tab=schedule`,
+    createdAt: toDateKey(stage.createdAt),
+    milestoneName: null,
+    demandTitle: null,
+    milestoneKind: null,
+  }));
+
   const dependencies: GanttDependency[] = dependencyRows.map(({ dependency, fromTask, toTask }) => ({
     id: dependency.id,
     fromTaskId: dependency.fromTaskId,
@@ -122,7 +146,7 @@ export default async function GanttPage() {
 
   return (
     <GanttClient
-      items={[...milestones, ...demands, ...tasks]}
+      items={[...milestones, ...demands, ...tasks, ...stages]}
       projects={projects}
       users={users}
       dependencies={dependencies}

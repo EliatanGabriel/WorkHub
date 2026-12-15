@@ -203,15 +203,17 @@ type View = "all" | "today" | "upcoming" | "overdue" | "completed";
 type Sort = "priority_date" | "date_asc" | "date_desc";
 
 export function TasksClient({
-  tasks, categories, projects,
+  tasks, categories, projects, initialProjectId, initialStatusFilter,
 }: {
   tasks: TaskItem[]; categories: CategoryOpt[]; projects: Opt[]; users: Opt[]; milestones: Opt[]; demands: { id: string; title: string }[];
+  initialProjectId?: string; initialStatusFilter?: string;
 }) {
   const [query, setQuery] = useState("");
   const [view, setView] = useState<View>("all");
   const [priorityFilter, setPriorityFilter] = useState("ALL");
   const [categoryFilter, setCategoryFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState(initialStatusFilter ?? "ALL");
+  const [projectFilter, setProjectFilter] = useState(initialProjectId ?? "ALL");
   const [sort, setSort] = useState<Sort>("priority_date");
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<TaskItem | null>(null);
@@ -243,6 +245,7 @@ export function TasksClient({
       if (view === "completed" && t.status !== "CONCLUIDA") return false;
       if (priorityFilter !== "ALL" && t.priority !== priorityFilter) return false;
       if (categoryFilter !== "ALL" && t.categoryId !== categoryFilter) return false;
+      if (projectFilter !== "ALL" && t.projectId !== projectFilter) return false;
       if (statusFilter !== "ALL") {
         if (statusFilter === "OVERDUE" && !t.isOverdue) return false;
         if (statusFilter !== "OVERDUE" && t.status !== statusFilter) return false;
@@ -265,7 +268,7 @@ export function TasksClient({
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
     return out;
-  }, [tasks, query, view, priorityFilter, categoryFilter, statusFilter, sort]);
+  }, [tasks, query, view, priorityFilter, categoryFilter, projectFilter, statusFilter, sort]);
 
   const openCreate = () => { setEditing(null); setForm(emptyForm); setOpen(true); };
   const openEdit = (t: TaskItem) => {
@@ -365,6 +368,7 @@ export function TasksClient({
           <FormSelect value={statusFilter} onValueChange={setStatusFilter} ariaLabel="Filtrar por status" triggerClassName="h-9 w-44" options={[{ value: "ALL", label: "Todos status" }, { value: "A_FAZER", label: "A fazer" }, { value: "EM_ANDAMENTO", label: "Em andamento" }, { value: "CONCLUIDA", label: "Concluída" }, { value: "CANCELADA", label: "Cancelada" }, { value: "OVERDUE", label: "Atrasada" }]} />
           <FormSelect value={priorityFilter} onValueChange={setPriorityFilter} ariaLabel="Filtrar por prioridade" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todas prioridades" }, { value: "CRITICA", label: "Crítica" }, { value: "ALTA", label: "Alta" }, { value: "MEDIA", label: "Média" }, { value: "BAIXA", label: "Baixa" }]} />
           <FormSelect value={categoryFilter} onValueChange={setCategoryFilter} ariaLabel="Filtrar por categoria" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todas categorias" }, ...categories.map((c) => ({ value: c.id, label: c.name }))]} />
+          <FormSelect value={projectFilter} onValueChange={setProjectFilter} ariaLabel="Filtrar por projeto" triggerClassName="h-9 w-48" options={[{ value: "ALL", label: "Todos projetos" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
           <FormSelect value={sort} onValueChange={(v) => setSort(v as Sort)} ariaLabel="Ordenar" triggerClassName="h-9 w-52" options={[{ value: "priority_date", label: "Prioridade + prazo" }, { value: "date_asc", label: "Prazo mais próximo" }, { value: "date_desc", label: "Prazo mais distante" }]} />
         </div>
       </div>
@@ -384,7 +388,7 @@ export function TasksClient({
             <div className="mb-3 rounded-full bg-muted p-3 text-muted-foreground"><Search className="size-5" /></div>
             <h3 className="text-base font-medium">Nenhuma tarefa encontrada</h3>
             <p className="mt-1 text-sm text-muted-foreground">Tente ajustar os filtros ou a busca.</p>
-            <Button variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(""); setStatusFilter("ALL"); setPriorityFilter("ALL"); setCategoryFilter("ALL"); setView("all"); }}>Limpar filtros</Button>
+            <Button variant="outline" size="sm" className="mt-4" onClick={() => { setQuery(""); setStatusFilter("ALL"); setPriorityFilter("ALL"); setCategoryFilter("ALL"); setProjectFilter("ALL"); setView("all"); }}>Limpar filtros</Button>
           </CardContent></Card>
         )}
       </div>

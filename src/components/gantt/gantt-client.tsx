@@ -97,6 +97,7 @@ const STATUS_GROUPS: { type: GanttItemType; label: string; statuses: string[] }[
     statuses: ["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"],
   },
   { type: "TASK", label: "Tarefas", statuses: ["A_FAZER", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"] },
+  { type: "STAGE", label: "Etapas do planejamento", statuses: ["PLANEJADA", "EM_ANDAMENTO", "CONCLUIDA", "CANCELADA"] },
 ];
 
 const PERIOD_LABELS: Record<PeriodFilter, string> = {
@@ -231,7 +232,7 @@ function Legend() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/60 px-3 py-2.5 text-[11px] text-muted-foreground">
       <span className="font-medium text-foreground">Legenda</span>
-      {(["MILESTONE", "DEMAND", "TASK"] as const).map((type) => (
+      {(["MILESTONE", "DEMAND", "TASK", "STAGE"] as const).map((type) => (
         <span key={type} className="inline-flex items-center gap-1.5">
           <span className={cn("size-2 rounded-full", TYPE_META[type].dot)} />
           {TYPE_META[type].label}
@@ -636,6 +637,7 @@ export function GanttClient({
                 <SelectItem value="MILESTONE">Milestones</SelectItem>
                 <SelectItem value="DEMAND">Bugs</SelectItem>
                 <SelectItem value="TASK">Tarefas</SelectItem>
+                <SelectItem value="STAGE">Etapas do planejamento</SelectItem>
               </SelectContent>
             </Select>
 

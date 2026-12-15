@@ -80,3 +80,21 @@ export async function deleteIdeaAction(id: string) {
   rev();
   redirect("/ideas");
 }
+
+export async function convertIdeaAction(ideaId: string, fd: FormData) {
+  await assertAccess();
+  const { convertIdeaToDemand } = await import("./service");
+  const allowed = ["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"] as const;
+  const raw = String(fd.get("targetType") ?? "IMPLEMENTACAO");
+  const type = (allowed as readonly string[]).includes(raw) ? (raw as (typeof allowed)[number]) : "IMPLEMENTACAO";
+  let result: Awaited<ReturnType<typeof convertIdeaToDemand>>;
+  try {
+    result = await convertIdeaToDemand(ideaId, type);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Falha ao converter ideia";
+    redirect(`/ideas/${ideaId}?error=${encodeURIComponent(message)}`);
+  }
+  await logActivity({ action: "converted", entityType: "project_idea", entityId: ideaId, metadata: { demandId: result.demandId, duplicate: result.duplicate, type } });
+  rev(ideaId);
+  redirect(`/ideas/${ideaId}?saved=${encodeURIComponent(result.duplicate ? "Esta ideia já havia sido convertida" : "Ideia convertida em demanda")}`);
+}

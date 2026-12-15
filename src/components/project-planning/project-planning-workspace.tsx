@@ -39,6 +39,7 @@ type Actions = {
   saveStrategy: SimpleAction;
   saveArchitecture: SimpleAction;
   saveDataModel: SimpleAction;
+  featureConvert: { toTask: (featureId: string) => Promise<void>; toDemand: (featureId: string) => Promise<void> };
   technology: CrudActions;
   module: CrudActions;
   feature: CrudActions;
@@ -59,7 +60,7 @@ const TABS = [
   { value: "adr", label: "Decisões (ADR)", icon: GitBranch },
 ];
 
-export function ProjectPlanningWorkspace({ bundle, actions }: { bundle: ProjectPlanningBundle; actions: Actions }) {
+export function ProjectPlanningWorkspace({ bundle, actions, initialTab }: { bundle: ProjectPlanningBundle; actions: Actions; initialTab?: string }) {
   const { overview, strategy, architecture, dataModel, technologies, modules, features, stages, documents, adrs } = bundle;
   const project = overview.project;
   const projectId = project.id;
@@ -143,7 +144,7 @@ export function ProjectPlanningWorkspace({ bundle, actions }: { bundle: ProjectP
         </CardContent>
       </Card>
 
-      <Tabs defaultValue="overview" className="w-full min-w-0 gap-4">
+      <Tabs defaultValue={initialTab && TABS.some((tab) => tab.value === initialTab) ? initialTab : "overview"} className="w-full min-w-0 gap-4">
         <div className="w-full min-w-0 overflow-x-auto pb-1">
           <TabsList variant="line" className="w-max min-w-full justify-start">
             {TABS.map((tab) => {
@@ -358,6 +359,7 @@ export function ProjectPlanningWorkspace({ bundle, actions }: { bundle: ProjectP
             features={features}
             moduleActions={actions.module}
             featureActions={actions.feature}
+            convertActions={actions.featureConvert}
           />
         </TabsContent>
 

@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const demandTypeSchema = z.enum(["BUG", "MELHORIA", "IMPLEMENTACAO", "TAREFA"]);
-export const demandPrioritySchema = z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA"]);
+export const demandPrioritySchema = z.enum(["BAIXA", "MEDIA", "ALTA", "CRITICA", "URGENTE"]);
 export const demandStatusSchema = z.enum(["BACKLOG", "A_FAZER", "EM_ANDAMENTO", "EM_REVISAO", "CONCLUIDA", "CANCELADA"]);
 
 const optionalId = z.string().uuid().optional().or(z.literal(""));

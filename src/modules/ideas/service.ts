@@ -92,3 +92,32 @@ export async function unarchiveIdea(id: string) {
 export async function deleteIdea(id: string) {
   await db.delete(projectIdeas).where(eq(projectIdeas.id, id));
 }
+
+export function ideaOriginMarker(ideaId: string): string {
+  return `Origem: ideia ${ideaId}`;
+}
+
+/** Converte a ideia em demanda (idempotente pelo marcador de origem). */
+export async function convertIdeaToDemand(ideaId: string, type: "BUG" | "MELHORIA" | "IMPLEMENTACAO" | "TAREFA") {
+  const { createDemand, findDemandByTechnicalMarker } = await import("@/modules/demands/service");
+  const marker = ideaOriginMarker(ideaId);
+  const existing = await findDemandByTechnicalMarker(marker);
+  if (existing) return { demandId: existing.id, duplicate: true };
+  const [idea] = await db.select().from(projectIdeas).where(eq(projectIdeas.id, ideaId)).limit(1);
+  if (!idea) throw new Error("Ideia não encontrada");
+  const demandId = await createDemand({
+    title: idea.title,
+    description: idea.content ?? "",
+    type,
+    priority: idea.priority,
+    status: "BACKLOG",
+    projectId: idea.projectId ?? "",
+    assigneeId: "",
+    milestoneId: "",
+    dueDate: "",
+    acceptanceCriteria: "",
+    technicalNotes: marker,
+  });
+  await setIdeaStatus(ideaId, "APROVADA");
+  return { demandId, duplicate: false };
+}

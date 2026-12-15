@@ -241,3 +241,14 @@ export async function getProjectDemandSummary(projectId: string) {
   }
   return summary;
 }
+
+/** Registro de atividade diretamente ligado ao projeto (entityId = projeto). */
+export async function getProjectActivities(projectId: string, limit = 10) {
+  const { activityLogs } = await import("@/lib/db/schema");
+  return db
+    .select()
+    .from(activityLogs)
+    .where(eq(activityLogs.entityId, projectId))
+    .orderBy(desc(activityLogs.createdAt))
+    .limit(limit);
+}

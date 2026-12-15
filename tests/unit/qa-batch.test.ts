@@ -60,7 +60,7 @@ describe("QA batch execution", () => {
       planId: ids.plan, suiteId: ids.suite, testedVersion: "v1.0.0",
       gitBranch: "main", environment: "homologacao", platform: "WEB",
     });
-    expect(res).toMatchObject({ totalCases: 2, executedCases: 2 });
+    expect(res).toMatchObject({ totalCases: 2, executedCases: 0 });
     expect(res.runId).toBeTruthy();
     const run = inserts.find((v) => (v as Record<string, unknown>).projectId === ids.project) as Record<string, unknown>;
     expect(run).toMatchObject({ planId: ids.plan, suiteId: ids.suite, status: "EM_ANDAMENTO", testedVersion: "v1.0.0", gitBranch: "main" });
@@ -68,7 +68,7 @@ describe("QA batch execution", () => {
     expect(batch).toHaveLength(2);
     expect(batch.every((e) => e.runId === res.runId && e.result === "NAO_EXECUTADO" && e.testedVersion === "v1.0.0")).toBe(true);
     expect(batch[0].checklistResult).toEqual([{ title: "item", done: false }]);
-    expect(updates.some((u) => (u as Record<string, unknown>).status === "CONCLUIDA" && (u as Record<string, unknown>).totalCases === 2)).toBe(true);
+    expect(updates.some((u) => (u as Record<string, unknown>).status === "EM_ANDAMENTO" && (u as Record<string, unknown>).totalCases === 2 && (u as Record<string, unknown>).executedCases === 0)).toBe(true);
   });
 });
 

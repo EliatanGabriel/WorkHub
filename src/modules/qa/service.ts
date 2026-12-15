@@ -1,6 +1,8 @@
 import { and, desc, eq, gte, lte, ne, sql } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
+  bugDetails,
+  bugHistory,
   demandChecklists,
   demands,
   projectVersions,
@@ -407,11 +409,13 @@ export async function createQaExecutionBatch(input: QaRunFormValues) {
       isRetest: false, demandId: c.demandId || null, createdAt: now,
     })));
   }
+  // Progresso real: o lote nasce EM_ANDAMENTO com 0 executados; a conclusão
+  // acontece em updateQaExecutionResult quando todos os casos forem executados.
   await db.update(qaRuns).set({
-    status: "CONCLUIDA", totalCases: active.length, executedCases: active.length,
-    finishedAt: new Date(), updatedAt: new Date(),
+    status: "EM_ANDAMENTO", totalCases: active.length, executedCases: 0,
+    finishedAt: null, updatedAt: new Date(),
   }).where(eq(qaRuns.id, runId));
-  return { runId, totalCases: active.length, executedCases: active.length };
+  return { runId, totalCases: active.length, executedCases: 0 };
 }
 
 export async function listQaRuns(filters?: QaRunFilters) {
@@ -445,6 +449,10 @@ export async function createBugFromExecution(executionId: string, input: { title
   const now = new Date();
   const demandId = uid();
   const checklist = normalizeChecklist(qaCase.checklist);
+  const stepsText = Array.isArray(qaCase.steps)
+    ? qaCase.steps.map((s: { order?: number; action?: string; expected?: string }, i: number) => `${i + 1}. ${s.action ?? ""}${s.expected ? ` (esperado: ${s.expected})` : ""}`).join("\n")
+    : null;
+  const severity = input.priority === "CRITICA" || input.priority === "ALTA" ? "HIGH" : input.priority === "BAIXA" ? "LOW" : "MEDIUM";
   await db.transaction(async (tx) => {
     await tx.insert(demands).values({
       id: demandId,
@@ -453,12 +461,25 @@ export async function createBugFromExecution(executionId: string, input: { title
       type: "BUG",
       projectId: qaCase.projectId,
       priority: input.priority,
-      status: "BACKLOG",
+      severity: severity as "MEDIUM",
+      status: "A_FAZER", // shadow legado de ABERTO (mesmo mapeamento de createBug)
       acceptanceCriteria: qaCase.acceptanceCriteria || null,
       technicalNotes: `Origem QA: case ${qaCase.code}, execution ${executionId}`,
       createdById: null,
       createdAt: now,
       updatedAt: now,
+    });
+    await tx.insert(bugDetails).values({
+      demandId,
+      status: "ABERTO",
+      stepsToReproduce: stepsText || null,
+      expectedResult: qaCase.expectedResult || null,
+      actualResult: row.execution.observations || null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await tx.insert(bugHistory).values({
+      id: uid(), demandId, action: "CREATED", fromStatus: null, toStatus: "ABERTO", createdAt: now,
     });
     if (checklist.length) {
       await tx.insert(demandChecklists).values(checklist.map((item, position) => ({
@@ -469,6 +490,36 @@ export async function createBugFromExecution(executionId: string, input: { title
     await tx.update(qaExecutions).set({ demandId }).where(eq(qaExecutions.id, executionId));
   });
   return { demandId, duplicate: false };
+}
+
+/** Registra o resultado de uma execução (inclusive placeholders de lote) e recalcula o progresso do run. */
+export async function updateQaExecutionResult(executionId: string, input: { result: string; observations?: string }) {
+  const validResults = ["APROVADO", "REPROVADO", "BLOQUEADO", "NAO_EXECUTADO"] as const;
+  if (!(validResults as readonly string[]).includes(input.result)) throw new Error("Resultado inválido");
+  const [execution] = await db.select().from(qaExecutions).where(eq(qaExecutions.id, executionId)).limit(1);
+  if (!execution) throw new Error("Execução não encontrada");
+  const now = new Date();
+  await db.transaction(async (tx) => {
+    await tx.update(qaExecutions).set({
+      result: input.result as "APROVADO",
+      observations: input.observations?.trim() ? input.observations.trim() : execution.observations,
+      executedAt: execution.result === "NAO_EXECUTADO" && input.result !== "NAO_EXECUTADO" ? now : execution.executedAt,
+    }).where(eq(qaExecutions.id, executionId));
+    if (execution.runId) {
+      const rows = await tx.select({ result: qaExecutions.result }).from(qaExecutions).where(eq(qaExecutions.runId, execution.runId));
+      const executed = rows.filter((r) => r.result !== "NAO_EXECUTADO").length;
+      const total = rows.length;
+      const finished = total > 0 && executed >= total;
+      await tx.update(qaRuns).set({
+        executedCases: executed,
+        totalCases: total,
+        status: finished ? "CONCLUIDA" : "EM_ANDAMENTO",
+        finishedAt: finished ? now : null,
+        updatedAt: now,
+      }).where(eq(qaRuns.id, execution.runId));
+    }
+  });
+  return { executionId, runId: execution.runId };
 }
 
 export async function getQaDashboard(filters?: QaDashboardFilters) {

@@ -7,6 +7,8 @@ import {
   createModuleAction,
   createStageAction,
   createTechnologyAction,
+  convertFeatureToDemandAction,
+  convertFeatureToTaskAction,
   deleteAdrAction,
   deleteDocumentAction,
   deleteFeatureAction,
@@ -27,8 +29,9 @@ import {
 } from "@/modules/project-planning/actions";
 import { ProjectPlanningWorkspace } from "@/components/project-planning/project-planning-workspace";
 
-export default async function ProjectPlanningDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ProjectPlanningDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ tab?: string }> }) {
   const { id } = await params;
+  const sp = (await searchParams) ?? {};
   const bundle = await getProjectPlanningBundle(id);
   if (!bundle) notFound();
 
@@ -52,6 +55,10 @@ export default async function ProjectPlanningDetailPage({ params }: { params: Pr
       update: updateFeatureAction,
       remove: deleteFeatureAction,
     },
+    featureConvert: {
+      toTask: convertFeatureToTaskAction,
+      toDemand: convertFeatureToDemandAction,
+    },
     stage: {
       create: createStageAction,
       update: updateStageAction,
@@ -70,5 +77,5 @@ export default async function ProjectPlanningDetailPage({ params }: { params: Pr
     },
   };
 
-  return <ProjectPlanningWorkspace bundle={bundle} actions={actions} />;
+  return <ProjectPlanningWorkspace bundle={bundle} actions={actions} initialTab={sp.tab} />;
 }

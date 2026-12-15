@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { EmptyState } from "@/components/ui/empty-state";
 import { FormSelect } from "@/components/shared/form-select";
 import { listBugs, getBugQaDashboard, getBugsEvolution, type BugSort } from "@/modules/bugs/service";
+import { listWorkflowStages } from "@/modules/workflows/service";
 import { listReleases } from "@/modules/releases/service";
 import { listProjects } from "@/modules/projects/service";
 import { listUsers } from "@/lib/users";
@@ -60,6 +61,10 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
   const filtered = hasActiveFilters;
   const projectLabel = (id?: string) => projects.find((p) => p.id === id)?.name ?? id ?? null;
 
+  const workflowStages = sp.projectId
+    ? await listWorkflowStages({ projectId: sp.projectId, entityType: "DEMAND" }).catch(() => [])
+    : await listWorkflowStages({ entityType: "DEMAND" }).catch(() => []);
+  const stagesForKanban = workflowStages.length ? workflowStages.map(({ stage }) => ({ id: stage.id, name: stage.name, color: stage.color, isFinal: stage.isFinal })) : undefined;
   const kanbanBugs = bugs.map(({ demand, project, assignee, bugStatus }) => ({
     id: demand.id,
     title: demand.title,
@@ -69,6 +74,7 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
     projectName: project?.name ?? null,
     assigneeName: assignee?.name ?? null,
     createdAt: demand.createdAt,
+    workflowStageId: demand.workflowStageId ?? null,
   }));
 
   const versionName = (vid?: string | null) => releases.find((r) => r.version.id === vid)?.version.name ?? null;
@@ -148,7 +154,7 @@ export default async function BugsPage({ searchParams }: { searchParams: Promise
             <EmptyState icon="empty" title="Nenhum bug registrado" description="Registre um novo bug com + Novo bug ou identifique uma falha em QA > Executar." action={<BugCreateButton projects={projects.map((p) => ({ id: p.id, name: p.name }))} users={users} />} />
           )
         ) : view === "kanban" ? (
-          <BugKanban bugs={kanbanBugs} />
+          <BugKanban bugs={kanbanBugs} stages={stagesForKanban} />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border/60"><Table>
             <TableHeader><TableRow className="hover:bg-transparent"><TableHead className="text-xs">Bug</TableHead><TableHead className="hidden text-xs md:table-cell">Projeto</TableHead><TableHead className="text-xs">Severidade</TableHead><TableHead className="text-xs">Prioridade</TableHead><TableHead className="text-xs">Status</TableHead><TableHead className="hidden text-xs md:table-cell">Responsável</TableHead><TableHead className="hidden text-xs md:table-cell">Criado</TableHead><TableHead className="hidden text-xs md:table-cell">Atualizado</TableHead><TableHead className="text-right text-xs">Ações</TableHead></TableRow></TableHeader>

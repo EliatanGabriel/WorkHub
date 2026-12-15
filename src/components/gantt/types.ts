@@ -1,4 +1,4 @@
-export type GanttItemType = "MILESTONE" | "DEMAND" | "TASK";
+export type GanttItemType = "MILESTONE" | "DEMAND" | "TASK" | "STAGE";
 
 export type GanttView = "day" | "week" | "month";
 

@@ -3,6 +3,7 @@ import { index, integer, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } 
 import type { CalendarParticipant, CalendarRecurrence, CalendarReminder } from "@/modules/calendar/types";
 import { users } from "./auth";
 import { demands } from "./demands";
+import { workflowStages } from "./workhub2";
 import { milestones, projects } from "./projects";
 
 export const taskTypeValues = ["PROFISSIONAL", "PESSOAL", "ACADEMICO", "OUTRO"] as const;
@@ -38,6 +39,7 @@ export const tasks = sqliteTable("tasks", {
   milestoneId: text("milestone_id").references(() => milestones.id, { onDelete: "set null" }),
   assigneeId: text("assignee_id").references(() => users.id, { onDelete: "set null" }),
   parentTaskId: text("parent_task_id").references((): AnySQLiteColumn => tasks.id, { onDelete: "cascade" }),
+  workflowStageId: text("workflow_stage_id").references(() => workflowStages.id, { onDelete: "set null" }),
   priority: text("priority", { enum: taskPriorityValues }).notNull().default("MEDIA"),
   status: text("status", { enum: taskStatusValues }).notNull().default("A_FAZER"),
   startDate: integer("start_date", { mode: "timestamp_ms" }),
@@ -58,6 +60,7 @@ export const tasks = sqliteTable("tasks", {
   index("tasks_status_idx").on(t.status),
   index("tasks_due_date_idx").on(t.dueDate),
   index("tasks_priority_idx").on(t.priority),
+  index("tasks_workflow_stage_idx").on(t.workflowStageId),
 ]);
 
 export const taskChecklists = sqliteTable("task_checklists", {

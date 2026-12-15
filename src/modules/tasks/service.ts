@@ -9,6 +9,7 @@ import {
   taskChecklists,
   taskDependencies,
   tasks,
+  workflowStages,
   users,
   type TaskPriority,
   type TaskStatus,
@@ -280,4 +281,26 @@ export async function getTaskSummary() {
   const completed = rows.filter((t) => t.status === "CONCLUIDA").length;
   const overdue = rows.filter((t) => t.dueDate && t.dueDate.getTime() < todayStart && t.status !== "CONCLUIDA" && t.status !== "CANCELADA").length;
   return { pending, completed, overdue, total: rows.length };
+}
+
+/** Atribui etapa de workflow à tarefa, sincronizando o status (regra documentada na Etapa 4). */
+export async function setTaskWorkflowStage(id: string, stageId: string | null): Promise<void> {
+  const [task] = await db.select().from(tasks).where(eq(tasks.id, id)).limit(1);
+  if (!task) throw new Error("Tarefa não encontrada");
+  if (!stageId) {
+    await db.update(tasks).set({ workflowStageId: null, updatedAt: new Date() }).where(eq(tasks.id, id));
+    return;
+  }
+  const [stage] = await db.select().from(workflowStages).where(eq(workflowStages.id, stageId)).limit(1);
+  if (!stage || stage.entityType !== "TASK") throw new Error("Etapa de workflow inválida para tarefas");
+  if (stage.projectId && task.projectId && stage.projectId !== task.projectId) {
+    throw new Error("Etapa pertence a outro projeto");
+  }
+  const now = new Date();
+  await db.update(tasks).set({
+    workflowStageId: stage.id,
+    status: stage.isFinal ? "CONCLUIDA" : stage.position === 0 ? "A_FAZER" : "EM_ANDAMENTO",
+    completedAt: stage.isFinal ? (task.completedAt ?? now) : null,
+    updatedAt: now,
+  }).where(eq(tasks.id, id));
 }

@@ -6,6 +6,7 @@ import { listCalendarEvents } from "@/modules/calendar/service";
 import { getRecentActivities, type RecentActivity } from "@/modules/reports/service";
 import { getActivityReportSummary, type ActivityReportSummary } from "@/modules/reports/activity-service";
 import { addDaysKey, zonedDayRange } from "@/lib/calendar-time";
+import { demandHref } from "@/lib/demands";
 import { toDateKey } from "@/lib/dates";
 
 export type SpaceKey = "work";
@@ -115,7 +116,7 @@ export async function getGeneralDashboard(options: { period?: string; activitySp
       .orderBy(asc(demands.dueDate)).limit(10);
     for (const d of overdueDemands) {
       const due = d.dueDate ? (d.dueDate as Date).toISOString().slice(0, 10) : null;
-      pending.push({ id: `work-demand-${d.id}`, title: d.title, space: "work", spaceLabel: spaceLabels.work, kind: d.type === "BUG" ? "Bug atrasado" : "Bug atrasado", priority: taskPriorityToPending(d.priority), urgency: "overdue", date: due, href: `/bugs/${d.id}` });
+      pending.push({ id: `work-demand-${d.id}`, title: d.title, space: "work", spaceLabel: spaceLabels.work, kind: d.type === "BUG" ? "Bug atrasado" : "Demanda atrasada", priority: taskPriorityToPending(d.priority), urgency: "overdue", date: due, href: demandHref(d) });
     }
   } catch { /* ignore */ }
 
