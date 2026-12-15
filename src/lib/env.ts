@@ -11,6 +11,7 @@ const serverEnvSchema = z.object({
   UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   RATE_LIMIT_TRUST_PROXY_MODE: z.enum(["vercel", "standard", "none"]).optional(),
   WORKHUB_ACCESS_PASSWORD: z.string().optional(),
+  WORKHUB_DISABLE_AUTH: z.enum(["true", "false"]).optional(),
   WORKHUB_ACCESS_COOKIE_SECRET: z.string().optional(),
   CRON_SECRET: z.string().optional(),
   WEBHOOK_SECRET: z.string().optional(),
@@ -20,9 +21,16 @@ const serverEnvSchema = z.object({
  * Segredos obrigatórios ausentes em produção (fail-closed).
  * Retorna apenas os NOMES das variáveis (nunca valores).
  */
+/** Opt-out explícito do login por senha (deploy pessoal aberto). Nunca usar em deploy público/privado sensível. */
+export function isAccessAuthDisabled(env: Record<string, string | undefined> = process.env): boolean {
+  return env.WORKHUB_DISABLE_AUTH === "true";
+}
+
 export function getMissingProductionSecrets(env: Record<string, string | undefined> = process.env): string[] {
   if (env.NODE_ENV !== "production") return [];
-  const required = ["WORKHUB_ACCESS_PASSWORD", "WORKHUB_ACCESS_COOKIE_SECRET", "CRON_SECRET"] as const;
+  const required = isAccessAuthDisabled(env)
+    ? (["CRON_SECRET"] as const)
+    : (["WORKHUB_ACCESS_PASSWORD", "WORKHUB_ACCESS_COOKIE_SECRET", "CRON_SECRET"] as const);
   return required.filter((name) => !env[name]?.trim());
 }
 

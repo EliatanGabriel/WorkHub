@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { LockKeyhole } from "lucide-react";
+import { getMissingProductionSecrets, isAccessAuthDisabled } from "@/lib/env";
 
 const ERROR_MESSAGES: Record<string, string> = {
   "1": "Senha incorreta. Tente novamente.",
@@ -12,10 +13,8 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export default async function AccessPage({ searchParams }: { searchParams: Promise<{ error?: string; next?: string }> }) {
   const { error, next } = await searchParams;
-  const enabled = Boolean(process.env.WORKHUB_ACCESS_PASSWORD);
-  const missingProductionSecrets =
-    process.env.NODE_ENV === "production" &&
-    (!process.env.WORKHUB_ACCESS_PASSWORD || !process.env.WORKHUB_ACCESS_COOKIE_SECRET);
+  const enabled = Boolean(process.env.WORKHUB_ACCESS_PASSWORD) && !isAccessAuthDisabled();
+  const missingProductionSecrets = getMissingProductionSecrets().length > 0;
   const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
   const errorMessage = missingProductionSecrets ? ERROR_MESSAGES.config : error ? (ERROR_MESSAGES[error] ?? ERROR_MESSAGES["1"]) : null;
 

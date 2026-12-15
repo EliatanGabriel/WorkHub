@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { ACCESS_COOKIE, expectedAccessToken } from "./lib/security/access-cookie";
 import { safeEqual } from "./lib/security/safe-equal";
-import { getMissingProductionSecrets } from "./lib/env";
+import { getMissingProductionSecrets, isAccessAuthDisabled } from "./lib/env";
 
 const PUBLIC_PREFIXES = ["/access", "/api/access", "/api/cron", "/api/webhooks", "/_next", "/offline"];
 const PUBLIC_FILES = new Set(["/manifest.json", "/favicon.ico", "/icon.svg", "/apple-icon.png", "/robots.txt"]);
@@ -16,6 +16,8 @@ export async function proxy(request: NextRequest) {
     if (pathname === "/access") return NextResponse.next();
     return new NextResponse("Configuração de segurança ausente no servidor.", { status: 503 });
   }
+
+  if (isAccessAuthDisabled()) return NextResponse.next();
 
   const password = process.env.WORKHUB_ACCESS_PASSWORD;
   if (!password) return NextResponse.next();
