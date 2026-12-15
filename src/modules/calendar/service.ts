@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, isNotNull, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, isNotNull, lte, or, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db/client";
 import {
   calendarCalendars,
@@ -251,13 +251,16 @@ export async function getCalendarEventById(id: string, originalStartAt?: Date | 
 export async function listCalendarEvents(range?: { from?: Date; to?: Date; projectId?: string; calendarIds?: string[]; q?: string }): Promise<CalendarEvent[]> {
   await ensureDefaultCalendar(); const from = range?.from ?? new Date(0); const to = range?.to ?? new Date(Date.now() + 366 * 86_400_000); const calendarFilter = range?.calendarIds?.length ? new Set(range.calendarIds) : null; const query = range?.q?.trim().toLowerCase() ?? ""; const result: CalendarEvent[] = [];
   function includeOutput(item: CalendarEvent) { if (calendarFilter && !calendarFilter.has(item.calendarId ?? DEFAULT_CALENDAR_ID)) return; if (query) { const haystack = [item.title, item.description, item.location, ...(item.participants ?? []).map((p) => `${p.name ?? ""} ${p.email}`), (item as CalendarEvent & { calendarName?: string }).calendarName ?? "", (item as CalendarEvent & { projectName?: string }).projectName ?? ""].join(" ").toLowerCase(); if (!haystack.includes(query)) return; } result.push(item); }
-  const baseRows = await queryJoined(isNull(calendarEvents.recurrenceOverrideOf), range?.projectId); const exceptions = await db.select().from(calendarEventExceptions); const exceptionByOccurrence = new Map(exceptions.map((e) => [`${e.eventId}|${e.originalStartAt.getTime()}`, e]));
+  const baseRows = await queryJoined(and(isNull(calendarEvents.recurrenceOverrideOf), lte(calendarEvents.startAt, to), or(isNotNull(calendarEvents.recurrence), gte(calendarEvents.endAt, from))), range?.projectId);
+  const recurringIds = baseRows.filter((r) => r.event.recurrence).map((r) => r.event.id);
+  const exceptions = recurringIds.length ? await db.select().from(calendarEventExceptions).where(inArray(calendarEventExceptions.eventId, recurringIds)) : [];
+  const exceptionByOccurrence = new Map(exceptions.map((e) => [`${e.eventId}|${e.originalStartAt.getTime()}`, e]));
   for (const row of baseRows) {
     const event = row.event; if (calendarFilter && !calendarFilter.has(event.calendarId ?? DEFAULT_CALENDAR_ID)) continue;
     if (event.recurrence) { const occurrences = expandCalendarEvent({ id: event.id, startAt: event.startAt, endAt: event.endAt, allDay: event.allDay, timeZone: event.timeZone, recurrence: event.recurrence }, from, to); for (const occurrence of occurrences) { const key = `${event.id}|${occurrence.originalStartAt.getTime()}`; const exception = exceptionByOccurrence.get(key); if (exception?.cancelled || exception?.overrideEventId) continue; includeOutput(outputEvent(event, row, occurrence.startAt, occurrence.endAt, occurrence.originalStartAt, occurrence.originalEndAt)); } }
     else { const startAt = event.startAt; const endAt = eventEnd(event); if (endAt.getTime() >= from.getTime() && startAt.getTime() <= to.getTime()) includeOutput(outputEvent(event, row, startAt, endAt, startAt, endAt)); }
   }
-  const overrideRows = await queryJoined(isNotNull(calendarEvents.recurrenceOverrideOf), range?.projectId);
+  const overrideRows = await queryJoined(and(isNotNull(calendarEvents.recurrenceOverrideOf), lte(calendarEvents.startAt, to), gte(calendarEvents.endAt, from)), range?.projectId);
   for (const row of overrideRows) { const event = row.event; if (!event.recurrenceOverrideOf || !event.recurrenceOriginalStartAt) continue; const key = `${event.recurrenceOverrideOf}|${event.recurrenceOriginalStartAt.getTime()}`; const exception = exceptionByOccurrence.get(key); if (!exception || exception.cancelled || exception.overrideEventId !== event.id) continue; const startAt = event.startAt; const endAt = eventEnd(event); if (endAt.getTime() < from.getTime() || startAt.getTime() > to.getTime()) continue; let originalEndAt = event.recurrenceOriginalStartAt; const root = await rawEvent(event.recurrenceOverrideOf); if (root) originalEndAt = await findOriginalOccurrenceEnd(root, event.recurrenceOriginalStartAt); includeOutput(outputEvent({ ...event, recurrence: root?.recurrence ?? null }, row, startAt, endAt, event.recurrenceOriginalStartAt, originalEndAt, true)); }
   return result.sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
 }

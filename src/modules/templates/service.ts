@@ -56,7 +56,7 @@ export async function duplicateTemplate(id: string) {
 }
 
 /** Instancia o modelo criando a entidade correspondente ao seu tipo, preservando o payload. */
-export async function instantiateTemplate(id: string, overrides: { title?: string; projectId?: string }) {
+export async function instantiateTemplate(id: string, overrides: { title?: string; projectId?: string; planId?: string; versionId?: string }) {
   const [template] = await db.select().from(templates).where(eq(templates.id, id)).limit(1);
   if (!template) throw new Error("Modelo não encontrado");
   const payloadRaw = (template.payload ?? {}) as Record<string, unknown> | unknown[];
@@ -131,7 +131,7 @@ export async function instantiateTemplate(id: string, overrides: { title?: strin
 
   if (template.kind === "TEST_CASE") {
     const { createQaCase, getQaPlanById } = await import("@/modules/qa/service");
-    const planId = typeof payload.planId === "string" && payload.planId ? payload.planId : "";
+    const planId = overrides.planId || (typeof payload.planId === "string" && payload.planId ? payload.planId : "");
     if (!planId) throw new Error("Este modelo de caso de teste precisa de um plano vinculado (defina planId no payload do modelo).");
     const planData = await getQaPlanById(planId);
     if (!planData) throw new Error("Plano de teste do modelo não encontrado");
@@ -162,7 +162,7 @@ export async function instantiateTemplate(id: string, overrides: { title?: strin
       .map((item) => ({ title: String(item.title ?? "").trim(), done: Boolean(item.done) }))
       .filter((item) => item.title.length > 0);
     if (!items.length) throw new Error("Este modelo de checklist não possui itens para criar.");
-    const versionId = typeof payload.versionId === "string" && payload.versionId ? payload.versionId : "";
+    const versionId = overrides.versionId || (typeof payload.versionId === "string" && payload.versionId ? payload.versionId : "");
     if (versionId) {
       const { releaseChecklists } = await import("@/lib/db/schema");
       const now = new Date();

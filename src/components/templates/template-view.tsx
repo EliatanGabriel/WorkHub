@@ -24,6 +24,8 @@ export function TemplateView({
   duplicateTemplateAction,
   instantiateTemplateAction,
   projects,
+  plans = [],
+  versions = [],
   newTemplateHref = "#novo-modelo",
 }: {
   rows: TemplateRow[];
@@ -31,6 +33,8 @@ export function TemplateView({
   duplicateTemplateAction: typeof DuplicateTemplateAction;
   instantiateTemplateAction: typeof InstantiateTemplateAction;
   projects: { id: string; name: string }[];
+  plans?: { id: string; name: string }[];
+  versions?: { id: string; name: string }[];
   newTemplateHref?: string;
 }) {
   const [query, setQuery] = useState("");
@@ -73,6 +77,8 @@ export function TemplateView({
                 <form action={instantiateTemplateAction.bind(null, t.id)} className="flex flex-wrap gap-1">
                   <Input name="title" placeholder="Título (opcional)" className="h-7 flex-1 text-xs" />
                   <FormSelect name="projectId" defaultValue="" ariaLabel="Projeto" triggerClassName="h-7 w-44 text-[11px]" options={[{ value: "", label: "Projeto do payload" }, ...projects.map((p) => ({ value: p.id, label: p.name }))]} />
+                  {t.kind === "TEST_CASE" ? <FormSelect name="planId" defaultValue="" ariaLabel="Plano de teste" triggerClassName="h-7 w-44 text-[11px]" options={[{ value: "", label: "Plano do payload" }, ...plans.map((p) => ({ value: p.id, label: p.name }))]} /> : null}
+                  {t.kind === "CHECKLIST" ? <FormSelect name="versionId" defaultValue="" ariaLabel="Versão" triggerClassName="h-7 w-44 text-[11px]" options={[{ value: "", label: "Nova tarefa com checklist" }, ...versions.map((v) => ({ value: v.id, label: v.name }))]} /> : null}
                   <Button type="submit" size="sm" variant="outline" className="h-7 px-2 text-xs"><Sparkles className="size-3.5" /> Usar modelo</Button>
                 </form>
                 <div className="flex flex-wrap gap-1">

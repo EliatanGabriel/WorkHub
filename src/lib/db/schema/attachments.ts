@@ -21,7 +21,7 @@ export const attachments = sqliteTable("attachments", {
   storagePath: text("storage_path").notNull(),
   uploadedById: text("uploaded_by_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
-}, (t) => [index("attachments_entity_idx").on(t.entityType, t.entityId)]);
+}, (t) => [index("attachments_entity_idx").on(t.entityType, t.entityId), index("attachments_storage_path_idx").on(t.storagePath)]);
 
 export const storageOperations = sqliteTable("storage_operations", {
   id: text("id").primaryKey(),

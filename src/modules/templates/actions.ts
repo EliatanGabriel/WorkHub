@@ -47,7 +47,7 @@ export async function instantiateTemplateAction(id: string, fd: FormData) {
   await assertAccess();
   let result: Awaited<ReturnType<typeof instantiateTemplate>>;
   try {
-    result = await instantiateTemplate(id, { title: field(fd, "title"), projectId: field(fd, "projectId") });
+    result = await instantiateTemplate(id, { title: field(fd, "title"), projectId: field(fd, "projectId"), planId: field(fd, "planId"), versionId: field(fd, "versionId") });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Falha ao instanciar modelo";
     redirect(`/templates?error=${encodeURIComponent(message)}`);

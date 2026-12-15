@@ -3,12 +3,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { listTemplates } from "@/modules/templates/service";
 import { createTemplateAction, deleteTemplateAction, duplicateTemplateAction, instantiateTemplateAction } from "@/modules/templates/actions";
 import { listProjects } from "@/modules/projects/service";
+import { listQaPlans } from "@/modules/qa/service";
+import { listReleases } from "@/modules/releases/service";
 import { TemplateForm } from "@/components/templates/template-form";
 import { TemplateView, type TemplateRow } from "@/components/templates/template-view";
 
 export default async function TemplatesPage({ searchParams }: { searchParams?: Promise<{ error?: string; saved?: string }> }) {
   const sp = (await searchParams) ?? {};
-  const [templates, projects] = await Promise.all([listTemplates(), listProjects()]);
+  const [templates, projects, qaPlans, releaseRows] = await Promise.all([listTemplates(), listProjects(), listQaPlans().catch(() => []), listReleases().catch(() => [])]);
 
   const rows: TemplateRow[] = templates.map((t) => ({
     id: t.id, kind: t.kind, name: t.name, description: t.description,
@@ -33,7 +35,7 @@ export default async function TemplatesPage({ searchParams }: { searchParams?: P
       </section>
 
       {/* Listagem de modelos cadastrados */}
-      <section id="lista" aria-label="Modelos cadastrados"><Card><CardContent className="pt-4"><TemplateView rows={rows} deleteTemplateAction={deleteTemplateAction} duplicateTemplateAction={duplicateTemplateAction} instantiateTemplateAction={instantiateTemplateAction} projects={projects.map((p) => ({ id: p.id, name: p.name }))} newTemplateHref="#novo-modelo" /></CardContent></Card></section>
+      <section id="lista" aria-label="Modelos cadastrados"><Card><CardContent className="pt-4"><TemplateView rows={rows} deleteTemplateAction={deleteTemplateAction} duplicateTemplateAction={duplicateTemplateAction} instantiateTemplateAction={instantiateTemplateAction} projects={projects.map((p) => ({ id: p.id, name: p.name }))} plans={qaPlans.map(({ plan }) => ({ id: plan.id, name: plan.name }))} versions={releaseRows.map(({ version }) => ({ id: version.id, name: version.number ? `${version.number} — ${version.name}` : version.name }))} newTemplateHref="#novo-modelo" /></CardContent></Card></section>
     </div>
   );
 }

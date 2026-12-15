@@ -42,6 +42,8 @@ export const demands = sqliteTable("demands", {
   index("demands_milestone_idx").on(t.milestoneId),
   index("demands_status_idx").on(t.status),
   index("demands_priority_idx").on(t.priority),
+  index("demands_type_idx").on(t.type),
+  index("demands_due_date_idx").on(t.dueDate),
   index("demands_workflow_stage_idx").on(t.workflowStageId),
 ]);
 

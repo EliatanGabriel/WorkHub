@@ -231,18 +231,37 @@ export async function getQaCaseById(id: string) {
 export async function createQaCase(input: QaCaseInput) {
   const data = qaCaseFormSchema.parse(input);
   const id = uid(); const now = new Date();
-  const code = await nextCaseCode(data.projectId);
+  let code = await nextCaseCode(data.projectId);
   const trace = await resolveDemandTraceability(data.demandId, data.acceptanceCriteria, data.checklist);
-  await db.insert(qaCases).values({
-    id, code, title: data.title, description: data.description || null,
-    projectId: data.projectId, planId: data.planId, suiteId: data.suiteId || null,
-    demandId: data.demandId || null, preconditions: data.preconditions || null,
-    steps: data.steps, expectedResult: data.expectedResult || null,
-    acceptanceCriteria: trace.acceptanceCriteria, checklist: trace.checklist,
-    priority: data.priority, category: data.category || null, status: data.status,
-    createdAt: now, updatedAt: now,
-  });
-  return id;
+  // Código derivado de contagem pode colidir em criações concorrentes: tenta de novo com novo código.
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = attempt === 0 ? code : `${code}-${Math.floor(Math.random() * 900 + 100)}`;
+    if (attempt > 0) code = await nextCaseCode(data.projectId);
+    try {
+      await db.insert(qaCases).values({
+        id, code: candidate, title: data.title, description: data.description || null,
+        projectId: data.projectId, planId: data.planId, suiteId: data.suiteId || null,
+        demandId: data.demandId || null, preconditions: data.preconditions || null,
+        steps: data.steps, expectedResult: data.expectedResult || null,
+        acceptanceCriteria: trace.acceptanceCriteria, checklist: trace.checklist,
+        priority: data.priority, category: data.category || null, status: data.status,
+        createdAt: now, updatedAt: now,
+      });
+      return id;
+    } catch (err) {
+      lastError = err;
+      const cause = err instanceof Error && "cause" in err ? (err as { cause?: unknown }).cause : null;
+      const message = [
+        err instanceof Error ? err.message : String(err),
+        cause instanceof Error ? cause.message : String(cause ?? ""),
+        String((err as { code?: unknown })?.code ?? ""),
+        String((cause as { code?: unknown })?.code ?? ""),
+      ].join(" ");
+      if (!/unique|constraint/i.test(message)) throw err;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Não foi possível gerar um código único para o caso");
 }
 
 export async function updateQaCase(id: string, input: QaCaseInput) {

@@ -64,6 +64,8 @@ export const qaCases = sqliteTable("qa_cases", {
   uniqueIndex("qa_cases_code_uidx").on(t.code),
   index("qa_cases_project_idx").on(t.projectId),
   index("qa_cases_demand_idx").on(t.demandId),
+  index("qa_cases_priority_idx").on(t.priority),
+  index("qa_cases_status_idx").on(t.status),
   index("qa_cases_plan_idx").on(t.planId),
   index("qa_cases_suite_idx").on(t.suiteId),
 ]);

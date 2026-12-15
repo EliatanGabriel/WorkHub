@@ -30,7 +30,7 @@ export const projects = sqliteTable("projects", {
   createdById: text("created_by_id").references(() => users.id, { onDelete: "set null" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
-});
+}, (t) => [index("projects_status_idx").on(t.status), index("projects_updated_idx").on(t.updatedAt)]);
 
 export const projectLinkTypeValues = ["REPO", "DEPLOY", "DOCS", "DESIGN", "OTHER"] as const;
 export type ProjectLinkType = (typeof projectLinkTypeValues)[number];
@@ -61,7 +61,7 @@ export const projectVersions = sqliteTable("project_versions", {
   changelog: text("changelog"),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().default(sql`(unixepoch() * 1000)`),
-});
+}, (t) => [index("project_versions_project_idx").on(t.projectId)]);
 
 export const milestones = sqliteTable("milestones", {
   id: text("id").primaryKey(),

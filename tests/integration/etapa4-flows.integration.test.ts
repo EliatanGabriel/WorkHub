@@ -198,3 +198,20 @@ describe("etapa4 flows", () => {
     expect(rows.some((r) => r.stage.name === "Etapa Gantt" && r.project?.id === PROJECT_ID)).toBe(true);
   });
 });
+
+describe("qa case code race", () => {
+  it("criações concorrentes geram códigos únicos", async () => {
+    const now = new Date();
+    const planId = crypto.randomUUID();
+    await db.insert(schema.qaPlans).values({ id: planId, projectId: PROJECT_ID, name: "Plano race", status: "ATIVO", createdAt: now, updatedAt: now });
+    const ids = await Promise.all(
+      Array.from({ length: 5 }, (_, i) =>
+        qaSvc.createQaCase({ projectId: PROJECT_ID, planId, title: `Caso concorrente ${i}`, steps: [], checklist: [], priority: "MEDIA", status: "ATIVO" } as never),
+      ),
+    );
+    const rows = await db.select().from(schema.qaCases).where(eq(schema.qaCases.planId, planId));
+    const codes = rows.map((r) => r.code);
+    expect(new Set(codes).size).toBe(5);
+    expect(ids).toHaveLength(5);
+  });
+});

@@ -21,6 +21,7 @@ import {
   Lightbulb,
   Settings,
   Sparkles,
+  StickyNote,
   Timer,
   Upload,
   Bug,
@@ -87,6 +88,7 @@ const WORK_NAV: NavGroup[] = [
       { key: "calendar", title: "Calendário", href: "/calendar", icon: CalendarDays },
       { key: "time", title: "Registro de tempo", href: "/time", icon: Timer },
       { key: "templates", title: "Modelos", href: "/templates", icon: LayoutTemplate },
+      { key: "notes", title: "Notas", href: "/notes", icon: StickyNote },
     ],
   },
   {

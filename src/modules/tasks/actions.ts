@@ -18,12 +18,14 @@ import {
 
 function s(fd: FormData, k: string) { return String(fd.get(k) ?? ""); }
 function parse(fd: FormData) {
-  return taskFormSchema.parse({
+  const parsed = taskFormSchema.safeParse({
     title: s(fd,"title"), description: s(fd,"description"), categoryId: s(fd,"categoryId"), type: s(fd,"type")||"PROFISSIONAL",
     projectId: s(fd,"projectId"), demandId: s(fd,"demandId"), milestoneId: s(fd,"milestoneId"), assigneeId: s(fd,"assigneeId"), parentTaskId: s(fd,"parentTaskId"),
     priority: s(fd,"priority")||"MEDIA", status: s(fd,"status")||"A_FAZER", startDate: s(fd,"startDate"), dueDate: s(fd,"dueDate"),
     dueTime: s(fd,"dueTime"), estimatedMinutes: s(fd,"estimatedMinutes"), notes: s(fd,"notes"),
   });
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Dados da tarefa inválidos");
+  return parsed.data;
 }
 
 function revalidateAll(id?: string) { revalidatePath("/tasks"); revalidatePath("/calendar"); revalidatePath("/dashboard"); revalidatePath("/projects"); revalidatePath("/reports"); revalidatePath("/reports/analytics"); revalidatePath("/bugs"); if (id) revalidatePath(`/tasks/${id}`); }
@@ -68,12 +70,14 @@ export async function createSubtaskAction(parentTaskId: string, fd: FormData) {
 
 export async function createTaskDependencyAction(fd: FormData) {
   await assertAccess();
-  const data = taskDependencyFormSchema.parse({
+  const parsedDep = taskDependencyFormSchema.safeParse({
     fromTaskId: s(fd, "fromTaskId"),
     toTaskId: s(fd, "toTaskId"),
     type: s(fd, "type") || "FINISH_TO_START",
     lagDays: s(fd, "lagDays") || "0",
   });
+  if (!parsedDep.success) throw new Error(parsedDep.error.issues[0]?.message ?? "Dados da dependência inválidos");
+  const data = parsedDep.data;
   await createTaskDependency(data);
   await logActivity({ action: "created", entityType: "task_dependency", entityId: data.toTaskId, metadata: { fromTaskId: data.fromTaskId, type: data.type } });
   revalidateAll(data.fromTaskId);

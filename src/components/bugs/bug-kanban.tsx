@@ -6,7 +6,7 @@ import { Calendar, User } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { setBugStatusAction, setBugWorkflowStageAction } from "@/modules/bugs/actions";
 import { BUG_KANBAN_STATUSES, BUG_STATUS_LABELS, kanbanStatus } from "@/lib/bugs";
-import { normalizeWorkflowName } from "@/lib/workflows";
+import { resolveWorkflowStageId } from "@/lib/workflows";
 import { PriorityBadge, SeverityBadge } from "./bug-badges";
 
 type KanbanBug = {
@@ -41,11 +41,8 @@ function BugCard({ bug, children }: { bug: KanbanBug; children: React.ReactNode 
 export function BugKanban({ bugs, stages }: { bugs: KanbanBug[]; stages?: KanbanStage[] }) {
   if (stages?.length) {
     const columns = stages;
-    const stageOf = (bug: KanbanBug): string => {
-      if (bug.workflowStageId && columns.some((s) => s.id === bug.workflowStageId)) return bug.workflowStageId;
-      const byName = columns.find((s) => normalizeWorkflowName(s.name) === normalizeWorkflowName(BUG_STATUS_LABELS[kanbanStatus(bug.status)] ?? ""));
-      return byName?.id ?? columns[0].id;
-    };
+    const stageOf = (bug: KanbanBug): string =>
+      resolveWorkflowStageId(bug, columns, (status) => BUG_STATUS_LABELS[kanbanStatus(status)] ?? "");
     return (
       <div className="flex gap-3 overflow-x-auto pb-3">
         {columns.map((stage) => {

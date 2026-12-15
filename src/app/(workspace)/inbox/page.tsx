@@ -46,7 +46,7 @@ export default async function InboxPage({ searchParams }: { searchParams: Promis
             item.convertedEntityType === "idea" ? `/ideas/${item.convertedEntityId}` :
             item.convertedEntityType === "calendar_event" ? `/calendar/${item.convertedEntityId}/edit` :
             item.convertedEntityType === "project_document" && item.projectId ? `/projects/planning/${item.projectId}?tab=documents` :
-            "/inbox?status=PROCESSED";
+            item.convertedEntityType === "work_note" ? "/notes" : "/inbox?status=PROCESSED";
           const discard = setInboxStatusAction.bind(null, item.id, "DISCARDED");
           return <TableRow key={item.id}><TableCell className="font-medium">{item.title}{item.content && <p className="line-clamp-1 text-xs text-muted-foreground">{item.content}</p>}</TableCell>
             <TableCell><Badge variant="secondary">{KIND_LABELS[item.kind]}</Badge></TableCell>
